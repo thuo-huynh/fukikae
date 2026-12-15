@@ -65,11 +65,12 @@ impl Pdf {
             }
             lines.extend(split_lines(&text.all()).into_iter().map(|text| PdfLine { text, page: i as u32 + 1 }));
         }
-        if lines.is_empty() {
-            return Err(PdfError::NoText);
-        }
+        // Layout first: a vertical page can come out of pdfium as glyphs without usable text.
         if is_vertical(&points) {
             return Err(PdfError::Vertical);
+        }
+        if lines.is_empty() {
+            return Err(PdfError::NoText);
         }
         Ok(lines)
     }
