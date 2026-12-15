@@ -1,0 +1,81 @@
+# Fukikae (吹替)
+
+A desktop app for one person to learn Japanese from material they already want to watch or read: videos and documents become line-by-line bilingual study material, and words saved from them come back as review cards.
+
+## Language
+
+### Material
+
+**Source**:
+One piece of material the learner brings in: a YouTube link, a local video file with optional subtitle files, a PDF, or pasted text.
+_Avoid_: Video, lesson, item, document (when meaning any kind)
+
+**Library**:
+All Sources the learner has brought in, with their study progress.
+_Avoid_: Collection, playlist
+
+**Line**:
+One Japanese sentence or subtitle cue inside a Source, with its timing (for video) or position (for documents). The unit of study.
+_Avoid_: Sentence, cue, subtitle (when meaning the unit)
+
+**Track**:
+The full set of Lines in one language for a Source, together with where it came from (existing captions, the learner's subtitle file, or generated).
+_Avoid_: Subtitle file, transcript
+
+**Offset**:
+A per-Source time shift that moves every Line of a subtitle Track earlier or later to match the video.
+_Avoid_: Delay, sync
+
+**Reading correction**:
+A furigana reading the learner fixed for one word in one Line, kept over the tokenizer's guess.
+
+**Machine translation**:
+A Vietnamese Track produced by the offline translation model rather than by a person. Always labelled as such to the learner.
+_Avoid_: AI translation, auto-translate
+
+**Learner translation**:
+A Vietnamese Line the learner corrected by hand. It always wins over Machine translation, survives re-translation, and is no longer labelled as machine output.
+_Avoid_: Edit, override
+
+### Studying
+
+**Study mode**:
+How the learner works through Lines: Watch, Loop, Shadowing or Dictation.
+_Avoid_: Practice type, exercise
+
+**Shadowing**:
+Recording yourself repeating a Line right after hearing it, then comparing against the original audio. No automatic score in v1.
+
+**Dictation**:
+Typing a Line you just heard with the Japanese text hidden, then checking it.
+_Avoid_: Listening test, Luyện nghe (UI label only)
+
+**Grammar role**:
+The highlighter colour a word carries in a Line: subject, verb, set phrase, or particle. Rule-based, and may be marked uncertain.
+_Avoid_: POS colour, tag
+
+### Words and review
+
+**Lookup**:
+Opening a word from a Line to see its reading, Hán Việt, part of speech and dictionary gloss.
+
+**Saved word**:
+A word the learner chose to keep, identified by its dictionary form (行きました and 行った are both 行く), with a meaning the learner writes themself.
+_Avoid_: Vocab, flashcard (that is the Card)
+
+**Example**:
+A Line where the learner met a Saved word, with its moment in the Source. One Saved word gathers many Examples; review shows the most recent.
+_Avoid_: Context sentence, usage
+
+**Card**:
+The review unit generated from a Saved word, scheduled by FSRS. One Card per Saved word, asking Japanese to Vietnamese.
+_Avoid_: Flashcard, note
+
+**Due**:
+A Card whose scheduled review time has arrived.
+
+### Offline models
+
+**Model**:
+A downloadable offline component the app runs locally: speech recognition, translation, or voice. The dictionary ships with the app and is not a Model.
+_Avoid_: AI, engine
