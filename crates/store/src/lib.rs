@@ -1,7 +1,7 @@
 //! Learner data in one SQLite file. All reads and writes go through [`Store`].
 use std::path::Path;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use fukikae_core::language::Lang;
 use fukikae_core::subtitle::Cue;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -30,6 +30,15 @@ pub enum SourceKind {
 }
 
 impl SourceKind {
+    fn parse(s: &str) -> SourceKind {
+        match s {
+            "youtube" => SourceKind::Youtube,
+            "pdf" => SourceKind::Pdf,
+            "text" => SourceKind::Text,
+            _ => SourceKind::LocalVideo,
+        }
+    }
+
     fn as_str(self) -> &'static str {
         match self {
             SourceKind::LocalVideo => "local_video",
@@ -50,6 +59,17 @@ pub enum TrackOrigin {
 }
 
 impl TrackOrigin {
+    fn parse(s: &str) -> Option<TrackOrigin> {
+        Some(match s {
+            "embedded" => TrackOrigin::Embedded,
+            "file" => TrackOrigin::File,
+            "youtube" => TrackOrigin::Youtube,
+            "whisper" => TrackOrigin::Whisper,
+            "machine" => TrackOrigin::Machine,
+            _ => return None,
+        })
+    }
+
     fn as_str(self) -> &'static str {
         match self {
             TrackOrigin::Embedded => "embedded",
@@ -84,6 +104,36 @@ pub struct StudyLine {
     pub end_ms: i64,
     pub ja: String,
     pub vi: Option<ViText>,
+}
+
+/// One row of the Library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryItem {
+    pub id: i64,
+    pub kind: SourceKind,
+    pub title: String,
+    pub duration_ms: Option<u64>,
+    /// Lines in the studied (newest) Japanese Track.
+    pub line_count: usize,
+    /// Saved words with an Example from this Source.
+    pub saved_count: usize,
+    /// Position of the last studied Line in the studied Track.
+    pub progress_idx: Option<usize>,
+    pub last_studied_at: Option<DateTime<Utc>>,
+    pub ja_origin: Option<TrackOrigin>,
+    pub vi_origin: Option<TrackOrigin>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceInfo {
+    pub id: i64,
+    pub kind: SourceKind,
+    pub title: String,
+    pub origin_uri: String,
+    pub media_path: Option<String>,
+    pub duration_ms: Option<u64>,
+    pub offset_ms: i64,
+    pub progress_line_id: Option<i64>,
 }
 
 /// Schema versions, applied in order. Never edit a shipped entry; append a new one.
@@ -297,6 +347,69 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Every Source, most recently studied first, then newest added.
+    pub fn library(&self) -> Result<Vec<LibraryItem>> {
+        let mut q = self.conn.prepare(
+            "WITH ja AS (SELECT source_id, max(id) AS id FROM track WHERE lang = 'ja' GROUP BY source_id),
+                  vi AS (SELECT source_id, max(id) AS id FROM track WHERE lang = 'vi' GROUP BY source_id)
+             SELECT s.id, s.kind, s.title, s.duration_ms, s.last_studied_at,
+                    (SELECT count(*) FROM line WHERE track_id = ja.id),
+                    (SELECT count(DISTINCT e.saved_word_id) FROM example e JOIN line l ON l.id = e.ja_line_id
+                       JOIN track t ON t.id = l.track_id WHERE t.source_id = s.id),
+                    (SELECT idx FROM line WHERE id = s.progress_line_id AND track_id = ja.id),
+                    (SELECT origin FROM track WHERE id = ja.id),
+                    (SELECT origin FROM track WHERE id = vi.id)
+             FROM source s LEFT JOIN ja ON ja.source_id = s.id LEFT JOIN vi ON vi.source_id = s.id
+             ORDER BY s.last_studied_at IS NULL, s.last_studied_at DESC, s.id DESC",
+        )?;
+        let rows = q.query_map([], |r| {
+            Ok(LibraryItem {
+                id: r.get(0)?,
+                kind: SourceKind::parse(&r.get::<_, String>(1)?),
+                title: r.get(2)?,
+                duration_ms: r.get::<_, Option<i64>>(3)?.map(|d| d as u64),
+                last_studied_at: r.get(4)?,
+                line_count: r.get::<_, i64>(5)? as usize,
+                saved_count: r.get::<_, i64>(6)? as usize,
+                progress_idx: r.get::<_, Option<i64>>(7)?.map(|i| i as usize),
+                ja_origin: r.get::<_, Option<String>>(8)?.as_deref().and_then(TrackOrigin::parse),
+                vi_origin: r.get::<_, Option<String>>(9)?.as_deref().and_then(TrackOrigin::parse),
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn source(&self, source_id: i64) -> Result<SourceInfo> {
+        self.conn
+            .query_row(
+                "SELECT id, kind, title, origin_uri, media_path, duration_ms, offset_ms, progress_line_id FROM source WHERE id = ?1",
+                [source_id],
+                |r| {
+                    Ok(SourceInfo {
+                        id: r.get(0)?,
+                        kind: SourceKind::parse(&r.get::<_, String>(1)?),
+                        title: r.get(2)?,
+                        origin_uri: r.get(3)?,
+                        media_path: r.get(4)?,
+                        duration_ms: r.get::<_, Option<i64>>(5)?.map(|d| d as u64),
+                        offset_ms: r.get(6)?,
+                        progress_line_id: r.get(7)?,
+                    })
+                },
+            )
+            .optional()?
+            .ok_or(StoreError::NotFound)
+    }
+
+    /// Remembers where the learner is in a Source.
+    pub fn set_progress(&self, source_id: i64, line_id: i64, at: DateTime<Utc>) -> Result<()> {
+        self.conn.execute(
+            "UPDATE source SET progress_line_id = ?2, last_studied_at = ?3 WHERE id = ?1",
+            params![source_id, line_id, at],
+        )?;
+        Ok(())
     }
 
     pub fn set_learner_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {

@@ -78,3 +78,17 @@ fn unsaving_removes_the_card_and_editing_changes_the_meaning() {
     assert!(store.saved_words().unwrap().is_empty());
     assert!(store.due_cards(t0 + Duration::seconds(1)).unwrap().is_empty());
 }
+
+#[test]
+fn the_grade_preview_matches_where_grading_sends_the_card() {
+    let (store, _, lines) = setup();
+    let t0 = Utc.with_ymd_and_hms(2026, 12, 15, 9, 0, 0).unwrap();
+    let id = store.save_word(&iku(lines[0], 261_000), t0).unwrap();
+    let now = t0 + Duration::minutes(5);
+
+    let preview = store.grade_preview(id, now).unwrap();
+    assert!(preview[0] < preview[2] && preview[2] < preview[3]);
+    store.record_review(id, Grade::Good, now).unwrap();
+    assert!(store.due_cards(preview[2] - Duration::seconds(1)).unwrap().is_empty());
+    assert_eq!(store.due_cards(preview[2]).unwrap().len(), 1);
+}

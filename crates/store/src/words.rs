@@ -121,15 +121,27 @@ impl Store {
         Ok(ReviewItem { saved_word_id: id, lemma, reading, meaning_vi, example })
     }
 
-    pub fn record_review(&self, saved_word_id: i64, grade: Grade, now: DateTime<Utc>) -> Result<()> {
-        let tx = self.conn.unchecked_transaction()?;
-        let raw: String = tx
+    fn card_state(&self, saved_word_id: i64) -> Result<CardState> {
+        let raw: String = self
+            .conn
             .query_row("SELECT state FROM card WHERE saved_word_id = ?1", [saved_word_id], |r| r.get(0))
             .map_err(|e| match e {
                 rusqlite::Error::QueryReturnedNoRows => StoreError::NotFound,
                 e => e.into(),
             })?;
-        let state: CardState = serde_json::from_str(&raw)?;
+        Ok(serde_json::from_str(&raw)?)
+    }
+
+    /// When the Card would next be due for each grade, Again to Easy.
+    pub fn grade_preview(&self, saved_word_id: i64, now: DateTime<Utc>) -> Result<[DateTime<Utc>; 4]> {
+        let state = self.card_state(saved_word_id)?;
+        let s = Scheduler::new();
+        Ok([Grade::Again, Grade::Hard, Grade::Good, Grade::Easy].map(|g| s.grade(&state, g, now).due))
+    }
+
+    pub fn record_review(&self, saved_word_id: i64, grade: Grade, now: DateTime<Utc>) -> Result<()> {
+        let state = self.card_state(saved_word_id)?;
+        let tx = self.conn.unchecked_transaction()?;
         let next = Scheduler::new().grade(&state, grade, now);
         tx.execute(
             "UPDATE card SET state = ?2, due_at = ?3, last_review_at = ?4 WHERE saved_word_id = ?1",
