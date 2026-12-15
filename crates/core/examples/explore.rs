@@ -1,3 +1,4 @@
+//! Prints raw UniDic columns for sample sentences. Dev aid for tuning Grammar role rules.
 use std::borrow::Cow;
 use lindera::{dictionary::load_dictionary, mode::Mode, segmenter::Segmenter};
 fn main() {
