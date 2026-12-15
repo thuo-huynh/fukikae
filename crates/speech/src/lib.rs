@@ -59,7 +59,8 @@ impl Whisper {
     /// Setting `cancel` stops the run with [`Error::Cancelled`].
     pub fn transcribe(&self, samples: &[f32], mut on_segment: impl FnMut(&Segment), cancel: Arc<AtomicBool>) -> Result<Vec<Segment>> {
         let mut state = self.ctx.create_state().map_err(|e| Error::Whisper(e.to_string()))?;
-        let (tx, rx) = mpsc::channel::<Segment>();
+        let (tx, rx) = mpsc::channel::<Option<Segment>>();
+        let end = tx.clone();
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         params.set_language(Some("ja"));
         params.set_print_progress(false);
@@ -70,7 +71,7 @@ impl Whisper {
         params.set_n_threads(threads as i32);
         params.set_segment_callback_safe(move |d: whisper_rs::SegmentCallbackData| {
             if let Some(s) = segment(d.start_timestamp, d.end_timestamp, &d.text) {
-                let _ = tx.send(s);
+                let _ = tx.send(Some(s));
             }
         });
         let stop = cancel.clone();
@@ -78,9 +79,13 @@ impl Whisper {
 
         let mut out = Vec::new();
         let ran = std::thread::scope(|scope| {
-            let run = scope.spawn(move || state.full(params, samples));
-            // The channel closes when `params` (holding the sender) is dropped at the end of the run.
-            for s in rx {
+            let run = scope.spawn(move || {
+                let res = state.full(params, samples);
+                // whisper-rs keeps the callback (and its sender) alive, so say "done" explicitly.
+                let _ = end.send(None);
+                res
+            });
+            while let Ok(Some(s)) = rx.recv() {
                 on_segment(&s);
                 out.push(s);
             }

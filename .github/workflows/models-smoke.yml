@@ -10,6 +10,7 @@ on:
 jobs:
   models:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Print size and sha256 of every registered file
@@ -31,6 +32,7 @@ jobs:
           curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz | tar -xz -C "$RUNNER_TEMP"
           echo "FUKIKAE_ORT=$RUNNER_TEMP/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so" >> "$GITHUB_ENV"
       - name: Ignored tests against the real Models
+        timeout-minutes: 40
         env:
           FUKIKAE_MODELS: ${{ runner.temp }}/models
         run: |
