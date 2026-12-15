@@ -45,3 +45,26 @@ fn an_mkv_is_remuxed_to_mp4_without_reencoding_and_its_subtitles_come_out_as_srt
     assert!(srt.contains("庭がとても静かです。"), "{srt}");
     assert!(srt.contains("00:00:00,500 --> 00:00:01,500"), "{srt}");
 }
+
+#[test]
+fn an_audio_only_file_becomes_playable_too() {
+    let dir = workdir("audio");
+    let flac = dir.join("talk.flac");
+    assert!(Command::new("ffmpeg").args(["-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=duration=1"]).arg(&flac).status().unwrap().success());
+    let ff = Ffmpeg::from_path();
+    let out = ff.make_playable(&flac, &dir.join("cache")).unwrap();
+    assert_eq!(ff.probe(&out).unwrap().playback(), Playback::Direct);
+}
+
+#[test]
+fn same_file_names_in_different_folders_get_separate_cache_copies() {
+    let dir = workdir("names");
+    let (a, b) = (dir.join("a"), dir.join("b"));
+    std::fs::create_dir_all(&a).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    let ma = mkv_with_subs(&a);
+    let mb = mkv_with_subs(&b);
+    let ff = Ffmpeg::from_path();
+    let cache = dir.join("cache");
+    assert_ne!(ff.make_playable(&ma, &cache).unwrap(), ff.make_playable(&mb, &cache).unwrap());
+}

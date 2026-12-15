@@ -16,6 +16,8 @@ pub enum MediaError {
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error("this video codec ({0}) cannot play here")]
+    UnsupportedVideo(String),
 }
 pub type Result<T> = std::result::Result<T, MediaError>;
 
@@ -28,6 +30,8 @@ pub enum Playback {
     Remux,
     /// Copy video, re-encode audio to AAC, into .mp4.
     TranscodeAudio,
+    /// The video codec itself cannot play (HEVC, MPEG-4 Part 2). We never re-encode video.
+    Unsupported,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,7 +64,9 @@ impl MediaInfo {
             && self.video_codec.as_deref().is_none_or(|v| ["vp8", "vp9", "av1"].contains(&v))
             && self.audio_codec.as_deref().is_none_or(|a| ["opus", "vorbis"].contains(&a));
         let video_ok = self.video_codec.as_deref().is_none_or(|v| PLAYABLE_VIDEO.contains(&v));
-        if (mp4 || webm) && audio_ok && video_ok {
+        if !video_ok {
+            Playback::Unsupported
+        } else if (mp4 || webm) && audio_ok {
             Playback::Direct
         } else if audio_ok {
             Playback::Remux
@@ -141,18 +147,17 @@ impl Ffmpeg {
             Playback::Direct => return Ok(input.to_path_buf()),
             Playback::Remux => "copy",
             Playback::TranscodeAudio => "aac",
+            Playback::Unsupported => return Err(MediaError::UnsupportedVideo(info.video_codec.unwrap_or_default())),
         };
         std::fs::create_dir_all(cache_dir)?;
-        let stem = input.file_stem().and_then(|s| s.to_str()).unwrap_or("video");
-        let out = cache_dir.join(format!("{stem}.mp4"));
-        run(
-            "ffmpeg",
-            Command::new(&self.ffmpeg)
-                .args(["-y", "-v", "error", "-i"])
-                .arg(input)
-                .args(["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", "-c:a", audio, "-movflags", "+faststart"])
-                .arg(&out),
-        )?;
+        let out = cache_dir.join(cache_name(input));
+        let mut cmd = Command::new(&self.ffmpeg);
+        cmd.args(["-y", "-v", "error", "-i"]).arg(input);
+        if info.video_codec.is_some() {
+            cmd.args(["-map", "0:v:0", "-c:v", "copy"]);
+        }
+        cmd.args(["-map", "0:a:0?", "-c:a", audio, "-movflags", "+faststart"]).arg(&out);
+        run("ffmpeg", &mut cmd)?;
         Ok(out)
     }
 
@@ -168,6 +173,18 @@ impl Ffmpeg {
         )?;
         Ok(String::from_utf8_lossy(&out).into_owned())
     }
+}
+
+/// Cache file name unique to the input's full path (FNV-1a), keeping the stem readable.
+/// The `.fk.mp4` suffix keeps it from ever equalling an input file name.
+fn cache_name(input: &Path) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in input.to_string_lossy().as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let stem = input.file_stem().and_then(|s| s.to_str()).unwrap_or("video");
+    format!("{stem}-{h:016x}.fk.mp4")
 }
 
 fn run(tool: &'static str, cmd: &mut Command) -> Result<Vec<u8>> {

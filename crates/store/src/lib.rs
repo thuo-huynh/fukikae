@@ -242,8 +242,10 @@ impl Store {
     }
 
     /// `pairs[i]` is the index of the Vietnamese cue paired to Japanese cue `i`.
+    /// Replaces any earlier pairing of the Japanese Track.
     pub fn pair_tracks(&self, ja_track: i64, vi_track: i64, pairs: &[Option<usize>]) -> Result<()> {
         let tx = self.conn.unchecked_transaction()?;
+        tx.execute("DELETE FROM line_pair WHERE ja_line_id IN (SELECT id FROM line WHERE track_id = ?1)", [ja_track])?;
         {
             let mut ins = tx.prepare(
                 "INSERT OR REPLACE INTO line_pair(ja_line_id, vi_line_id)
@@ -261,6 +263,7 @@ impl Store {
     }
 
     /// Japanese Lines of a Source in order, each with its Vietnamese text.
+    /// Only the newest Japanese Track is studied; older ones stay for switching back.
     pub fn study_lines(&self, source_id: i64) -> Result<Vec<StudyLine>> {
         let mut q = self.conn.prepare(
             "SELECT l.id, l.start_ms + s.offset_ms, l.end_ms + s.offset_ms, l.text,
@@ -273,7 +276,8 @@ impl Store {
              LEFT JOIN line v ON v.id = p.vi_line_id
              LEFT JOIN track vt ON vt.id = v.track_id
              WHERE s.id = ?1
-             ORDER BY t.id, l.idx",
+               AND t.id = (SELECT max(id) FROM track WHERE source_id = ?1 AND lang = 'ja')
+             ORDER BY l.idx",
         )?;
         let rows = q.query_map([source_id], |r| {
             let learner: Option<String> = r.get(4)?;

@@ -33,3 +33,11 @@ fn han_viet_is_given_per_kanji_in_capitals() {
     assert_eq!(d.han_viet("発見").unwrap(), vec![('発', vec!["PHÁT".to_string()]), ('見', vec!["KIẾN".into(), "HIỆN".into()])]);
     assert_eq!(d.han_viet("お寺").unwrap(), vec![('寺', vec!["TỰ".to_string()])]);
 }
+
+#[test]
+fn katakana_words_are_found_with_a_hiragana_reading() {
+    let d = dict();
+    let e = d.lookup("テレビ", "てれび").unwrap();
+    assert_eq!(e[0].senses[0].glosses, vec!["television"]);
+    assert_eq!(e[0].reading, "テレビ", "shows the dictionary's own spelling");
+}

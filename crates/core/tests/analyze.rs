@@ -63,3 +63,10 @@ fn a_reading_correction_replaces_the_furigana() {
     let fixed = words[0].clone().with_reading("こんにち");
     assert_eq!(notation(&[fixed]), "今日[こんにち]");
 }
+
+#[test]
+fn ruby_without_a_reading_is_left_off() {
+    use fukikae_core::analyze::RubyPart;
+    let w = analyzer().analyze("庭")[0].clone().with_reading("");
+    assert_eq!(w.ruby, vec![RubyPart { text: "庭".into(), reading: None }]);
+}

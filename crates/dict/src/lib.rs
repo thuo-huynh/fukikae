@@ -52,21 +52,22 @@ impl Dictionary {
     pub fn lookup(&self, lemma: &str, reading: &str) -> Result<Vec<Entry>> {
         let mut q = self.conn.prepare(
             "SELECT DISTINCT e.json FROM form f JOIN entry e ON e.id = f.entry_id
-             WHERE f.text = ?1 AND EXISTS (SELECT 1 FROM form r WHERE r.entry_id = e.id AND r.text = ?2 AND r.kana = 1)
+             WHERE f.text = ?1 AND EXISTS (SELECT 1 FROM form r WHERE r.entry_id = e.id AND r.norm = ?2 AND r.kana = 1)
              ORDER BY e.common DESC, e.id",
         )?;
-        let raw: Vec<String> = q.query_map(params![lemma, reading], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        let raw: Vec<String> = q.query_map(params![lemma, hiragana(reading)], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         let mut out = Vec::new();
         for json in raw {
             let stored: StoredEntry = serde_json::from_str(&json)?;
+            let kana = stored.kana_forms.iter().find(|k| hiragana(k) == hiragana(reading)).cloned().unwrap_or_else(|| reading.to_string());
             let senses: Vec<Sense> = stored
                 .senses
                 .into_iter()
-                .filter(|s| applies(&s.kanji, lemma, &stored.kanji_forms) && applies(&s.kana, reading, &[]))
+                .filter(|s| applies(&s.kanji, lemma, &stored.kanji_forms) && applies(&s.kana, &kana, &[]))
                 .map(|s| Sense { pos: s.pos, glosses: s.glosses })
                 .collect();
             if !senses.is_empty() {
-                out.push(Entry { headword: stored.headword, reading: reading.to_string(), common: stored.common, senses });
+                out.push(Entry { headword: stored.headword, reading: kana, common: stored.common, senses });
             }
         }
         Ok(out)
@@ -97,6 +98,7 @@ struct StoredEntry {
     headword: String,
     common: bool,
     kanji_forms: Vec<String>,
+    kana_forms: Vec<String>,
     senses: Vec<StoredSense>,
 }
 
@@ -152,18 +154,20 @@ pub fn build(jmdict: &Path, unihan: &Path, out: &Path) -> Result<()> {
     conn.execute_batch(
         "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
          CREATE TABLE entry(id INTEGER PRIMARY KEY, common INTEGER NOT NULL, json TEXT NOT NULL);
-         CREATE TABLE form(text TEXT NOT NULL, entry_id INTEGER NOT NULL, kana INTEGER NOT NULL);
+         CREATE TABLE form(text TEXT NOT NULL, norm TEXT NOT NULL, entry_id INTEGER NOT NULL, kana INTEGER NOT NULL);
          CREATE TABLE hanviet(ch TEXT PRIMARY KEY, readings TEXT NOT NULL);",
     )?;
     let tx = conn.transaction()?;
     {
         let mut ins_entry = tx.prepare("INSERT INTO entry(id, common, json) VALUES (?1, ?2, ?3)")?;
-        let mut ins_form = tx.prepare("INSERT INTO form(text, entry_id, kana) VALUES (?1, ?2, ?3)")?;
+        let mut ins_form = tx.prepare("INSERT INTO form(text, norm, entry_id, kana) VALUES (?1, ?2, ?3, ?4)")?;
         for w in &jm.words {
             let id: i64 = w.id.parse().unwrap_or_default();
             let common = w.kanji.iter().chain(&w.kana).any(|f| f.common);
             let kanji_forms: Vec<String> = w.kanji.iter().map(|f| f.text.clone()).collect();
+            let kana_forms: Vec<String> = w.kana.iter().map(|f| f.text.clone()).collect();
             let stored = StoredEntry {
+                kana_forms,
                 headword: w.kanji.first().or(w.kana.first()).map(|f| f.text.clone()).unwrap_or_default(),
                 common,
                 kanji_forms,
@@ -180,10 +184,10 @@ pub fn build(jmdict: &Path, unihan: &Path, out: &Path) -> Result<()> {
             };
             ins_entry.execute(params![id, common, serde_json::to_string(&stored)?])?;
             for f in &w.kanji {
-                ins_form.execute(params![f.text, id, false])?;
+                ins_form.execute(params![f.text, f.text, id, false])?;
             }
             for f in &w.kana {
-                ins_form.execute(params![f.text, id, true])?;
+                ins_form.execute(params![f.text, hiragana(&f.text), id, true])?;
             }
         }
         let mut ins_hv = tx.prepare("INSERT OR REPLACE INTO hanviet(ch, readings) VALUES (?1, ?2)")?;
@@ -196,6 +200,16 @@ pub fn build(jmdict: &Path, unihan: &Path, out: &Path) -> Result<()> {
         }
     }
     tx.commit()?;
-    conn.execute_batch("CREATE INDEX form_text ON form(text); ANALYZE;")?;
+    conn.execute_batch("CREATE INDEX form_text ON form(text); CREATE INDEX form_norm ON form(norm); ANALYZE;")?;
     Ok(())
+}
+
+/// Katakana to hiragana, so readings compare the same whichever script JMdict used.
+fn hiragana(s: &str) -> String {
+    s.chars()
+        .map(|c| match c as u32 {
+            0x30A1..=0x30F6 => char::from_u32(c as u32 - 0x60).unwrap_or(c),
+            _ => c,
+        })
+        .collect()
 }

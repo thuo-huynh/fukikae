@@ -35,3 +35,23 @@ fn ass_dialogue_events_drop_override_tags_and_comments() {
 fn text_without_cues_is_an_error() {
     assert!(parse("just some notes\n", Format::Srt).is_err());
 }
+
+#[test]
+fn blank_lines_holding_spaces_still_separate_cues() {
+    let srt = "1\n00:00:01,000 --> 00:00:02,000\nA\n \t\n2\n00:00:03,000 --> 00:00:04,000\nB\n";
+    assert_eq!(parse(srt, Format::Srt).unwrap(), vec![cue(1_000, 2_000, "A"), cue(3_000, 4_000, "B")]);
+}
+
+#[test]
+fn a_garbled_timestamp_is_skipped_not_a_crash() {
+    let srt = "1\n00:00:01.éé --> 00:00:02,000\nA\n\n2\n00:00:03,000 --> 00:00:04,000\nB\n";
+    assert_eq!(parse(srt, Format::Srt).unwrap(), vec![cue(3_000, 4_000, "B")]);
+}
+
+#[test]
+fn formatting_tags_are_removed_from_srt_and_vtt_text() {
+    let srt = "1\n00:00:01,000 --> 00:00:02,000\n{\\an8}<i>今日は</i><font color=\"#ffff00\">京都</font>\n";
+    assert_eq!(parse(srt, Format::Srt).unwrap(), vec![cue(1_000, 2_000, "今日は京都")]);
+    let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000\n<c.yellow>静か</c><00:01.500>です\n";
+    assert_eq!(parse(vtt, Format::Vtt).unwrap(), vec![cue(1_000, 2_000, "静かです")]);
+}

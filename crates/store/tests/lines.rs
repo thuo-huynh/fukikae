@@ -56,3 +56,26 @@ fn the_source_offset_shifts_every_line() {
     assert_eq!((lines[0].start_ms, lines[0].end_ms), (700, 1_700));
     assert_eq!((lines[1].start_ms, lines[1].end_ms), (2_700, 3_700));
 }
+
+#[test]
+fn re_pairing_with_a_new_vietnamese_track_drops_old_pairs() {
+    let store = Store::open_in_memory().unwrap();
+    let src = video(&store);
+    let ja = store.add_track(src, Lang::Ja, TrackOrigin::File, &[cue(0, 1_000, "A"), cue(1_000, 2_000, "B")]).unwrap();
+    let vi1 = store.add_track(src, Lang::Vi, TrackOrigin::Machine, &[cue(0, 1_000, "a1"), cue(1_000, 2_000, "b1")]).unwrap();
+    store.pair_tracks(ja, vi1, &[Some(0), Some(1)]).unwrap();
+    let vi2 = store.add_track(src, Lang::Vi, TrackOrigin::File, &[cue(0, 1_000, "a2")]).unwrap();
+    store.pair_tracks(ja, vi2, &[Some(0), None]).unwrap();
+    let vi: Vec<_> = store.study_lines(src).unwrap().into_iter().map(|l| l.vi.map(|v| v.text)).collect();
+    assert_eq!(vi, vec![Some("a2".to_string()), None]);
+}
+
+#[test]
+fn a_newer_japanese_track_replaces_the_older_one_in_study() {
+    let store = Store::open_in_memory().unwrap();
+    let src = video(&store);
+    store.add_track(src, Lang::Ja, TrackOrigin::Embedded, &[cue(0, 1_000, "old")]).unwrap();
+    store.add_track(src, Lang::Ja, TrackOrigin::File, &[cue(0, 1_000, "new")]).unwrap();
+    let ja: Vec<_> = store.study_lines(src).unwrap().into_iter().map(|l| l.ja).collect();
+    assert_eq!(ja, vec!["new"]);
+}

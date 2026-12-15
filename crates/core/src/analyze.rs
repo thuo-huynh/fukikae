@@ -155,7 +155,7 @@ fn is_kanji(c: char) -> bool {
 /// Falls back to one reading over the whole word when the anchors don't line up.
 pub(crate) fn split_ruby(surface: &str, reading: &str) -> Vec<RubyPart> {
     let parts = runs(surface);
-    if !parts.iter().any(|(_, k)| *k) {
+    if reading.is_empty() || !parts.iter().any(|(_, k)| *k) {
         return vec![RubyPart { text: surface.to_string(), reading: None }];
     }
     let reading: Vec<char> = reading.chars().collect();
