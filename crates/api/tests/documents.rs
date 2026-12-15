@@ -56,7 +56,8 @@ fn a_pdf_becomes_a_pdf_source_titled_by_its_file_name() {
 #[test]
 fn vertical_and_image_only_pdfs_explain_themselves() {
     let api = api("pdf-bad");
-    assert!(matches!(api.add_pdf(&pdf(), &fixture("vertical.pdf")), Err(ApiError::PdfVertical)));
+    let r = api.add_pdf(&pdf(), &fixture("vertical.pdf"));
+    assert!(matches!(r, Err(ApiError::PdfVertical)), "{r:?}");
     assert!(matches!(api.add_pdf(&pdf(), &fixture("image-only.pdf")), Err(ApiError::PdfNoText)));
     assert!(api.library().unwrap().is_empty());
 }
