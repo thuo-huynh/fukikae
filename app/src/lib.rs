@@ -1,12 +1,16 @@
 //! Tauri shell: window, file dialogs, asset protocol and thin commands over [`fukikae_api::Api`].
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use chrono::Utc;
 use fukikae_api::{import, Api, ApiError, ClipDto, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
 use fukikae_media::Ffmpeg;
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use fukikae_api::models::{model_list, ModelDto};
+use fukikae_models::{Models, Registry};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 type Res<T> = Result<T, ApiError>;
@@ -22,6 +26,9 @@ struct App {
     api: Mutex<Option<Api>>,
     paths: Paths,
     ffmpeg: Ffmpeg,
+    models: Arc<Models>,
+    /// Pause flag of each Model being downloaded.
+    downloads: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
 }
 
 impl App {
@@ -251,6 +258,78 @@ fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
     restored
 }
 
+#[tauri::command(async)]
+fn models(app: State<App>) -> Vec<ModelDto> {
+    model_list(&app.models)
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModelProgress {
+    id: String,
+    done: u64,
+    total: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModelDone {
+    id: String,
+    /// `None` when the Model is ready or was paused on purpose.
+    error: Option<String>,
+}
+
+/// Starts (or resumes) a download in the background. Progress arrives as
+/// `model-progress` events, the end as one `model-done` event.
+#[tauri::command(async)]
+fn model_download(handle: AppHandle, app: State<App>, id: String) -> Res<()> {
+    let pause = Arc::new(AtomicBool::new(false));
+    {
+        let mut running = app.downloads.lock().unwrap_or_else(|p| p.into_inner());
+        if running.contains_key(&id) {
+            return Ok(());
+        }
+        running.insert(id.clone(), pause.clone());
+    }
+    let (models, downloads) = (app.models.clone(), app.downloads.clone());
+    std::thread::spawn(move || {
+        let mut last = 0u64;
+        let res = models.download(
+            &id,
+            &mut |done, total| {
+                // About two hundred events over a whole download.
+                if done == total || done.saturating_sub(last) >= total / 200 {
+                    last = done;
+                    let _ = handle.emit("model-progress", ModelProgress { id: id.clone(), done, total });
+                }
+            },
+            &pause,
+        );
+        downloads.lock().unwrap_or_else(|p| p.into_inner()).remove(&id);
+        let error = match res.map_err(ApiError::from) {
+            Ok(()) | Err(ApiError::ModelPaused) => None,
+            Err(e) => Some(e.to_string()),
+        };
+        let _ = handle.emit("model-done", ModelDone { id, error });
+    });
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn model_pause(app: State<App>, id: String) {
+    if let Some(flag) = app.downloads.lock().unwrap_or_else(|p| p.into_inner()).get(&id) {
+        flag.store(true, Ordering::SeqCst);
+    }
+}
+
+#[tauri::command(async)]
+fn model_remove(app: State<App>, id: String) -> Res<()> {
+    if app.downloads.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&id) {
+        return Err(ApiError::Setting("đang tải mô hình này, tạm dừng trước khi xoá".into()));
+    }
+    Ok(app.models.remove(&id)?)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -266,7 +345,14 @@ pub fn run() {
                 .filter(|p| p.exists())
                 .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
             let api = Api::open(&data, dict.as_deref())?;
-            app.manage(App { api: Mutex::new(Some(api)), paths: Paths { data, cache, dict }, ffmpeg: ffmpeg() });
+            let models = Arc::new(Models::new(data.join("models"), Registry::builtin()));
+            app.manage(App {
+                api: Mutex::new(Some(api)),
+                paths: Paths { data, cache, dict },
+                ffmpeg: ffmpeg(),
+                models,
+                downloads: Arc::default(),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -300,6 +386,10 @@ pub fn run() {
             dictation,
             save_recording,
             recordings,
+            models,
+            model_download,
+            model_pause,
+            model_remove,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Fukikae");

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri } from "../api";
 import { Icon } from "../Icons";
+import { ModelRows } from "../components/Models";
 import type { DataInfo } from "../types";
 import { Confirm, useSettings, useToast } from "../ui";
 
@@ -165,16 +166,7 @@ export function SettingsScreen() {
               </div>
               {info?.hasDictionary ? <span className="state ok-state">Sẵn sàng</span> : <span className="state off-state">Chưa có</span>}
             </li>
-            <li>
-              <span className="src-ico k-ear">
-                <Icon name="wave" />
-              </span>
-              <div className="model-text">
-                <b>Tạo phụ đề (Whisper), dịch máy (opus-mt), giọng đọc (VOICEVOX)</b>
-                <span className="muted small">Tải về một lần rồi dùng offline. Có ở bản sau.</span>
-              </div>
-              <span className="state off-state">Sắp có</span>
-            </li>
+            <ModelRows />
           </ul>
         </section>
 
@@ -211,6 +203,12 @@ export function SettingsScreen() {
             </li>
             <li>
               <b>UniDic</b> qua Lindera để tách từ. <b>FFmpeg</b> (LGPL) để đọc video.
+            </li>
+            <li>
+              <b>whisper.cpp</b> (MIT) với mô hình Whisper của OpenAI (MIT) để tạo phụ đề. <b>NLLB-200</b> của Meta (CC BY-NC 4.0) để dịch máy, chạy bằng ONNX Runtime (MIT).
+            </li>
+            <li>
+              <b>VOICEVOX CORE</b> (MIT) cho giọng đọc. Mỗi giọng có điều khoản riêng và được ghi tên khi đọc, ví dụ VOICEVOX:四国めたん.
             </li>
             <li>
               <b>PDFium</b> (BSD-3-Clause) để đọc chữ trong PDF. Video YouTube phát bằng trình phát nhúng của YouTube, không tải về máy.

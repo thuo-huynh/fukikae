@@ -6,7 +6,7 @@
       "files": [
         { "name": "ggml-large-v3-turbo-q5_0.bin",
           "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
-          "size": 0, "sha256": "" }
+          "size": 574041195, "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2" }
       ]
     },
     {
@@ -15,13 +15,13 @@
       "files": [
         { "name": "encoder_model_quantized.onnx",
           "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
-          "size": 0, "sha256": "" },
+          "size": 419120483, "sha256": "5cde664eacba07a62f198857ec6c06e09572b1ebb77c8137f1fa99ac604a3a28" },
         { "name": "decoder_model_quantized.onnx",
           "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_quantized.onnx",
-          "size": 0, "sha256": "" },
+          "size": 470533055, "sha256": "ddea619b640379609719becf91a488c5e6ce4c4b2052efbb5388edaed465a552" },
         { "name": "tokenizer.json",
           "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
-          "size": 0, "sha256": "" }
+          "size": 17331224, "sha256": "8ac789ad7dabea44d41537822d48c516ba358374c51813e2cba78c006e150c94" }
       ]
     },
     {

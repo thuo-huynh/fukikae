@@ -162,6 +162,12 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     }
     case "recordings":
       return r([]);
+    case "models":
+      return r([
+        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing" },
+        { id: "translation", name: "NLLB-200 distilled 600M (int8)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 915000000, done: 312000000, state: "partial" },
+        { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready" },
+      ]);
     case "dictation": {
       const l = LINES.find((x) => x.id === a.lineId)!;
       const typed = String(a.typed);

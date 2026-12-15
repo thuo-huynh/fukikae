@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtInterval, fmtTime, importPlan, lineAt, isSavedWord, pickFiles } from "./lib";
+import { fmtInterval, fmtTime, importPlan, lineAt, isSavedWord, pickFiles, formatBytes } from "./lib";
 
 const lines = [
   { startMs: 1000, endMs: 2000 },
@@ -68,5 +68,13 @@ describe("isSavedWord", () => {
     const saved = new Set(["行く|いく"]);
     expect(isSavedWord(saved, { lemma: "行く", lemmaReading: "いく" })).toBe(true);
     expect(isSavedWord(saved, { lemma: "行く", lemmaReading: "ゆく" })).toBe(false);
+  });
+});
+
+describe("formatBytes", () => {
+  it("uses MB below a gigabyte and a Vietnamese decimal comma above", () => {
+    expect(formatBytes(574_041_195)).toBe("574 MB");
+    expect(formatBytes(1_250_000_000)).toBe("1,3 GB");
+    expect(formatBytes(800_000)).toBe("0,8 MB");
   });
 });

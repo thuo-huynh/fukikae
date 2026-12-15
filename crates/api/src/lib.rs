@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use wana_kana::ConvertJapanese;
 
 pub mod import;
+pub mod models;
 mod dto;
 
 pub use dto::*;
@@ -58,6 +59,16 @@ pub enum ApiError {
     Analyzer(String),
     #[error("Cài đặt không hợp lệ: {0}")]
     Setting(String),
+    #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
+    ModelMissing(String),
+    #[error("Đã tạm dừng tải.")]
+    ModelPaused,
+    #[error("Tải mô hình bị ngắt: {0}. Bấm Tải tiếp để tải nốt phần còn lại.")]
+    ModelNetwork(String),
+    #[error("File {0} tải về bị hỏng nên đã bị xoá. Bấm Tải tiếp để tải lại.")]
+    ModelCorrupt(String),
+    #[error("Không ghi được mô hình ra ổ đĩa: {0}. Kiểm tra dung lượng trống.")]
+    ModelDisk(String),
 }
 
 impl From<StoreError> for ApiError {

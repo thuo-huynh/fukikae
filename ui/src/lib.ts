@@ -76,3 +76,11 @@ export const savedKey = (lemma: string, reading: string) => `${lemma}|${reading}
 export function isSavedWord(saved: Set<string>, w: { lemma: string; lemmaReading: string }) {
   return saved.has(savedKey(w.lemma, w.lemmaReading));
 }
+
+/** "574 MB", "1,3 GB": download sizes in Vietnamese number style. */
+export function formatBytes(n: number): string {
+  const one = (x: number) => x.toFixed(1).replace(".", ",");
+  if (n >= 1e9) return `${one(n / 1e9)} GB`;
+  if (n >= 1e7) return `${Math.round(n / 1e6)} MB`;
+  return `${one(n / 1e6)} MB`;
+}

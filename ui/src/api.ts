@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { DataInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -10,6 +10,10 @@ function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const api = {
+  models: () => invoke<ModelInfo[]>("models"),
+  modelDownload: (id: string) => invoke<void>("model_download", { id }),
+  modelPause: (id: string) => invoke<void>("model_pause", { id }),
+  modelRemove: (id: string) => invoke<void>("model_remove", { id }),
   home: () => invoke<Home>("home"),
   library: () => invoke<LibraryItem[]>("library"),
   importFiles: (paths: string[]) => invoke<number>("import_files", { paths }),
@@ -48,3 +52,20 @@ export const mediaUrl = (path: string) => (inTauri ? convertFileSrc(path) : path
 
 /** Errors from Rust arrive as Vietnamese strings (ApiError's Display). */
 export const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Có lỗi không rõ.");
+
+/** Listens to a Rust event; returns the unlisten function. No-op in the browser preview. */
+export function onEvent<T>(name: string, f: (payload: T) => void): () => void {
+  if (!inTauri) return () => {};
+  let stop: (() => void) | null = null;
+  let gone = false;
+  import("@tauri-apps/api/event").then(({ listen }) =>
+    listen<T>(name, (e) => f(e.payload)).then((u) => {
+      if (gone) u();
+      else stop = u;
+    }),
+  );
+  return () => {
+    gone = true;
+    stop?.();
+  };
+}

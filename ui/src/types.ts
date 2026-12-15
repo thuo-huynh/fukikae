@@ -97,3 +97,13 @@ export type Settings = Record<"theme" | "ja_size" | "default_furigana" | "defaul
 export interface Dictation { chunks: { surface: string; reading: string; ok: boolean }[]; correct: number; total: number }
 
 export interface Recording { id: number; path: string }
+
+export type ModelState = "missing" | "partial" | "ready";
+export interface ModelInfo {
+  id: "speech" | "translation" | "voice";
+  name: string;
+  purpose: string;
+  size: number;
+  done: number;
+  state: ModelState;
+}

@@ -12,8 +12,12 @@ fukikae-dict = { path = "../dict" }
 fukikae-media = { path = "../media" }
 fukikae-doc = { path = "../doc" }
 fukikae-youtube = { path = "../youtube" }
+fukikae-models = { path = "../models" }
 chrono = { version = "0.4", features = ["serde"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 wana_kana = "5.0.1"
+
+[dev-dependencies]
+tempfile = "3"
