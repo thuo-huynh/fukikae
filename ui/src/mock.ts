@@ -160,6 +160,14 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", hasDictionary: true, version: "0.1.0" };
       return r(d);
     }
+    case "recordings":
+      return r([]);
+    case "dictation": {
+      const l = LINES.find((x) => x.id === a.lineId)!;
+      const typed = String(a.typed);
+      const chunks = l.words.filter((w) => /[\u3040-\u30ff\u3400-\u9fff]/.test(w.surface)).map((w) => ({ surface: w.surface, reading: w.reading, ok: typed.includes(w.reading) || typed.includes(w.surface) }));
+      return r({ chunks, correct: chunks.filter((c) => c.ok).length, total: chunks.length });
+    }
     case "import_pdf":
     case "import_files":
       throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Fukikae.";

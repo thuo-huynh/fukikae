@@ -68,3 +68,7 @@ p.pdf-frame{display:grid;place-items:center;margin:0}
 .doc-text .doc-sent:hover{background:var(--pen-tint)}
 .doc-text mark.sel{background:var(--hl-green);color:inherit;border-radius:4px;padding:2px 0}
 .no-lines .btn{align-self:flex-start}
+
+/* Luyện nghe: the Line stays hidden until checked */
+.jp-hidden{letter-spacing:.3em;color:var(--ink-3)}
+.lines .line.masked .lj,.lines .line.masked .lv{filter:blur(6px);user-select:none}

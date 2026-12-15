@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { DataInfo, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { DataInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -17,6 +17,9 @@ export const api = {
   addText: (title: string, text: string) => invoke<number>("add_text", { title, text }),
   addYoutube: (link: string) => invoke<number>("add_youtube", { link }),
   attachSubtitles: (sourceId: number, paths: string[]) => invoke<void>("attach_subtitles", { sourceId, paths }),
+  dictation: (lineId: number, typed: string) => invoke<Dictation>("dictation", { lineId, typed }),
+  saveRecording: (lineId: number, webm: number[]) => invoke<Recording>("save_recording", { lineId, webm }),
+  recordings: (lineId: number) => invoke<Recording[]>("recordings", { lineId }),
   deleteSource: (id: number) => invoke<void>("delete_source", { id }),
   study: (id: number) => invoke<Study>("study", { id }),
   clip: (lineId: number) => invoke<{ sourceId: number; mediaPath: string; startMs: number; endMs: number }>("clip", { lineId }),

@@ -93,3 +93,7 @@ export interface ReviewCard {
 export interface DataInfo { dataDir: string; hasDictionary: boolean; version: string }
 
 export type Settings = Record<"theme" | "ja_size" | "default_furigana" | "default_roles", string>;
+
+export interface Dictation { chunks: { surface: string; reading: string; ok: boolean }[]; correct: number; total: number }
+
+export interface Recording { id: number; path: string }

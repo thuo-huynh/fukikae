@@ -92,6 +92,7 @@ pub const SETTINGS: &[(&str, &[&str])] = &[
 ];
 
 pub struct Api {
+    data_dir: std::path::PathBuf,
     store: Store,
     dict: Option<Dictionary>,
     analyzer: Analyzer,
@@ -106,7 +107,7 @@ impl Api {
             Some(p) if p.exists() => Some(Dictionary::open(p)?),
             _ => None,
         };
-        Ok(Api { store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)? })
+        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)? })
     }
 
     // ---------- sources ----------
@@ -217,8 +218,36 @@ impl Api {
         Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
     }
 
+    /// Removes a Source and its Recordings' files. Saved words stay.
     pub fn delete_source(&self, source_id: i64) -> Result<()> {
-        Ok(self.store.delete_source(source_id)?)
+        let recordings = self.store.source_recordings(source_id)?;
+        self.store.delete_source(source_id)?;
+        for r in recordings {
+            let _ = std::fs::remove_file(self.data_dir.join(r));
+        }
+        Ok(())
+    }
+
+    // ---------- shadowing ----------
+
+    /// Stores the learner's Recording of a Line (WebM from the window); the newest three are kept.
+    pub fn save_recording(&self, line_id: i64, webm: &[u8]) -> Result<RecordingDto> {
+        self.store.line_text(line_id)?;
+        let rel = format!("recordings/{line_id}/{}.webm", Utc::now().format("%Y%m%d-%H%M%S%.9f"));
+        let path = self.data_dir.join(&rel);
+        let io = |e: std::io::Error| ApiError::File { path: path.display().to_string(), reason: e.to_string() };
+        std::fs::create_dir_all(path.parent().expect("has parent")).map_err(io)?;
+        std::fs::write(&path, webm).map_err(io)?;
+        let (id, old) = self.store.add_recording(line_id, &rel, 3)?;
+        for o in old {
+            let _ = std::fs::remove_file(self.data_dir.join(o));
+        }
+        Ok(RecordingDto { id, path: path.display().to_string() })
+    }
+
+    /// Recordings of a Line, newest first, with full paths.
+    pub fn recordings(&self, line_id: i64) -> Result<Vec<RecordingDto>> {
+        Ok(self.store.recordings(line_id)?.into_iter().map(|(id, rel)| RecordingDto { id, path: self.data_dir.join(rel).display().to_string() }).collect())
     }
 
     pub fn home(&self, now: DateTime<Utc>) -> Result<HomeDto> {
@@ -267,6 +296,23 @@ impl Api {
             }
         }
         Ok(words.into_iter().map(WordDto::from).collect())
+    }
+
+    /// Checks a Dictation answer against a Line (Reading corrections included).
+    pub fn dictation(&self, line_id: i64, typed: &str) -> Result<DictationDto> {
+        let text = self.store.line_text(line_id)?;
+        let mut words = self.analyzer.analyze(&text);
+        for (idx, reading) in self.store.reading_corrections(line_id)? {
+            if let Some(w) = words.get_mut(idx) {
+                *w = w.clone().with_reading(&reading);
+            }
+        }
+        let r = fukikae_core::dictation::check(&words, typed, &self.analyzer);
+        Ok(DictationDto {
+            correct: r.correct,
+            total: r.total,
+            chunks: r.chunks.into_iter().map(|c| ChunkDto { surface: c.surface, reading: c.reading, ok: c.ok }).collect(),
+        })
     }
 
     /// Media and times to play one Line (review "play the original clip").

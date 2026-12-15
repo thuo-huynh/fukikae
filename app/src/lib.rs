@@ -108,6 +108,27 @@ fn attach_subtitles(app: State<App>, source_id: i64, paths: Vec<PathBuf>) -> Res
 }
 
 #[tauri::command(async)]
+fn dictation(app: State<App>, line_id: i64, typed: String) -> Res<fukikae_api::DictationDto> {
+    app.with(|a| a.dictation(line_id, &typed))
+}
+
+#[tauri::command(async)]
+fn save_recording(handle: AppHandle, app: State<App>, line_id: i64, webm: Vec<u8>) -> Res<fukikae_api::RecordingDto> {
+    let r = app.with(|a| a.save_recording(line_id, &webm))?;
+    allow_media(&handle, &r.path);
+    Ok(r)
+}
+
+#[tauri::command(async)]
+fn recordings(handle: AppHandle, app: State<App>, line_id: i64) -> Res<Vec<fukikae_api::RecordingDto>> {
+    let rs = app.with(|a| a.recordings(line_id))?;
+    for r in &rs {
+        allow_media(&handle, &r.path);
+    }
+    Ok(rs)
+}
+
+#[tauri::command(async)]
 fn delete_source(app: State<App>, id: i64) -> Res<()> {
     app.with(|a| a.delete_source(id))
 }
@@ -276,6 +297,9 @@ pub fn run() {
             add_text,
             add_youtube,
             attach_subtitles,
+            dictation,
+            save_recording,
+            recordings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Fukikae");

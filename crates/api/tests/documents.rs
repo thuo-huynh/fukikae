@@ -71,3 +71,15 @@ fn subtitle_files_cannot_replace_a_documents_lines() {
     assert!(matches!(api.attach_subtitles(id, &[d]), Err(ApiError::SubtitlesOnDocument)));
     assert_eq!(api.study(id).unwrap().lines[0].ja, "春が来た。");
 }
+
+#[test]
+fn dictation_checks_an_answer_against_a_line_by_reading() {
+    let api = api("dictation");
+    let id = api.add_text("", "庭がとても静かでした。").unwrap();
+    let line = api.study(id).unwrap().lines[0].id;
+    let full = api.dictation(line, "にわがとてもしずかでした").unwrap();
+    assert_eq!(full.correct, full.total);
+    let part = api.dictation(line, "にわがとても").unwrap();
+    assert!(part.correct < part.total && part.correct >= 2);
+    assert!(part.chunks.iter().any(|c| !c.ok));
+}

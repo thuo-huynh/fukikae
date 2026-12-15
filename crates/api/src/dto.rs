@@ -263,3 +263,26 @@ pub struct ClipDto {
     pub start_ms: i64,
     pub end_ms: i64,
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChunkDto {
+    pub surface: String,
+    pub reading: String,
+    pub ok: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictationDto {
+    pub chunks: Vec<ChunkDto>,
+    pub correct: usize,
+    pub total: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingDto {
+    pub id: i64,
+    pub path: String,
+}

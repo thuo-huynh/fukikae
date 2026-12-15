@@ -498,6 +498,41 @@ impl Store {
         Ok(())
     }
 
+    /// Adds a Recording of a Line and returns the paths of older ones beyond the newest `keep`,
+    /// which are removed from the database (the caller deletes the files).
+    pub fn add_recording(&self, line_id: i64, path: &str, keep: usize) -> Result<(i64, Vec<String>)> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("INSERT INTO recording(ja_line_id, path, created_at) VALUES (?1, ?2, ?3)", params![line_id, path, Utc::now()])?;
+        let id = tx.last_insert_rowid();
+        let old: Vec<(i64, String)> = {
+            let mut q = tx.prepare("SELECT id, path FROM recording WHERE ja_line_id = ?1 ORDER BY id DESC LIMIT -1 OFFSET ?2")?;
+            q.query_map(params![line_id, keep as i64], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?
+        };
+        for (old_id, _) in &old {
+            tx.execute("DELETE FROM recording WHERE id = ?1", [old_id])?;
+        }
+        tx.commit()?;
+        Ok((id, old.into_iter().map(|(_, p)| p).collect()))
+    }
+
+    /// Recordings of a Line, newest first: (id, path).
+    pub fn recordings(&self, line_id: i64) -> Result<Vec<(i64, String)>> {
+        let mut q = self.conn.prepare("SELECT id, path FROM recording WHERE ja_line_id = ?1 ORDER BY id DESC")?;
+        Ok(q.query_map([line_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Paths of every Recording of a Source's Lines.
+    pub fn source_recordings(&self, source_id: i64) -> Result<Vec<String>> {
+        let mut q = self.conn.prepare(
+            "SELECT r.path FROM recording r JOIN line l ON l.id = r.ja_line_id JOIN track t ON t.id = l.track_id WHERE t.source_id = ?1",
+        )?;
+        Ok(q.query_map([source_id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn line_text(&self, line_id: i64) -> Result<String> {
+        self.conn.query_row("SELECT text FROM line WHERE id = ?1", [line_id], |r| r.get(0)).optional()?.ok_or(StoreError::NotFound)
+    }
+
     pub fn line_clip(&self, line_id: i64) -> Result<LineClip> {
         self.conn
             .query_row(

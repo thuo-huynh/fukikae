@@ -3,6 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
 import { Popup } from "../components/Popup";
+import { DictationPanel, ShadowPanel } from "../components/Practice";
 import { type MediaCtl, videoCtl, YouTubeFrame, ytErrorText } from "../components/YouTube";
 import { SUBTITLE_EXTS } from "../exts";
 import { Icon } from "../Icons";
@@ -12,7 +13,13 @@ import { href, RELOAD_EVENT, typing, useSettings, useToast } from "../ui";
 import { KIND, subsLabel } from "./Home";
 
 type View = "both" | "vi" | "jp";
-type Mode = "watch" | "loop";
+type Mode = "watch" | "loop" | "shadow" | "listen";
+const MODES: [Mode, string][] = [
+  ["watch", "Xem"],
+  ["loop", "Lặp câu"],
+  ["shadow", "Shadowing"],
+  ["listen", "Luyện nghe"],
+];
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 const VIEWS: View[] = ["both", "vi", "jp"];
 
@@ -29,6 +36,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const [roles, setRoles] = useState(settings.default_roles !== "off");
   const [view, setView] = useState<View>("both");
   const [mode, setMode] = useState<Mode>("watch");
+  const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const [loops, setLoops] = useState(3);
   const [speed, setSpeed] = useState(1);
   const [tab, setTab] = useState<"subs" | "saved">("subs");
@@ -106,7 +114,11 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         const i = lineAt(lines, ms);
         const l = lines[cur];
         const looping = mode === "loop" && l && loopLeft.current > 1;
-        if (looping && ms >= l.endMs) {
+        const stopAtEnd = (mode === "shadow" || mode === "listen") && l;
+        if (stopAtEnd && ms >= l.endMs) {
+          // Shadowing and Luyện nghe pause after each Line for the learner's turn.
+          v.pause();
+        } else if (looping && ms >= l.endMs) {
           loopLeft.current -= 1;
           v.seek(l.startMs);
         } else if (looping && i > cur && ms < l.endMs) {
@@ -185,8 +197,9 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     const key = (e: KeyboardEvent) => {
       if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === "a") seekTo(cur - 1, playing);
-      else if (k === "d") seekTo(cur + 1, playing);
+      const practice = mode === "shadow" || mode === "listen";
+      if (k === "a") seekTo(cur - 1, playing || practice);
+      else if (k === "d") seekTo(cur + 1, playing || practice);
       else if (k === "r" && !doc) seekTo(cur, true);
       else if (k === "f") setFuri((f) => !f);
       else if (k === "v") setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % 3]);
@@ -198,7 +211,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [cur, playing, seekTo, toggle, doc]);
+  }, [cur, playing, seekTo, toggle, doc, mode]);
 
   if (error)
     return (
@@ -245,6 +258,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const shown = lines.map((l, i) => ({ l, i })).filter(({ l }) => !q || l.ja.includes(query.trim()) || l.words.some((w) => w.reading.includes(q)) || (l.vi?.text.toLowerCase().includes(q) ?? false));
   const flags = here.flatMap((w) => w.examples.filter((e) => e.sourceId === id && e.atMs != null).map((e) => ({ at: e.atMs!, w: w.lemma })));
   const popupWord = popup ? line.words[popup.idx] : null;
+  const hidden = mode === "listen" && !revealed.has(line.id);
 
   const saveWord = async (lemma: string, reading: string, meaning: string) => {
     // Saving again during an unsave's undo window keeps the word.
@@ -298,20 +312,20 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             </p>
           </div>
           {!doc && <div className="seg seg-mode" role="tablist" aria-label="Chế độ học">
-            <button role="tab" type="button" aria-selected={mode === "watch"} onClick={() => setMode("watch")}>
-              Xem
-            </button>
-            <button
-              role="tab"
-              type="button"
-              aria-selected={mode === "loop"}
-              onClick={() => {
-                setMode("loop");
-                loopLeft.current = loops;
-              }}
-            >
-              Lặp câu
-            </button>
+            {MODES.map(([m, label]) => (
+              <button
+                key={m}
+                role="tab"
+                type="button"
+                aria-selected={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  loopLeft.current = loops;
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>}
         </header>
 
@@ -408,10 +422,16 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               </button>
             </div>
           </div>
-          <p className="jp-line" lang="ja">
-            <JaLine words={line.words} isSaved={isSaved} activeIdx={popup?.idx} onWord={(idx, el) => setPopup({ idx, el })} />
-          </p>
-          {editVi != null ? (
+          {hidden ? (
+            <p className="jp-line jp-hidden" aria-label="Câu đang ẩn">
+              {"●".repeat(Math.min(12, Math.max(3, line.words.length)))}
+            </p>
+          ) : (
+            <p className="jp-line" lang="ja">
+              <JaLine words={line.words} isSaved={isSaved} activeIdx={popup?.idx} onWord={(idx, el) => setPopup({ idx, el })} />
+            </p>
+          )}
+          {hidden ? null : editVi != null ? (
             <form
               className="vi-edit"
               onSubmit={async (e) => {
@@ -447,6 +467,9 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             </p>
           )}
         </section>
+
+        {mode === "shadow" && <ShadowPanel line={line} canPlayOriginal={!doc} onPlayOriginal={() => seekTo(cur, true)} />}
+        {mode === "listen" && <DictationPanel line={line} onChecked={() => setRevealed((r) => new Set(r).add(line.id))} />}
 
         {mode === "loop" && (
           <section className="mode-panel" aria-live="polite">
@@ -574,7 +597,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               {shown.map(({ l, i }) => (
                 <li
                   key={l.id}
-                  className={`line${i === cur ? " current" : ""}`}
+                  className={`line${i === cur ? " current" : ""}${mode === "listen" && !revealed.has(l.id) ? " masked" : ""}`}
                   aria-current={i === cur ? "true" : undefined}
                   tabIndex={0}
                   onClick={() => seekTo(i, playing)}
