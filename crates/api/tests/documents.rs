@@ -60,3 +60,13 @@ fn vertical_and_image_only_pdfs_explain_themselves() {
     assert!(matches!(api.add_pdf(&pdf(), &fixture("image-only.pdf")), Err(ApiError::PdfNoText)));
     assert!(api.library().unwrap().is_empty());
 }
+
+#[test]
+fn subtitle_files_cannot_replace_a_documents_lines() {
+    let api = api("doc-attach");
+    let id = api.add_text("", "春が来た。").unwrap();
+    let d = std::env::temp_dir().join(format!("fukikae-doc-attach-{}.srt", std::process::id()));
+    std::fs::write(&d, "1\n00:00:00,000 --> 00:00:01,000\nこんにちは。\n").unwrap();
+    assert!(matches!(api.attach_subtitles(id, &[d]), Err(ApiError::SubtitlesOnDocument)));
+    assert_eq!(api.study(id).unwrap().lines[0].ja, "春が来た。");
+}

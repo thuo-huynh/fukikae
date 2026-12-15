@@ -75,7 +75,7 @@ fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<
 fn pdf() -> Res<fukikae_doc::Pdf> {
     let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
     let dir = std::env::var_os("FUKIKAE_PDFIUM").map(PathBuf::from).or(beside);
-    fukikae_doc::Pdf::load(dir.as_deref()).map_err(|e| ApiError::Pdf(e.to_string()))
+    fukikae_doc::Pdf::load(dir.as_deref()).map_err(|_| ApiError::PdfLibrary)
 }
 
 #[tauri::command(async)]
@@ -95,7 +95,7 @@ fn add_text(app: State<App>, title: String, text: String) -> Res<i64> {
 #[tauri::command(async)]
 fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     let id = fukikae_api::youtube_id(&link)?;
-    if let Some(existing) = app.with(|a| a.find_youtube(&id))? {
+    if let Some(existing) = app.with(|a| Ok(a.find_youtube(&id)?.filter(|&s| a.has_japanese(s).unwrap_or(false))))? {
         return Ok(existing);
     }
     let captions = fukikae_api::fetch_youtube(&id)?;

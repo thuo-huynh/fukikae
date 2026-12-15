@@ -72,6 +72,22 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const kind = data?.source.kind ?? "localVideo";
   const doc = kind === "pdf" || kind === "text";
 
+  // YouTube needs the network: losing it pauses the video and says so; Lines keep working.
+  useEffect(() => {
+    if (kind !== "youtube") return;
+    const off = () => {
+      ctl.current?.pause();
+      setYtError("offline");
+    };
+    const on = () => setYtError((e) => (e === "offline" ? null : e));
+    window.addEventListener("offline", off);
+    window.addEventListener("online", on);
+    return () => {
+      window.removeEventListener("offline", off);
+      window.removeEventListener("online", on);
+    };
+  }, [kind]);
+
   const lines = data?.lines ?? [];
   const line: Line | undefined = lines[cur];
   const savedSet = useMemo(() => new Set(saved.map((w) => savedKey(w.lemma, w.reading))), [saved]);

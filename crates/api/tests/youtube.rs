@@ -84,3 +84,14 @@ fn a_word_saved_from_youtube_knows_where_its_example_came_from() {
     api.save_word("寺", "てら", "", line, Some(1_000)).unwrap();
     assert_eq!(api.saved_words().unwrap()[0].examples[0].source_kind, KindDto::Youtube);
 }
+
+#[test]
+fn adding_a_captionless_video_again_retries_its_captions() {
+    let (api, _) = api("retry");
+    let a = api.add_youtube("dQw4w9WgXcQ", Captions { title: "A".into(), duration_ms: None, ja: None, vi: None }).unwrap();
+    assert!(!api.has_japanese(a).unwrap());
+    let b = api.add_youtube("dQw4w9WgXcQ", Captions { title: "A".into(), duration_ms: None, ja: Some((Kind::Manual, vec![cue(0, 1_000, "はい。")])), vi: None }).unwrap();
+    assert_eq!(a, b);
+    assert!(api.has_japanese(a).unwrap());
+    assert_eq!(api.study(a).unwrap().lines.len(), 1);
+}
