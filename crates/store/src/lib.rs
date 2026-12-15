@@ -6,6 +6,9 @@ use fukikae_core::language::Lang;
 use fukikae_core::subtitle::Cue;
 use rusqlite::{params, Connection, OptionalExtension};
 
+mod words;
+pub use words::{ExampleView, ReviewItem, SaveWord, SavedWordView};
+
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
