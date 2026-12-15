@@ -5,7 +5,7 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 use fukikae_core::analyze::{self, Analyzer};
 use fukikae_dict::Dictionary;
-use fukikae_store::{SaveWord, Store, StoreError};
+use fukikae_store::{DocLine, NewSource, SaveWord, SourceKind, Store, StoreError};
 use serde::{Deserialize, Serialize};
 use wana_kana::ConvertJapanese;
 
@@ -23,6 +23,14 @@ pub enum ApiError {
     TooManyVideos,
     #[error("Không tìm thấy phụ đề tiếng Nhật. Thêm file .srt, .ass hoặc .vtt tiếng Nhật cùng video.")]
     NoJapaneseSubtitles,
+    #[error("Không thấy chữ tiếng Nhật trong đoạn văn bản này.")]
+    NoJapaneseText,
+    #[error("PDF chữ dọc chưa hỗ trợ. Bản này chỉ đọc được PDF chữ ngang.")]
+    PdfVertical,
+    #[error("PDF này không có lớp chữ (có thể là ảnh scan), nên không tách được câu.")]
+    PdfNoText,
+    #[error("Không mở được PDF: {0}")]
+    Pdf(String),
     #[error("Video dùng mã {0}, WebView2 không phát được. Hãy chuyển video sang H.264 rồi mở lại.")]
     UnsupportedVideo(String),
     #[error("Không đọc được file {path}: {reason}")]
@@ -96,6 +104,46 @@ impl Api {
         import::store(&self.store, p)
     }
 
+    /// Pasted text as a `text` Source. An empty title takes the first Line.
+    pub fn add_text(&self, title: &str, text: &str) -> Result<i64> {
+        let lines = fukikae_core::document::split_lines(text);
+        if lines.is_empty() || fukikae_core::language::detect(&lines.join("")) != Some(fukikae_core::language::Lang::Ja) {
+            return Err(ApiError::NoJapaneseText);
+        }
+        let title = match title.trim() {
+            "" => short_title(&lines[0]),
+            t => t.to_string(),
+        };
+        let doc: Vec<_> = lines.into_iter().map(|text| DocLine { text, page: None }).collect();
+        self.add_document(SourceKind::Text, title, String::new(), None, &doc)
+    }
+
+    /// A PDF with a text layer as a `pdf` Source, one Line per sentence, titled by its file name.
+    pub fn add_pdf(&self, pdf: &fukikae_doc::Pdf, path: &Path) -> Result<i64> {
+        use fukikae_doc::PdfError;
+        let lines = pdf.lines(path).map_err(|e| match e {
+            PdfError::Vertical => ApiError::PdfVertical,
+            PdfError::NoText => ApiError::PdfNoText,
+            e => ApiError::Pdf(e.to_string()),
+        })?;
+        if fukikae_core::language::detect(&lines.iter().map(|l| l.text.as_str()).collect::<String>()) != Some(fukikae_core::language::Lang::Ja) {
+            return Err(ApiError::NoJapaneseText);
+        }
+        let title = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let shown = path.display().to_string();
+        let doc: Vec<_> = lines.into_iter().map(|l| DocLine { text: l.text, page: Some(l.page) }).collect();
+        self.add_document(SourceKind::Pdf, title, shown.clone(), Some(shown), &doc)
+    }
+
+    fn add_document(&self, kind: SourceKind, title: String, origin_uri: String, media_path: Option<String>, lines: &[DocLine]) -> Result<i64> {
+        let id = self.store.add_source(&NewSource { kind, title, origin_uri, media_path, duration_ms: None })?;
+        if let Err(e) = self.store.add_document_track(id, lines) {
+            let _ = self.store.delete_source(id);
+            return Err(e.into());
+        }
+        Ok(id)
+    }
+
     pub fn library(&self) -> Result<Vec<LibraryItemDto>> {
         Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
     }
@@ -122,7 +170,7 @@ impl Api {
             .into_iter()
             .map(|l| {
                 let words = self.words(l.id, &l.ja)?;
-                Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }) })
+                Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
             })
             .collect::<Result<Vec<_>>>()?;
         Ok(StudyDto {
@@ -320,4 +368,13 @@ impl From<analyze::Role> for Role {
             analyze::Role::Particle => Role::Particle,
         }
     }
+}
+
+/// At most 40 characters of a Line, for a Source title.
+fn short_title(line: &str) -> String {
+    let mut t: String = line.chars().take(40).collect();
+    if line.chars().count() > 40 {
+        t.push('…');
+    }
+    t
 }

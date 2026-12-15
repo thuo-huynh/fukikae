@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/store", "crates/dict", "crates/media", "crates/api", "app"]
+members = ["crates/core", "crates/store", "crates/dict", "crates/media", "crates/api",
+    "crates/doc", "app"]
 
 [workspace.package]
 edition = "2024"

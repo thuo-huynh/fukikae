@@ -154,6 +154,8 @@ pub struct LineDto {
     pub ja: String,
     pub words: Vec<WordDto>,
     pub vi: Option<ViDto>,
+    /// PDF page, from 1.
+    pub page: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]

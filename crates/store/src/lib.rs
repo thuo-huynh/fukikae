@@ -106,6 +106,15 @@ pub struct StudyLine {
     pub end_ms: i64,
     pub ja: String,
     pub vi: Option<ViText>,
+    /// Page of a PDF Line, counted from 1.
+    pub page: Option<u32>,
+}
+
+/// One Line of a document Source (PDF or pasted text).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocLine {
+    pub text: String,
+    pub page: Option<u32>,
 }
 
 /// One row of the Library.
@@ -237,6 +246,8 @@ CREATE TABLE model(
   status TEXT NOT NULL
 );
 CREATE TABLE setting(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"#, r#"
+ALTER TABLE line ADD COLUMN page INTEGER;
 "#];
 
 pub struct Store {
@@ -323,6 +334,21 @@ impl Store {
         Ok(track)
     }
 
+    /// Lines of a PDF or pasted text, in reading order. They have no times.
+    pub fn add_document_track(&self, source_id: i64, lines: &[DocLine]) -> Result<i64> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("INSERT INTO track(source_id, lang, origin) VALUES (?1, 'ja', ?2)", params![source_id, TrackOrigin::File.as_str()])?;
+        let track = tx.last_insert_rowid();
+        {
+            let mut ins = tx.prepare("INSERT INTO line(track_id, idx, text, page) VALUES (?1, ?2, ?3, ?4)")?;
+            for (i, l) in lines.iter().enumerate() {
+                ins.execute(params![track, i as i64, l.text, l.page])?;
+            }
+        }
+        tx.commit()?;
+        Ok(track)
+    }
+
     /// `pairs[i]` is the index of the Vietnamese cue paired to Japanese cue `i`.
     /// Replaces any earlier pairing of the Japanese Track.
     pub fn pair_tracks(&self, ja_track: i64, vi_track: i64, pairs: &[Option<usize>]) -> Result<()> {
@@ -349,7 +375,7 @@ impl Store {
     pub fn study_lines(&self, source_id: i64) -> Result<Vec<StudyLine>> {
         let mut q = self.conn.prepare(
             "SELECT l.id, l.start_ms + s.offset_ms, l.end_ms + s.offset_ms, l.text,
-                    lt.text, v.text, vt.origin
+                    lt.text, v.text, vt.origin, l.page
              FROM line l
              JOIN track t ON t.id = l.track_id AND t.lang = 'ja'
              JOIN source s ON s.id = t.source_id
@@ -376,6 +402,7 @@ impl Store {
                 end_ms: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
                 ja: r.get(3)?,
                 vi,
+                page: r.get(7)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

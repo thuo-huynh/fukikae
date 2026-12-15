@@ -1,0 +1,11 @@
+[package]
+name = "fukikae-doc"
+description = "Japanese text out of PDF files, through pdfium."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+fukikae-core = { path = "../core" }
+pdfium-render = "0.9.7"
+thiserror.workspace = true
