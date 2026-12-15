@@ -105,7 +105,7 @@ npm --prefix ui run build && node scripts/screenshots.mjs
 
 ### Release
 
-Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json` (the Release workflow checks they match the tag), merge, and push a matching tag (`git tag v0.1.0 && git push origin v0.1.0`). The Release workflow builds the Windows installers and publishes them as a GitHub Release.
+Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json` (the Release workflow checks they match the tag), write the release notes in `docs/releases/v<version>.md`, merge, and push a matching tag (`git tag v0.1.0 && git push origin v0.1.0`) or create it from the Releases page. The Release workflow builds the Windows installers and publishes them as a GitHub Release.
 
 ## Data and credits
 
