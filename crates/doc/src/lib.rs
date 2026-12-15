@@ -57,8 +57,10 @@ impl Pdf {
             let text = page.text().map_err(|e| PdfError::Open(e.to_string()))?;
             for ch in text.chars().iter() {
                 let cjk = ch.unicode_char().is_some_and(|c| c as u32 >= 0x3000);
-                if let (true, Ok(b)) = (cjk, ch.loose_bounds()) {
-                    points.push((b.left().value, b.bottom().value));
+                // The origin comes from the text layer itself, so it does not depend on
+                // having the PDF's font installed (glyph bounds do).
+                if let (true, Ok((x, y))) = (cjk, ch.origin()) {
+                    points.push((x.value, y.value));
                 }
             }
             lines.extend(split_lines(&text.all()).into_iter().map(|text| PdfLine { text, page: i as u32 + 1 }));
