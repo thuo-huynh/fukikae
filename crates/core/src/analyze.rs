@@ -37,6 +37,10 @@ pub struct Word {
     pub role: Option<Role>,
     pub uncertain: bool,
     pub ruby: Vec<RubyPart>,
+    /// Head is a noun or pronoun (can be a subject).
+    pub noun: bool,
+    /// Noun that works as a time adverb (今日, 朝, 秋).
+    pub time_like: bool,
 }
 
 /// One UniDic morpheme with the columns we use.
@@ -48,6 +52,8 @@ struct Morph {
     reading: String,
     base: String,
     base_reading: String,
+    /// UniDic lemma, often in kanji even when written in kana (出来る, 見る).
+    lemma_kanji: String,
     ruby: Vec<RubyPart>,
 }
 
@@ -92,6 +98,7 @@ impl Analyzer {
                     pos: [col(0), col(1), col(2), col(3)],
                     ctype: col(4),
                     base_reading: if is_all_kana(&base) { to_hiragana(&base) } else { lform },
+                    lemma_kanji: col(7),
                     surface,
                     reading,
                     base,
@@ -197,11 +204,86 @@ fn group(m: &[Morph]) -> Vec<Word> {
     let mut words = Vec::new();
     let mut i = 0;
     while i < m.len() {
+        if let Some((len, uncertain)) = set_phrase_at(m, i) {
+            let mut w = make_word(&m[i..i + len], Some(Role::SetPhrase));
+            w.uncertain = uncertain;
+            words.push(w);
+            i += len;
+            continue;
+        }
         let (len, role) = word_at(m, i);
         words.push(make_word(&m[i..i + len], role));
         i += len;
     }
+    mark_subjects(&mut words);
     words
+}
+
+/// One element of a set-phrase pattern: a surface, or any form of a dictionary word.
+enum Pat {
+    S(&'static str),
+    L(&'static str),
+}
+use Pat::{L, S};
+
+struct SetPhrase {
+    pats: &'static [Pat],
+    /// Also matches a literal reading, so the highlight may be wrong.
+    uncertain: bool,
+}
+
+/// Longest patterns first. Kept as data so the list can grow without code changes.
+const SET_PHRASES: &[SetPhrase] = &[
+    SetPhrase { pats: &[S("こと"), S("が"), L("出来る")], uncertain: false },
+    SetPhrase { pats: &[S("かも"), S("しれ")], uncertain: false },
+    SetPhrase { pats: &[S("な"), S("ん"), S("です")], uncertain: false },
+    SetPhrase { pats: &[S("な"), S("の"), S("です")], uncertain: false },
+    SetPhrase { pats: &[S("と"), L("思う")], uncertain: false },
+    SetPhrase { pats: &[S("そう"), S("です")], uncertain: false },
+    SetPhrase { pats: &[S("て"), L("見る")], uncertain: false },
+    SetPhrase { pats: &[S("実"), S("は")], uncertain: false },
+    SetPhrase { pats: &[S("の"), S("で")], uncertain: false },
+    SetPhrase { pats: &[S("の"), S("に")], uncertain: false },
+    SetPhrase { pats: &[S("の"), S("は")], uncertain: true },
+];
+
+fn set_phrase_at(m: &[Morph], i: usize) -> Option<(usize, bool)> {
+    for sp in SET_PHRASES {
+        let n = sp.pats.len();
+        if i + n > m.len() {
+            continue;
+        }
+        let ok = sp.pats.iter().zip(&m[i..i + n]).all(|(p, x)| match p {
+            S(s) => x.surface == *s,
+            L(l) => x.lemma_kanji == *l || x.base == *l,
+        });
+        if ok {
+            // A phrase ending in a verb carries its conjugation: と思っています.
+            let ends_in_verb = m[i + n - 1].is("動詞");
+            let tail = if ends_in_verb { verb_tail(m, i + n) } else { 0 };
+            return Some((n + tail, sp.uncertain));
+        }
+    }
+    None
+}
+
+/// A noun word right before が is the subject. Before は it is probably the subject
+/// (uncertain), unless the sentence already has a が subject or the noun is a time word.
+fn mark_subjects(words: &mut [Word]) {
+    let has_ga = (1..words.len()).any(|i| words[i].surface == "が" && words[i - 1].noun);
+    for i in 1..words.len() {
+        if words[i].role != Some(Role::Particle) || !words[i - 1].noun || words[i - 1].role.is_some() {
+            continue;
+        }
+        match words[i].surface.as_str() {
+            "が" => words[i - 1].role = Some(Role::Subject),
+            "は" if !has_ga && !words[i - 1].time_like => {
+                words[i - 1].role = Some(Role::Subject);
+                words[i - 1].uncertain = true;
+            }
+            _ => {}
+        }
+    }
 }
 
 /// How many morphemes from `i` form one word, and its role before sentence-level rules.
@@ -276,7 +358,10 @@ fn make_word(ms: &[Morph], role: Option<Role>) -> Word {
         Some(h) if ms.len() == 1 || h.is("動詞") || h.is("形容詞") || h.is("形状詞") => (h.base.clone(), h.base_reading.clone()),
         _ => (surface.clone(), reading.clone()),
     };
-    Word { surface, reading, lemma, lemma_reading, role, uncertain: false, ruby }
+    let noun_head = ms.iter().find(|x| !x.is("接頭辞")).unwrap_or(head);
+    let noun = noun_head.is("名詞") || noun_head.is("代名詞");
+    let time_like = noun_head.pos[2] == "副詞可能";
+    Word { surface, reading, lemma, lemma_reading, role, uncertain: false, ruby, noun, time_like }
 }
 
 // ---------- notation for tests and debugging ----------
