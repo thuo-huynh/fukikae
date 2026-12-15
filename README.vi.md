@@ -27,6 +27,9 @@
 - **Màu ngữ pháp**: xanh là chủ ngữ, hồng là động từ, vàng là cụm cố định, trợ từ màu xám, gạch chấm ở chỗ app chưa chắc.
 - **Tra từ**: dạng từ điển, cách đọc, romaji, âm Hán Việt từng chữ, nghĩa tiếng Anh từ JMdict. Bạn tự ghi nghĩa tiếng Việt rồi lưu.
 - **Sửa một lần là giữ**: sửa cách đọc hoặc câu dịch tiếng Việt, bản sửa của bạn luôn được ưu tiên.
+- **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
+- **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.
+- **Mô hình offline (tải thêm trong Cài đặt)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), NLLB dịch máy sang tiếng Việt cho câu chưa có bản dịch (khoảng 900 MB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
 - **Ôn tập**: mặt trước là câu gốc, nghe lại đoạn video, rồi chấm Lại / Khó / Được / Dễ.
 - **Thư viện, sao lưu, giao diện sáng và tối.**
 
@@ -39,7 +42,7 @@
 
 ## Cài đặt
 
-Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. Đã kèm sẵn ffmpeg, pdfium và từ điển.
+Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. Đã kèm sẵn ffmpeg, pdfium, onnxruntime và từ điển.
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 
@@ -47,9 +50,7 @@ File hỗ trợ: video `.mp4 .mkv .webm .mov`, phụ đề `.srt .ass .ssa .vtt`
 
 ## Sắp có
 
-- M3: tự tạo phụ đề bằng Whisper, dịch máy Nhật sang Việt offline, giọng đọc VOICEVOX.
-- M4: Shadowing có ghi âm, nghe chép.
-- Sau nữa: PDF chữ dọc, trang web.
+- PDF chữ dọc, trang web, tăng tốc Whisper bằng GPU.
 
 ## Tự build
 

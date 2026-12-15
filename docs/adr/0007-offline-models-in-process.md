@@ -7,3 +7,5 @@ Whisper, translation and voice run inside the Fukikae process, from Model files 
 - **Voice**: VOICEVOX CORE 0.16 through its C API, loaded at run time with `libloading`. The voice Model is one download holding the core library, VOICEVOX's onnxruntime build, the Open JTalk dictionary and one voice file. Each voice has terms requiring the credit "VOICEVOX:<name>", shown wherever it speaks.
 
 Every Model file has a pinned URL, size and sha256 in the registry, so a broken or swapped download is refused. Downloads resume from a `.part` file. Because this session's cloud machine cannot reach Hugging Face, a manual GitHub Actions workflow (`models-smoke`) downloads the real Models and runs the ignored end-to-end tests; its log is where the pinned hashes come from.
+
+onnxruntime is version 1.24.1. 1.22 aborts on start with `ort` 2.0.0-rc.15 (an assertion on an empty execution-provider device list), so the version is pinned in `scripts/prepare-release.sh` and the models-smoke workflow together.

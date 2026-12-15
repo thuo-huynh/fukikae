@@ -39,6 +39,22 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 - **Lookup**: dictionary form, reading, romaji, Hán Việt for each kanji, English meanings from JMdict. Type your own Vietnamese meaning and save.
 - **Your corrections stick**: fix a reading or a Vietnamese line once and it stays fixed.
 
+## Practise speaking and listening
+
+- **Shadowing**: hear the line, press `S` and say it along; your recording plays back next to the original, and the last three takes per line are kept.
+- **Dictation (Luyện nghe)**: the Japanese is hidden; type what you hear in kana or kanji and see which parts you got right.
+- PDF and pasted text have no recording, so both modes read the line with the offline voice.
+
+## Offline models (optional downloads)
+
+Open **Settings → Từ điển và mô hình** to download each model once; after that they run on your computer with no internet. Every file is checked against a pinned sha256 and downloads resume where they stopped.
+
+| Model | What it adds | Size |
+|---|---|---|
+| Whisper large-v3-turbo (q5_0) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written | about 570 MB |
+| NLLB-200 600M (int8) | Machine translation for lines with no Vietnamese, labelled *Dịch máy*; your own edits always win | about 900 MB |
+| VOICEVOX CORE 0.16 | Japanese voice for words, PDF and text lines and review cards, credited as *VOICEVOX:四国めたん* | about 90 MB |
+
 ## Review what you saved
 
 | | |
@@ -52,7 +68,7 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 
 | Platform | How |
 |---|---|
-| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, pdfium and the dictionary are included. |
+| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, pdfium, onnxruntime and the dictionary are included. |
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
@@ -62,9 +78,7 @@ Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (
 
 | Milestone | Adds |
 |---|---|
-| M3 | Subtitles for videos that have none (Whisper), offline Japanese → Vietnamese translation, Japanese voice (VOICEVOX) |
-| M4 | Shadowing with recording, dictation |
-| Later | Vertical PDF, web pages |
+| Later | Vertical PDF, web pages, GPU speed-up for Whisper |
 
 ## Build from source
 

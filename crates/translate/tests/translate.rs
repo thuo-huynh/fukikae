@@ -28,7 +28,8 @@ fn japanese_lines_come_out_in_vietnamese() {
     println!("{garden}\n{kyoto}");
     assert!(garden.to_lowercase().contains("vườn"), "{garden}");
     assert!(kyoto.contains("Kyoto"), "{kyoto}");
-    assert!(kyoto.to_lowercase().contains("chùa"), "{kyoto}");
+    let k = kyoto.to_lowercase();
+    assert!(k.contains("chùa") || k.contains("đền"), "a temple: {kyoto}");
 }
 
 #[test]
