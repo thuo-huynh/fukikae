@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { fmtInterval, fmtTime, lineAt, isSavedWord, pickFiles } from "./lib";
+
+const lines = [
+  { startMs: 1000, endMs: 2000 },
+  { startMs: 2500, endMs: 4000 },
+  { startMs: 4000, endMs: 6000 },
+];
+
+describe("lineAt", () => {
+  it("is -1 before the first Line", () => expect(lineAt(lines, 500)).toBe(-1));
+  it("finds the Line playing now", () => {
+    expect(lineAt(lines, 1000)).toBe(0);
+    expect(lineAt(lines, 3999)).toBe(1);
+    expect(lineAt(lines, 4000)).toBe(2);
+  });
+  it("keeps the last Line in a gap until the next starts", () => expect(lineAt(lines, 2200)).toBe(0));
+  it("stays on the last Line after the end", () => expect(lineAt(lines, 99_000)).toBe(2));
+});
+
+describe("fmtTime", () => {
+  it("formats minutes and hours", () => {
+    expect(fmtTime(274_000)).toBe("4:34");
+    expect(fmtTime(5_000)).toBe("0:05");
+    expect(fmtTime(3_725_000)).toBe("1:02:05");
+    expect(fmtTime(-10)).toBe("0:00");
+  });
+});
+
+describe("fmtInterval", () => {
+  it("rounds to the unit a learner reads", () => {
+    expect(fmtInterval(30_000)).toBe("< 1 phút");
+    expect(fmtInterval(60_000)).toBe("1 phút");
+    expect(fmtInterval(10 * 60_000)).toBe("10 phút");
+    expect(fmtInterval(5 * 3_600_000)).toBe("5 giờ");
+    expect(fmtInterval(26 * 3_600_000)).toBe("1 ngày");
+    expect(fmtInterval(45 * 86_400_000)).toBe("1,5 tháng");
+    expect(fmtInterval(400 * 86_400_000)).toBe("1,1 năm");
+  });
+});
+
+describe("pickFiles", () => {
+  it("keeps videos and subtitles, by extension, any case", () => {
+    expect(pickFiles(["C:/a/Ep1.MKV", "C:/a/ep1.ja.srt", "C:/a/notes.txt", "C:/a/ep1.vi.ASS"])).toEqual({
+      videos: ["C:/a/Ep1.MKV"],
+      subtitles: ["C:/a/ep1.ja.srt", "C:/a/ep1.vi.ASS"],
+      ignored: ["C:/a/notes.txt"],
+    });
+  });
+});
+
+describe("isSavedWord", () => {
+  it("matches by dictionary form and reading", () => {
+    const saved = new Set(["行く|いく"]);
+    expect(isSavedWord(saved, { lemma: "行く", lemmaReading: "いく" })).toBe(true);
+    expect(isSavedWord(saved, { lemma: "行く", lemmaReading: "ゆく" })).toBe(false);
+  });
+});

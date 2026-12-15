@@ -1,0 +1,224 @@
+//! Tauri shell: window, file dialogs, asset protocol and thin commands over [`fukikae_api::Api`].
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use chrono::Utc;
+use fukikae_api::{import, Api, ApiError, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
+use fukikae_media::Ffmpeg;
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
+
+type Res<T> = Result<T, ApiError>;
+
+struct Paths {
+    data: PathBuf,
+    cache: PathBuf,
+    dict: Option<PathBuf>,
+}
+
+struct App {
+    /// `None` only while a backup is being restored.
+    api: Mutex<Option<Api>>,
+    paths: Paths,
+    ffmpeg: Ffmpeg,
+}
+
+impl App {
+    fn with<T>(&self, f: impl FnOnce(&Api) -> Res<T>) -> Res<T> {
+        let guard = self.api.lock().unwrap_or_else(|p| p.into_inner());
+        match guard.as_ref() {
+            Some(api) => f(api),
+            None => Err(ApiError::Store("đang khôi phục dữ liệu, thử lại sau giây lát".into())),
+        }
+    }
+}
+
+/// ffmpeg ships next to the executable in the installer (Tauri sidecar); in development it comes from PATH.
+fn ffmpeg() -> Ffmpeg {
+    let exe = |name: &str| std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))));
+    match (exe("ffmpeg"), exe("ffprobe")) {
+        (Some(f), Some(p)) if f.exists() && p.exists() => Ffmpeg::new(f, p),
+        _ => Ffmpeg::from_path(),
+    }
+}
+
+fn allow_media(app: &AppHandle, path: &str) {
+    if !path.is_empty() {
+        let _ = app.asset_protocol_scope().allow_file(Path::new(path));
+    }
+}
+
+#[tauri::command(async)]
+fn home(app: State<App>) -> Res<HomeDto> {
+    app.with(|a| a.home(Utc::now()))
+}
+
+#[tauri::command(async)]
+fn library(app: State<App>) -> Res<Vec<LibraryItemDto>> {
+    app.with(|a| a.library())
+}
+
+/// Imports one video with its subtitle files. Probing and remuxing run without holding the database.
+#[tauri::command(async)]
+fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<i64> {
+    let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.cache.join("media"))?;
+    allow_media(&handle, &prepared.media_path.display().to_string());
+    app.with(|a| a.add_import(prepared))
+}
+
+#[tauri::command(async)]
+fn delete_source(app: State<App>, id: i64) -> Res<()> {
+    app.with(|a| a.delete_source(id))
+}
+
+#[tauri::command(async)]
+fn study(handle: AppHandle, app: State<App>, id: i64) -> Res<StudyDto> {
+    let view = app.with(|a| a.study(id))?;
+    allow_media(&handle, &view.source.media_path);
+    Ok(view)
+}
+
+#[tauri::command(async)]
+fn set_progress(app: State<App>, source_id: i64, line_id: i64) -> Res<()> {
+    app.with(|a| a.set_progress(source_id, line_id))
+}
+
+#[tauri::command(async)]
+fn set_offset(app: State<App>, source_id: i64, offset_ms: i64) -> Res<()> {
+    app.with(|a| a.set_offset(source_id, offset_ms))
+}
+
+#[tauri::command(async)]
+fn correct_reading(app: State<App>, line_id: i64, word_idx: usize, reading: String) -> Res<()> {
+    app.with(|a| a.correct_reading(line_id, word_idx, &reading))
+}
+
+#[tauri::command(async)]
+fn set_translation(app: State<App>, line_id: i64, text: String) -> Res<()> {
+    app.with(|a| a.set_learner_translation(line_id, &text))
+}
+
+#[tauri::command(async)]
+fn lookup(app: State<App>, lemma: String, reading: String) -> Res<LookupDto> {
+    app.with(|a| a.lookup(&lemma, &reading))
+}
+
+#[tauri::command(async)]
+fn save_word(app: State<App>, lemma: String, reading: String, meaning_vi: String, line_id: i64, at_ms: Option<i64>) -> Res<i64> {
+    app.with(|a| a.save_word(&lemma, &reading, &meaning_vi, line_id, at_ms))
+}
+
+#[tauri::command(async)]
+fn saved_words(app: State<App>) -> Res<Vec<SavedWordDto>> {
+    app.with(|a| a.saved_words())
+}
+
+#[tauri::command(async)]
+fn set_meaning(app: State<App>, id: i64, meaning_vi: String) -> Res<()> {
+    app.with(|a| a.set_meaning(id, &meaning_vi))
+}
+
+#[tauri::command(async)]
+fn unsave(app: State<App>, id: i64) -> Res<()> {
+    app.with(|a| a.unsave(id))
+}
+
+#[tauri::command(async)]
+fn review_queue(app: State<App>) -> Res<Vec<ReviewCardDto>> {
+    app.with(|a| a.review_queue(Utc::now()))
+}
+
+#[tauri::command(async)]
+fn grade(app: State<App>, id: i64, grade: Grade) -> Res<()> {
+    app.with(|a| a.grade(id, grade, Utc::now()))
+}
+
+#[tauri::command(async)]
+fn settings(app: State<App>) -> Res<Vec<(String, String)>> {
+    app.with(|a| a.settings())
+}
+
+#[tauri::command(async)]
+fn set_setting(app: State<App>, key: String, value: String) -> Res<()> {
+    app.with(|a| a.set_setting(&key, &value))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DataInfo {
+    data_dir: String,
+    has_dictionary: bool,
+    version: &'static str,
+}
+
+#[tauri::command(async)]
+fn data_info(app: State<App>) -> DataInfo {
+    DataInfo { data_dir: app.paths.data.display().to_string(), has_dictionary: app.paths.dict.is_some(), version: env!("CARGO_PKG_VERSION") }
+}
+
+#[tauri::command(async)]
+fn open_data_dir(handle: AppHandle, app: State<App>) -> Res<()> {
+    handle.opener().open_path(app.paths.data.display().to_string(), None::<&str>).map_err(|e| ApiError::File { path: app.paths.data.display().to_string(), reason: e.to_string() })
+}
+
+#[tauri::command(async)]
+fn export_backup(app: State<App>, to: PathBuf) -> Res<()> {
+    app.with(|a| a.export(&to))
+}
+
+/// Closes the database, swaps in the backup, and opens it again.
+#[tauri::command(async)]
+fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
+    let mut guard = app.api.lock().unwrap_or_else(|p| p.into_inner());
+    guard.take();
+    let restored = Api::restore(&app.paths.data, &from);
+    *guard = Some(Api::open(&app.paths.data, app.paths.dict.as_deref())?);
+    restored
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let data = app.path().app_data_dir()?;
+            let cache = app.path().app_cache_dir()?;
+            let dict = app
+                .path()
+                .resource_dir()
+                .ok()
+                .map(|d| d.join("dict.sqlite"))
+                .filter(|p| p.exists())
+                .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
+            let api = Api::open(&data, dict.as_deref())?;
+            app.manage(App { api: Mutex::new(Some(api)), paths: Paths { data, cache, dict }, ffmpeg: ffmpeg() });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            home,
+            library,
+            import_files,
+            delete_source,
+            study,
+            set_progress,
+            set_offset,
+            correct_reading,
+            set_translation,
+            lookup,
+            save_word,
+            saved_words,
+            set_meaning,
+            unsave,
+            review_queue,
+            grade,
+            settings,
+            set_setting,
+            data_info,
+            open_data_dir,
+            export_backup,
+            restore_backup,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Fukikae");
+}

@@ -243,6 +243,37 @@ impl Api {
         Ok(self.store.record_review(saved_word_id, grade, now)?)
     }
 
+    // ---------- data ----------
+
+    /// Writes a backup of all learner data (one SQLite file) to `to`.
+    pub fn export(&self, to: &Path) -> Result<()> {
+        Ok(self.store.backup_to(to)?)
+    }
+
+    /// Replaces the data in `data_dir` with a backup. The caller must have dropped its [`Api`]
+    /// for that folder. The backup is checked first; a file that is not one changes nothing.
+    pub fn restore(data_dir: &Path, from: &Path) -> Result<()> {
+        let file_err = |e: std::io::Error| ApiError::File { path: from.display().to_string(), reason: e.to_string() };
+        let staged = data_dir.join("restore.sqlite.tmp");
+        std::fs::create_dir_all(data_dir).map_err(file_err)?;
+        std::fs::copy(from, &staged).map_err(file_err)?;
+        let check = Store::open(&staged).and_then(|s| s.library().map(|_| ()));
+        if let Err(e) = check {
+            let _ = std::fs::remove_file(&staged);
+            for ext in ["-wal", "-shm"] {
+                let _ = std::fs::remove_file(data_dir.join(format!("restore.sqlite.tmp{ext}")));
+            }
+            return Err(ApiError::Store(format!("file sao lưu không hợp lệ ({e})")));
+        }
+        let live = data_dir.join("fukikae.sqlite");
+        for ext in ["-wal", "-shm"] {
+            let _ = std::fs::remove_file(data_dir.join(format!("fukikae.sqlite{ext}")));
+            let _ = std::fs::remove_file(data_dir.join(format!("restore.sqlite.tmp{ext}")));
+        }
+        std::fs::rename(&staged, &live).map_err(file_err)?;
+        Ok(())
+    }
+
     // ---------- settings ----------
 
     pub fn settings(&self) -> Result<Vec<(String, String)>> {

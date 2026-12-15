@@ -18,6 +18,8 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     #[error("not found")]
     NotFound,
+    #[error("file: {0}")]
+    Io(String),
 }
 pub type Result<T> = std::result::Result<T, StoreError>;
 
@@ -251,6 +253,15 @@ impl Store {
             tx.commit()?;
         }
         Ok(Store { conn })
+    }
+
+    /// Writes a consistent copy of the whole database to `path`, replacing any file there.
+    pub fn backup_to(&self, path: &Path) -> Result<()> {
+        if path.exists() {
+            std::fs::remove_file(path).map_err(|e| StoreError::Io(e.to_string()))?;
+        }
+        self.conn.execute("VACUUM INTO ?1", [path.to_string_lossy()])?;
+        Ok(())
     }
 
     pub fn schema_version(&self) -> Result<usize> {

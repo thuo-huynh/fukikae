@@ -1,0 +1,42 @@
+// The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
+import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
+import type { DataInfo, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import { mockInvoke } from "./mock";
+
+export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  return inTauri ? tauriInvoke<T>(cmd, args) : mockInvoke<T>(cmd, args);
+}
+
+export const api = {
+  home: () => invoke<Home>("home"),
+  library: () => invoke<LibraryItem[]>("library"),
+  importFiles: (paths: string[]) => invoke<number>("import_files", { paths }),
+  deleteSource: (id: number) => invoke<void>("delete_source", { id }),
+  study: (id: number) => invoke<Study>("study", { id }),
+  setProgress: (sourceId: number, lineId: number) => invoke<void>("set_progress", { sourceId, lineId }),
+  setOffset: (sourceId: number, offsetMs: number) => invoke<void>("set_offset", { sourceId, offsetMs }),
+  correctReading: (lineId: number, wordIdx: number, reading: string) => invoke<void>("correct_reading", { lineId, wordIdx, reading }),
+  setTranslation: (lineId: number, text: string) => invoke<void>("set_translation", { lineId, text }),
+  lookup: (lemma: string, reading: string) => invoke<Lookup>("lookup", { lemma, reading }),
+  saveWord: (lemma: string, reading: string, meaningVi: string, lineId: number, atMs: number | null) =>
+    invoke<number>("save_word", { lemma, reading, meaningVi, lineId, atMs }),
+  savedWords: () => invoke<SavedWord[]>("saved_words"),
+  setMeaning: (id: number, meaningVi: string) => invoke<void>("set_meaning", { id, meaningVi }),
+  unsave: (id: number) => invoke<void>("unsave", { id }),
+  reviewQueue: () => invoke<ReviewCard[]>("review_queue"),
+  grade: (id: number, grade: Grade) => invoke<void>("grade", { id, grade }),
+  settings: async () => Object.fromEntries(await invoke<[string, string][]>("settings")) as Settings,
+  setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
+  dataInfo: () => invoke<DataInfo>("data_info"),
+  openDataDir: () => invoke<void>("open_data_dir"),
+  exportBackup: (to: string) => invoke<void>("export_backup", { to }),
+  restoreBackup: (from: string) => invoke<void>("restore_backup", { from }),
+};
+
+/** URL the <video> element can load for a file on disk. */
+export const mediaUrl = (path: string) => (inTauri ? convertFileSrc(path) : path);
+
+/** Errors from Rust arrive as Vietnamese strings (ApiError's Display). */
+export const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Có lỗi không rõ.");

@@ -1,0 +1,93 @@
+// Mirrors crates/api/src/dto.rs (serde camelCase).
+export type Kind = "localVideo" | "youtube" | "pdf" | "text";
+export type Origin = "embedded" | "file" | "youtube" | "whisper" | "machine";
+export type Role = "subject" | "verb" | "setPhrase" | "particle";
+export type Grade = "Again" | "Hard" | "Good" | "Easy";
+
+export interface LibraryItem {
+  id: number;
+  kind: Kind;
+  title: string;
+  durationMs: number | null;
+  lineCount: number;
+  savedCount: number;
+  progressIdx: number | null;
+  lastStudiedAt: string | null;
+  jaOrigin: Origin | null;
+  viOrigin: Origin | null;
+}
+
+export interface Home {
+  dueCount: number;
+  dueWords: string[];
+  library: LibraryItem[];
+}
+
+export interface Ruby { text: string; reading: string | null }
+
+export interface Word {
+  surface: string;
+  reading: string;
+  lemma: string;
+  lemmaReading: string;
+  role: Role | null;
+  uncertain: boolean;
+  ruby: Ruby[];
+}
+
+export interface Line {
+  id: number;
+  startMs: number;
+  endMs: number;
+  ja: string;
+  words: Word[];
+  vi: { text: string; machine: boolean } | null;
+}
+
+export interface Source {
+  id: number;
+  title: string;
+  kind: Kind;
+  mediaPath: string;
+  durationMs: number | null;
+  offsetMs: number;
+  progressLineId: number | null;
+  jaOrigin: Origin | null;
+  viOrigin: Origin | null;
+}
+
+export interface Study { source: Source; lines: Line[] }
+
+export interface Sense { pos: string[]; glosses: string[] }
+export interface Entry { headword: string; reading: string; common: boolean; senses: Sense[] }
+export interface HanViet { kanji: string; readings: string[] }
+
+export interface Lookup {
+  lemma: string;
+  reading: string;
+  romaji: string;
+  entries: Entry[];
+  hanViet: HanViet[];
+  saved: { id: number; meaningVi: string } | null;
+  hasDictionary: boolean;
+}
+
+export interface ExampleRef { lineId: number; ja: string; atMs: number | null; sourceId: number; sourceTitle: string }
+
+export interface SavedWord { id: number; lemma: string; reading: string; meaningVi: string; examples: ExampleRef[] }
+
+export interface ReviewCard {
+  savedWordId: number;
+  lemma: string;
+  reading: string;
+  romaji: string;
+  meaningVi: string;
+  example: (ExampleRef & { words: Word[] }) | null;
+  hanViet: HanViet[];
+  entries: Entry[];
+  nextDueMs: [number, number, number, number];
+}
+
+export interface DataInfo { dataDir: string; hasDictionary: boolean; version: string }
+
+export type Settings = Record<"theme" | "ja_size" | "default_furigana" | "default_roles", string>;
