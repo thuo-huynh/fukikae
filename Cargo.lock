@@ -1234,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "fukikae-api",
@@ -1250,7 +1250,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1267,7 +1267,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "lindera",
@@ -1278,7 +1278,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-dict"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1288,7 +1288,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-doc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fukikae-core",
  "pdfium-render",
@@ -1297,7 +1297,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1306,7 +1306,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1318,7 +1318,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-youtube"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fukikae-core",
  "serde",
