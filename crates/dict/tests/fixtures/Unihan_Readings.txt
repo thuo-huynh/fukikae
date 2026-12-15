@@ -1,0 +1,5 @@
+# Unihan fixture
+U+5BFA	kVietnamese	tự
+U+767A	kVietnamese	phát
+U+898B	kVietnamese	kiến hiện
+U+884C	kJapanese	コウ
