@@ -250,3 +250,12 @@ pub struct ReviewCardDto {
     /// Time until due again for Again, Hard, Good, Easy.
     pub next_due_ms: [i64; 4],
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipDto {
+    pub source_id: i64,
+    pub media_path: String,
+    pub start_ms: i64,
+    pub end_ms: i64,
+}

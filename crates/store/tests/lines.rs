@@ -79,3 +79,17 @@ fn a_newer_japanese_track_replaces_the_older_one_in_study() {
     let ja: Vec<_> = store.study_lines(src).unwrap().into_iter().map(|l| l.ja).collect();
     assert_eq!(ja, vec!["new"]);
 }
+
+#[test]
+fn a_line_clip_gives_the_media_and_times_with_the_offset() {
+    let store = Store::open_in_memory().unwrap();
+    let src = video(&store);
+    store.add_track(src, Lang::Ja, TrackOrigin::File, &[cue(1_000, 2_500, "庭が静かです。")]).unwrap();
+    store.set_offset(src, 200).unwrap();
+    let id = store.study_lines(src).unwrap()[0].id;
+
+    let clip = store.line_clip(id).unwrap();
+    assert_eq!(clip.media_path.as_deref(), Some("C:/cache/kyoto.mp4"));
+    assert_eq!((clip.start_ms, clip.end_ms), (1_200, 2_700));
+    assert!(matches!(store.line_clip(id + 50), Err(fukikae_store::StoreError::NotFound)));
+}

@@ -3,3 +3,5 @@ node_modules/
 dist/
 *.sqlite
 app/gen
+app/binaries/
+app/resources/

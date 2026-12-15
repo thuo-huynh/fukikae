@@ -1,0 +1,53 @@
+/* Additions to the prototype stylesheet for the real app. */
+
+.player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#1b1d22;cursor:pointer}
+.player-error{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;text-align:center;color:#e7e9ee}
+.player-error .ico.big{color:#9aa1ad}
+.player-error p{max-width:44ch;margin:0}
+.scrub{cursor:pointer}
+.scrub:focus-visible{outline:2px solid #fff;outline-offset:4px}
+
+.vi-line{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.vi-edit-btn{opacity:.35}
+.stage:hover .vi-edit-btn,.vi-edit-btn:focus-visible{opacity:1}
+.vi-edit{display:flex;gap:8px;align-items:center;max-width:640px;margin:4px auto 0}
+.vi-edit .field{flex:1}
+
+.offset{display:inline-flex;align-items:center;gap:2px}
+.offset .speed-label{margin-right:4px}
+.offset-val{min-width:52px;text-align:center;font-size:12.5px;font-weight:600}
+
+.link-btn{border:0;background:none;padding:0 0 0 8px;color:var(--pen);font:inherit;font-weight:500;cursor:pointer}
+.link-btn:hover{text-decoration:underline}
+.word-list .when.link-btn{padding:0}
+
+.pop-form{margin:-4px 0 0}
+.pop-lemma-edit{display:flex;gap:6px;align-items:center;flex:1}
+.pop-lemma-edit .field{width:130px;font-size:18px}
+.pop-reading-edit{display:flex;flex-direction:column;gap:4px;margin:0}
+.pop-reading-row{display:flex;gap:6px}
+.pop-reading-row .field{flex:1}
+.pop-src{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.toast{display:flex;align-items:center;gap:14px}
+.toast-undo{border:0;background:none;color:var(--hl-yellow);font:inherit;font-weight:700;padding:0;cursor:pointer}
+
+.soon-note{margin:8px 2px 0}
+.drop-first{padding:28px 20px}
+
+.drop-veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(238,241,245,.78);backdrop-filter:blur(2px)}
+:root[data-theme="dark"] .drop-veil{background:rgba(20,22,27,.78)}
+.drop-veil-card{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;padding:28px 32px;text-align:center;background:var(--paper);border:2px dashed var(--pen);border-radius:var(--r-xl);box-shadow:var(--shadow-2)}
+
+.thumb{display:grid;place-items:center;background:var(--pen-tint);color:var(--pen)}
+
+/* Japanese size setting */
+:root[data-ja-size="m"] .jp-line{font-size:24px}
+:root[data-ja-size="xl"] .jp-line{font-size:38px}
+:root[data-ja-size="m"] .card-context{font-size:22px}
+:root[data-ja-size="xl"] .card-context{font-size:32px}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+.pop-src .link-btn{white-space:nowrap}

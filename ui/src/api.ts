@@ -15,6 +15,7 @@ export const api = {
   importFiles: (paths: string[]) => invoke<number>("import_files", { paths }),
   deleteSource: (id: number) => invoke<void>("delete_source", { id }),
   study: (id: number) => invoke<Study>("study", { id }),
+  clip: (lineId: number) => invoke<{ sourceId: number; mediaPath: string; startMs: number; endMs: number }>("clip", { lineId }),
   setProgress: (sourceId: number, lineId: number) => invoke<void>("set_progress", { sourceId, lineId }),
   setOffset: (sourceId: number, offsetMs: number) => invoke<void>("set_offset", { sourceId, offsetMs }),
   correctReading: (lineId: number, wordIdx: number, reading: string) => invoke<void>("correct_reading", { lineId, wordIdx, reading }),

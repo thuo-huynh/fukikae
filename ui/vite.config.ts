@@ -6,5 +6,4 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 5173, strictPort: true },
-  test: { environment: "node" },
 });

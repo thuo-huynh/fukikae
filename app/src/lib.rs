@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use chrono::Utc;
-use fukikae_api::{import, Api, ApiError, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
+use fukikae_api::{import, Api, ApiError, ClipDto, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
 use fukikae_media::Ffmpeg;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -77,6 +77,13 @@ fn study(handle: AppHandle, app: State<App>, id: i64) -> Res<StudyDto> {
     let view = app.with(|a| a.study(id))?;
     allow_media(&handle, &view.source.media_path);
     Ok(view)
+}
+
+#[tauri::command(async)]
+fn clip(handle: AppHandle, app: State<App>, line_id: i64) -> Res<ClipDto> {
+    let c = app.with(|a| a.clip(line_id))?;
+    allow_media(&handle, &c.media_path);
+    Ok(c)
 }
 
 #[tauri::command(async)]
@@ -201,6 +208,7 @@ pub fn run() {
             import_files,
             delete_source,
             study,
+            clip,
             set_progress,
             set_offset,
             correct_reading,

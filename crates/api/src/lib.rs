@@ -152,6 +152,12 @@ impl Api {
         Ok(words.into_iter().map(WordDto::from).collect())
     }
 
+    /// Media and times to play one Line (review "play the original clip").
+    pub fn clip(&self, line_id: i64) -> Result<ClipDto> {
+        let c = self.store.line_clip(line_id)?;
+        Ok(ClipDto { source_id: c.source_id, media_path: c.media_path.unwrap_or_default(), start_ms: c.start_ms, end_ms: c.end_ms })
+    }
+
     pub fn set_progress(&self, source_id: i64, line_id: i64) -> Result<()> {
         Ok(self.store.set_progress(source_id, line_id, Utc::now())?)
     }

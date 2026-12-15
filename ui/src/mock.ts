@@ -129,6 +129,10 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       });
       return r(q);
     }
+    case "clip": {
+      const l = LINES.find((x) => x.id === a.lineId);
+      return r({ sourceId: 1, mediaPath: "", startMs: l?.startMs ?? 0, endMs: l?.endMs ?? 0 });
+    }
     case "grade":
       reviewed += 1;
       return r(undefined);

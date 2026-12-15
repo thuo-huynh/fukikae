@@ -110,6 +110,10 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     assert!(ex.words.iter().any(|w| w.lemma == "行く"), "the example is analysed to highlight the word");
     assert!(card.next_due_ms[0] < card.next_due_ms[2]);
 
+    let clip = api.clip(ex.line_id).unwrap();
+    assert_eq!((clip.source_id, clip.start_ms, clip.end_ms), (id, 0, 1_400));
+    assert!(clip.media_path.ends_with(".fk.mp4"));
+
     api.grade(card.saved_word_id, Grade::Good, now).unwrap();
     assert!(api.review_queue(now).unwrap().is_empty());
     assert_eq!(api.home(now).unwrap().due_count, 0);

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Fetches what the Windows installer bundles and the repo does not keep:
+#   app/binaries/ffmpeg-<triple>.exe, ffprobe-<triple>.exe  (LGPL build, BtbN/FFmpeg-Builds)
+#   app/resources/dict.sqlite                               (JMdict from jmdict-simplified + Unihan)
+# Run from the repository root (Git Bash on Windows, or CI).
+set -euo pipefail
+
+TRIPLE="${TRIPLE:-x86_64-pc-windows-msvc}"
+work="$(mktemp -d)"
+mkdir -p app/binaries app/resources
+
+echo "== ffmpeg (LGPL)"
+curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip
+unzip -q "$work/ffmpeg.zip" -d "$work/ffmpeg"
+cp "$(find "$work/ffmpeg" -name ffmpeg.exe | head -1)" "app/binaries/ffmpeg-$TRIPLE.exe"
+cp "$(find "$work/ffmpeg" -name ffprobe.exe | head -1)" "app/binaries/ffprobe-$TRIPLE.exe"
+
+echo "== JMdict (jmdict-simplified, English)"
+api="https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest"
+auth=()
+[ -n "${GITHUB_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+url="$(curl -fsSL "${auth[@]}" "$api" | grep -o '"browser_download_url": *"[^"]*jmdict-eng-[0-9][^"]*\.json\.zip"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')"
+[ -n "$url" ] || { echo "no jmdict-eng asset found"; exit 1; }
+curl -fsSL -o "$work/jmdict.zip" "$url"
+unzip -q "$work/jmdict.zip" -d "$work/jmdict"
+
+echo "== Unihan"
+curl -fsSL -o "$work/Unihan.zip" https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
+unzip -q "$work/Unihan.zip" Unihan_Readings.txt -d "$work"
+
+echo "== build dict.sqlite"
+rm -f app/resources/dict.sqlite
+cargo run --release -q -p fukikae-dict --bin build-dict -- "$(find "$work/jmdict" -name '*.json' | head -1)" "$work/Unihan_Readings.txt" app/resources/dict.sqlite
+ls -la app/binaries app/resources

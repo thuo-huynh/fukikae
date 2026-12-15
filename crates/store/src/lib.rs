@@ -138,6 +138,15 @@ pub struct SourceInfo {
     pub progress_line_id: Option<i64>,
 }
 
+/// Where to play one Line: the Source's media and the Line's times with the offset applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LineClip {
+    pub source_id: i64,
+    pub media_path: Option<String>,
+    pub start_ms: i64,
+    pub end_ms: i64,
+}
+
 /// Schema versions, applied in order. Never edit a shipped entry; append a new one.
 const MIGRATIONS: &[&str] = &[r#"
 CREATE TABLE source(
@@ -421,6 +430,25 @@ impl Store {
             params![source_id, line_id, at],
         )?;
         Ok(())
+    }
+
+    pub fn line_clip(&self, line_id: i64) -> Result<LineClip> {
+        self.conn
+            .query_row(
+                "SELECT s.id, s.media_path, l.start_ms + s.offset_ms, l.end_ms + s.offset_ms
+                 FROM line l JOIN track t ON t.id = l.track_id JOIN source s ON s.id = t.source_id WHERE l.id = ?1",
+                [line_id],
+                |r| {
+                    Ok(LineClip {
+                        source_id: r.get(0)?,
+                        media_path: r.get(1)?,
+                        start_ms: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
+                        end_ms: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
+                    })
+                },
+            )
+            .optional()?
+            .ok_or(StoreError::NotFound)
     }
 
     pub fn set_learner_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {
