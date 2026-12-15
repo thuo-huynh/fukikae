@@ -3,4 +3,5 @@ pub mod align;
 pub mod analyze;
 pub mod kana;
 pub mod language;
+pub mod review;
 pub mod subtitle;
