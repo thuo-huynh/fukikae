@@ -1,0 +1,13 @@
+[package]
+name = "fukikae-store"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+fukikae-core = { path = "../core" }
+rusqlite = { version = "0.44.0", features = ["bundled", "chrono"] }
+chrono = { version = "0.4", features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

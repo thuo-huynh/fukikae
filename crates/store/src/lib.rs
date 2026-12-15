@@ -1,0 +1,334 @@
+//! Learner data in one SQLite file. All reads and writes go through [`Store`].
+use std::path::Path;
+
+use chrono::Utc;
+use fukikae_core::language::Lang;
+use fukikae_core::subtitle::Cue;
+use rusqlite::{params, Connection, OptionalExtension};
+
+
+#[derive(Debug, thiserror::Error)]
+pub enum StoreError {
+    #[error(transparent)]
+    Sql(#[from] rusqlite::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    #[error("not found")]
+    NotFound,
+}
+pub type Result<T> = std::result::Result<T, StoreError>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceKind {
+    LocalVideo,
+    Youtube,
+    Pdf,
+    Text,
+}
+
+impl SourceKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            SourceKind::LocalVideo => "local_video",
+            SourceKind::Youtube => "youtube",
+            SourceKind::Pdf => "pdf",
+            SourceKind::Text => "text",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrackOrigin {
+    Embedded,
+    File,
+    Youtube,
+    Whisper,
+    Machine,
+}
+
+impl TrackOrigin {
+    fn as_str(self) -> &'static str {
+        match self {
+            TrackOrigin::Embedded => "embedded",
+            TrackOrigin::File => "file",
+            TrackOrigin::Youtube => "youtube",
+            TrackOrigin::Whisper => "whisper",
+            TrackOrigin::Machine => "machine",
+        }
+    }
+}
+
+pub struct NewSource {
+    pub kind: SourceKind,
+    pub title: String,
+    pub origin_uri: String,
+    pub media_path: Option<String>,
+    pub duration_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViText {
+    pub text: String,
+    /// Machine translation the learner has not corrected.
+    pub machine: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StudyLine {
+    pub id: i64,
+    /// Times with the Source's offset applied. Documents have none.
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub ja: String,
+    pub vi: Option<ViText>,
+}
+
+/// Schema versions, applied in order. Never edit a shipped entry; append a new one.
+const MIGRATIONS: &[&str] = &[r#"
+CREATE TABLE source(
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  origin_uri TEXT NOT NULL,
+  media_path TEXT,
+  duration_ms INTEGER,
+  offset_ms INTEGER NOT NULL DEFAULT 0,
+  progress_line_id INTEGER,
+  created_at TEXT NOT NULL,
+  last_studied_at TEXT
+);
+CREATE TABLE track(
+  id INTEGER PRIMARY KEY,
+  source_id INTEGER NOT NULL REFERENCES source(id) ON DELETE CASCADE,
+  lang TEXT NOT NULL,
+  origin TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'ready'
+);
+CREATE TABLE line(
+  id INTEGER PRIMARY KEY,
+  track_id INTEGER NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+  idx INTEGER NOT NULL,
+  start_ms INTEGER,
+  end_ms INTEGER,
+  text TEXT NOT NULL
+);
+CREATE INDEX line_track ON line(track_id, idx);
+CREATE TABLE line_pair(
+  ja_line_id INTEGER PRIMARY KEY REFERENCES line(id) ON DELETE CASCADE,
+  vi_line_id INTEGER NOT NULL REFERENCES line(id) ON DELETE CASCADE
+);
+CREATE TABLE learner_translation(
+  ja_line_id INTEGER PRIMARY KEY REFERENCES line(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE reading_correction(
+  ja_line_id INTEGER NOT NULL REFERENCES line(id) ON DELETE CASCADE,
+  word_idx INTEGER NOT NULL,
+  reading TEXT NOT NULL,
+  PRIMARY KEY(ja_line_id, word_idx)
+);
+CREATE TABLE saved_word(
+  id INTEGER PRIMARY KEY,
+  lemma TEXT NOT NULL,
+  reading TEXT NOT NULL,
+  meaning_vi TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE(lemma, reading)
+);
+CREATE TABLE example(
+  id INTEGER PRIMARY KEY,
+  saved_word_id INTEGER NOT NULL REFERENCES saved_word(id) ON DELETE CASCADE,
+  ja_line_id INTEGER NOT NULL REFERENCES line(id) ON DELETE CASCADE,
+  at_ms INTEGER,
+  created_at TEXT NOT NULL,
+  UNIQUE(saved_word_id, ja_line_id)
+);
+CREATE TABLE card(
+  saved_word_id INTEGER PRIMARY KEY REFERENCES saved_word(id) ON DELETE CASCADE,
+  state TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  last_review_at TEXT
+);
+CREATE INDEX card_due ON card(due_at);
+CREATE TABLE review_log(
+  id INTEGER PRIMARY KEY,
+  saved_word_id INTEGER NOT NULL,
+  grade TEXT NOT NULL,
+  reviewed_at TEXT NOT NULL
+);
+CREATE TABLE recording(
+  id INTEGER PRIMARY KEY,
+  ja_line_id INTEGER NOT NULL REFERENCES line(id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE model(
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  version TEXT NOT NULL,
+  path TEXT,
+  bytes INTEGER,
+  sha256 TEXT,
+  status TEXT NOT NULL
+);
+CREATE TABLE setting(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"#];
+
+pub struct Store {
+    conn: Connection,
+}
+
+impl Store {
+    pub fn open(path: &Path) -> Result<Self> {
+        Self::init(Connection::open(path)?)
+    }
+
+    pub fn open_in_memory() -> Result<Self> {
+        Self::init(Connection::open_in_memory()?)
+    }
+
+    fn init(conn: Connection) -> Result<Self> {
+        conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
+        let version = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize;
+        for (i, sql) in MIGRATIONS.iter().enumerate().skip(version) {
+            let tx = conn.unchecked_transaction()?;
+            tx.execute_batch(sql)?;
+            tx.execute_batch(&format!("PRAGMA user_version = {}", i + 1))?;
+            tx.commit()?;
+        }
+        Ok(Store { conn })
+    }
+
+    pub fn schema_version(&self) -> Result<usize> {
+        Ok(self.conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize)
+    }
+
+    // ---------- sources and lines ----------
+
+    pub fn add_source(&self, s: &NewSource) -> Result<i64> {
+        self.conn.execute(
+            "INSERT INTO source(kind, title, origin_uri, media_path, duration_ms, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![s.kind.as_str(), s.title, s.origin_uri, s.media_path, s.duration_ms.map(|d| d as i64), Utc::now()],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Removes a Source with its Tracks, Lines and Examples. Saved words and their Cards stay.
+    pub fn delete_source(&self, source_id: i64) -> Result<()> {
+        self.conn.execute("DELETE FROM source WHERE id = ?1", [source_id])?;
+        Ok(())
+    }
+
+    pub fn add_track(&self, source_id: i64, lang: Lang, origin: TrackOrigin, cues: &[Cue]) -> Result<i64> {
+        let tx = self.conn.unchecked_transaction()?;
+        let lang = match lang {
+            Lang::Ja => "ja",
+            Lang::Vi => "vi",
+        };
+        tx.execute("INSERT INTO track(source_id, lang, origin) VALUES (?1, ?2, ?3)", params![source_id, lang, origin.as_str()])?;
+        let track = tx.last_insert_rowid();
+        {
+            let mut ins = tx.prepare("INSERT INTO line(track_id, idx, start_ms, end_ms, text) VALUES (?1, ?2, ?3, ?4, ?5)")?;
+            for (i, c) in cues.iter().enumerate() {
+                ins.execute(params![track, i as i64, c.start_ms as i64, c.end_ms as i64, c.text])?;
+            }
+        }
+        tx.commit()?;
+        Ok(track)
+    }
+
+    /// `pairs[i]` is the index of the Vietnamese cue paired to Japanese cue `i`.
+    pub fn pair_tracks(&self, ja_track: i64, vi_track: i64, pairs: &[Option<usize>]) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        {
+            let mut ins = tx.prepare(
+                "INSERT OR REPLACE INTO line_pair(ja_line_id, vi_line_id)
+                 SELECT j.id, v.id FROM line j, line v
+                 WHERE j.track_id = ?1 AND j.idx = ?3 AND v.track_id = ?2 AND v.idx = ?4",
+            )?;
+            for (i, p) in pairs.iter().enumerate() {
+                if let Some(v) = p {
+                    ins.execute(params![ja_track, vi_track, i as i64, *v as i64])?;
+                }
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Japanese Lines of a Source in order, each with its Vietnamese text.
+    pub fn study_lines(&self, source_id: i64) -> Result<Vec<StudyLine>> {
+        let mut q = self.conn.prepare(
+            "SELECT l.id, l.start_ms + s.offset_ms, l.end_ms + s.offset_ms, l.text,
+                    lt.text, v.text, vt.origin
+             FROM line l
+             JOIN track t ON t.id = l.track_id AND t.lang = 'ja'
+             JOIN source s ON s.id = t.source_id
+             LEFT JOIN learner_translation lt ON lt.ja_line_id = l.id
+             LEFT JOIN line_pair p ON p.ja_line_id = l.id
+             LEFT JOIN line v ON v.id = p.vi_line_id
+             LEFT JOIN track vt ON vt.id = v.track_id
+             WHERE s.id = ?1
+             ORDER BY t.id, l.idx",
+        )?;
+        let rows = q.query_map([source_id], |r| {
+            let learner: Option<String> = r.get(4)?;
+            let paired: Option<String> = r.get(5)?;
+            let origin: Option<String> = r.get(6)?;
+            let vi = match (learner, paired) {
+                (Some(text), _) => Some(ViText { text, machine: false }),
+                (None, Some(text)) => Some(ViText { text, machine: origin.as_deref() == Some("machine") }),
+                (None, None) => None,
+            };
+            Ok(StudyLine {
+                id: r.get(0)?,
+                start_ms: r.get::<_, Option<i64>>(1)?.unwrap_or(0),
+                end_ms: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
+                ja: r.get(3)?,
+                vi,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn set_learner_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO learner_translation(ja_line_id, text, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(ja_line_id) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at",
+            params![ja_line_id, text, Utc::now()],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_offset(&self, source_id: i64, offset_ms: i64) -> Result<()> {
+        self.conn.execute("UPDATE source SET offset_ms = ?2 WHERE id = ?1", params![source_id, offset_ms])?;
+        Ok(())
+    }
+
+    pub fn set_reading_correction(&self, ja_line_id: i64, word_idx: usize, reading: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO reading_correction(ja_line_id, word_idx, reading) VALUES (?1, ?2, ?3)",
+            params![ja_line_id, word_idx as i64, reading],
+        )?;
+        Ok(())
+    }
+
+    /// Word index to corrected reading for one Line.
+    pub fn reading_corrections(&self, ja_line_id: i64) -> Result<Vec<(usize, String)>> {
+        let mut q = self.conn.prepare("SELECT word_idx, reading FROM reading_correction WHERE ja_line_id = ?1 ORDER BY word_idx")?;
+        let rows = q.query_map([ja_line_id], |r| Ok((r.get::<_, i64>(0)? as usize, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    // ---------- settings ----------
+
+    pub fn setting(&self, key: &str) -> Result<Option<String>> {
+        Ok(self.conn.query_row("SELECT value FROM setting WHERE key = ?1", [key], |r| r.get(0)).optional()?)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.conn.execute("INSERT OR REPLACE INTO setting(key, value) VALUES (?1, ?2)", params![key, value])?;
+        Ok(())
+    }
+}

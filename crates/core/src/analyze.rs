@@ -48,7 +48,6 @@ pub struct Word {
 struct Morph {
     surface: String,
     pos: [String; 4],
-    ctype: String,
     reading: String,
     base: String,
     base_reading: String,
@@ -60,9 +59,6 @@ struct Morph {
 impl Morph {
     fn is(&self, pos1: &str) -> bool {
         self.pos[0] == pos1
-    }
-    fn is_punct(&self) -> bool {
-        self.pos[0] == "補助記号" || self.pos[0] == "空白"
     }
 }
 
@@ -96,7 +92,6 @@ impl Analyzer {
                 let ruby = split_ruby(&surface, &reading);
                 Morph {
                     pos: [col(0), col(1), col(2), col(3)],
-                    ctype: col(4),
                     base_reading: if is_all_kana(&base) { to_hiragana(&base) } else { lform },
                     lemma_kanji: col(7),
                     surface,
