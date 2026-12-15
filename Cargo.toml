@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/core", "crates/store", "crates/dict", "crates/media", "crates/api",
-    "crates/doc", "app"]
+    "crates/doc", "crates/youtube", "app"]
 
 [workspace.package]
 edition = "2024"

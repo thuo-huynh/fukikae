@@ -1,0 +1,10 @@
+{
+  "playabilityStatus": {"status": "OK"},
+  "videoDetails": {"videoId": "dQw4w9WgXcQ", "title": "京都の古いお寺を歩く", "lengthSeconds": "824"},
+  "captions": {"playerCaptionsTracklistRenderer": {"captionTracks": [
+    {"baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=ja&kind=asr", "name": {"runs": [{"text": "Japanese (auto-generated)"}]}, "languageCode": "ja", "kind": "asr"},
+    {"baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=ja", "name": {"runs": [{"text": "Japanese"}]}, "languageCode": "ja"},
+    {"baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=vi", "name": {"runs": [{"text": "Vietnamese"}]}, "languageCode": "vi"},
+    {"baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en", "name": {"runs": [{"text": "English"}]}, "languageCode": "en"}
+  ]}}
+}

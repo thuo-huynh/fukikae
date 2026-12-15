@@ -310,6 +310,33 @@ impl Store {
         Ok(self.conn.last_insert_rowid())
     }
 
+    /// The Source of this kind added from this origin (a YouTube video id, a file path), if any.
+    pub fn find_source(&self, kind: SourceKind, origin_uri: &str) -> Result<Option<i64>> {
+        Ok(self
+            .conn
+            .query_row("SELECT id FROM source WHERE kind = ?1 AND origin_uri = ?2 ORDER BY id LIMIT 1", params![kind.as_str(), origin_uri], |r| r.get(0))
+            .optional()?)
+    }
+
+    /// The newest Track of a Source in a language, with its Lines as Cues.
+    pub fn newest_track(&self, source_id: i64, lang: Lang) -> Result<Option<(i64, Vec<Cue>)>> {
+        let lang = match lang {
+            Lang::Ja => "ja",
+            Lang::Vi => "vi",
+        };
+        let Some(track): Option<i64> = self
+            .conn
+            .query_row("SELECT max(id) FROM track WHERE source_id = ?1 AND lang = ?2", params![source_id, lang], |r| r.get(0))?
+        else {
+            return Ok(None);
+        };
+        let mut q = self.conn.prepare("SELECT coalesce(start_ms, 0), coalesce(end_ms, 0), text FROM line WHERE track_id = ?1 ORDER BY idx")?;
+        let cues = q
+            .query_map([track], |r| Ok(Cue { start_ms: r.get::<_, i64>(0)? as u64, end_ms: r.get::<_, i64>(1)? as u64, text: r.get(2)? }))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(Some((track, cues)))
+    }
+
     /// Removes a Source with its Tracks, Lines and Examples. Saved words and their Cards stay.
     pub fn delete_source(&self, source_id: i64) -> Result<()> {
         self.conn.execute("DELETE FROM source WHERE id = ?1", [source_id])?;

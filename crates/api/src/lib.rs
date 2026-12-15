@@ -5,7 +5,8 @@ use std::path::Path;
 use chrono::{DateTime, Utc};
 use fukikae_core::analyze::{self, Analyzer};
 use fukikae_dict::Dictionary;
-use fukikae_store::{DocLine, NewSource, SaveWord, SourceKind, Store, StoreError};
+use fukikae_core::language::Lang;
+use fukikae_store::{DocLine, NewSource, SaveWord, SourceKind, Store, StoreError, TrackOrigin};
 use serde::{Deserialize, Serialize};
 use wana_kana::ConvertJapanese;
 
@@ -31,6 +32,14 @@ pub enum ApiError {
     PdfNoText,
     #[error("Không mở được PDF: {0}")]
     Pdf(String),
+    #[error("Link này không phải video YouTube. Dán link dạng youtube.com/watch?v=… hoặc youtu.be/…")]
+    InvalidYoutubeLink,
+    #[error("Không tải được thông tin video YouTube. Kiểm tra mạng rồi thử lại. ({0})")]
+    YoutubeNetwork(String),
+    #[error("YouTube không cho phát video này: {0}")]
+    YoutubeUnplayable(String),
+    #[error("Không thấy phụ đề tiếng Nhật hoặc tiếng Việt trong file đã chọn.")]
+    NoSubtitles,
     #[error("Video dùng mã {0}, WebView2 không phát được. Hãy chuyển video sang H.264 rồi mở lại.")]
     UnsupportedVideo(String),
     #[error("Không đọc được file {path}: {reason}")]
@@ -107,7 +116,7 @@ impl Api {
     /// Pasted text as a `text` Source. An empty title takes the first Line.
     pub fn add_text(&self, title: &str, text: &str) -> Result<i64> {
         let lines = fukikae_core::document::split_lines(text);
-        if lines.is_empty() || fukikae_core::language::detect(&lines.join("")) != Some(fukikae_core::language::Lang::Ja) {
+        if lines.is_empty() || fukikae_core::language::detect(&lines.join("")) != Some(Lang::Ja) {
             return Err(ApiError::NoJapaneseText);
         }
         let title = match title.trim() {
@@ -126,13 +135,60 @@ impl Api {
             PdfError::NoText => ApiError::PdfNoText,
             e => ApiError::Pdf(e.to_string()),
         })?;
-        if fukikae_core::language::detect(&lines.iter().map(|l| l.text.as_str()).collect::<String>()) != Some(fukikae_core::language::Lang::Ja) {
+        if fukikae_core::language::detect(&lines.iter().map(|l| l.text.as_str()).collect::<String>()) != Some(Lang::Ja) {
             return Err(ApiError::NoJapaneseText);
         }
         let title = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let shown = path.display().to_string();
         let doc: Vec<_> = lines.into_iter().map(|l| DocLine { text: l.text, page: Some(l.page) }).collect();
         self.add_document(SourceKind::Pdf, title, shown.clone(), Some(shown), &doc)
+    }
+
+    /// A YouTube video as a Source, with the captions fetched by the app (none is fine: the
+    /// learner can drop a subtitle file later). A video already in the Library is reused.
+    pub fn add_youtube(&self, video_id: &str, c: fukikae_youtube::Captions) -> Result<i64> {
+        if let Some(id) = self.store.find_source(SourceKind::Youtube, video_id)? {
+            return Ok(id);
+        }
+        let id = self.store.add_source(&NewSource {
+            kind: SourceKind::Youtube,
+            title: if c.title.trim().is_empty() { format!("YouTube {video_id}") } else { c.title.trim().to_string() },
+            origin_uri: video_id.to_string(),
+            media_path: Some(video_id.to_string()),
+            duration_ms: c.duration_ms,
+        })?;
+        let mut tracks = Vec::new();
+        if let Some((_, cues)) = c.ja.filter(|(_, cues)| !cues.is_empty()) {
+            tracks.push(import::PreparedTrack { lang: Lang::Ja, origin: TrackOrigin::Youtube, cues });
+        }
+        if let Some(cues) = c.vi.filter(|cues| !cues.is_empty()) {
+            tracks.push(import::PreparedTrack { lang: Lang::Vi, origin: TrackOrigin::Youtube, cues });
+        }
+        if let Err(e) = self.add_tracks_and_pair(id, tracks) {
+            let _ = self.store.delete_source(id);
+            return Err(e);
+        }
+        Ok(id)
+    }
+
+    /// Adds Japanese or Vietnamese subtitle files to a Source; the newest Tracks are studied and paired.
+    pub fn attach_subtitles(&self, source_id: i64, files: &[std::path::PathBuf]) -> Result<()> {
+        self.store.source(source_id)?;
+        let tracks = import::subtitle_tracks(files)?;
+        if tracks.is_empty() {
+            return Err(ApiError::NoSubtitles);
+        }
+        self.add_tracks_and_pair(source_id, tracks)
+    }
+
+    fn add_tracks_and_pair(&self, source_id: i64, tracks: Vec<import::PreparedTrack>) -> Result<()> {
+        for t in &tracks {
+            self.store.add_track(source_id, t.lang, t.origin, &t.cues)?;
+        }
+        if let (Some((j, jc)), Some((v, vc))) = (self.store.newest_track(source_id, Lang::Ja)?, self.store.newest_track(source_id, Lang::Vi)?) {
+            self.store.pair_tracks(j, v, &fukikae_core::align::pair_by_overlap(&jc, &vc))?;
+        }
+        Ok(())
     }
 
     fn add_document(&self, kind: SourceKind, title: String, origin_uri: String, media_path: Option<String>, lines: &[DocLine]) -> Result<i64> {
@@ -377,4 +433,21 @@ fn short_title(line: &str) -> String {
         t.push('…');
     }
     t
+}
+
+/// The video id of a YouTube link, checked before anything goes to the network.
+pub fn youtube_id(link: &str) -> Result<String> {
+    fukikae_youtube::video_id(link).ok_or(ApiError::InvalidYoutubeLink)
+}
+
+/// Fetches a video's captions. When YouTube's response is not understood, the video is
+/// still added without captions so the learner can drop a subtitle file.
+pub fn fetch_youtube(video_id: &str) -> Result<fukikae_youtube::Captions> {
+    use fukikae_youtube::YtError;
+    match fukikae_youtube::fetch(video_id) {
+        Ok(c) => Ok(c),
+        Err(YtError::Network(e)) => Err(ApiError::YoutubeNetwork(e)),
+        Err(YtError::Unplayable(r)) => Err(ApiError::YoutubeUnplayable(r)),
+        Err(YtError::Changed(_)) => Ok(fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }),
+    }
 }

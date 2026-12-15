@@ -61,6 +61,20 @@ fn track(text: &str, format: Format, origin: TrackOrigin) -> Option<PreparedTrac
     Some(PreparedTrack { lang: detect(&joined)?, origin, cues })
 }
 
+/// Japanese and Vietnamese Tracks from the subtitle files among `files`; other files and languages are skipped.
+pub fn subtitle_tracks(files: &[PathBuf]) -> Result<Vec<PreparedTrack>> {
+    let mut tracks = Vec::new();
+    for f in files.iter().filter(|f| SUBTITLE_EXTS.contains(&ext(f).as_str())) {
+        let format = match ext(f).as_str() {
+            "srt" => Format::Srt,
+            "vtt" => Format::Vtt,
+            _ => Format::Ass,
+        };
+        tracks.extend(track(&read_text(f)?, format, TrackOrigin::File));
+    }
+    Ok(tracks)
+}
+
 /// Probes and, if needed, remuxes the video into `cache_dir`, and reads every subtitle
 /// (embedded streams and picked files) whose language is Japanese or Vietnamese.
 pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<Prepared> {
@@ -78,14 +92,7 @@ pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<P
             tracks.extend(track(&srt, Format::Srt, TrackOrigin::Embedded));
         }
     }
-    for f in files.iter().filter(|f| SUBTITLE_EXTS.contains(&ext(f).as_str())) {
-        let format = match ext(f).as_str() {
-            "srt" => Format::Srt,
-            "vtt" => Format::Vtt,
-            _ => Format::Ass,
-        };
-        tracks.extend(track(&read_text(f)?, format, TrackOrigin::File));
-    }
+    tracks.extend(subtitle_tracks(files)?);
     if !tracks.iter().any(|t| t.lang == Lang::Ja) {
         return Err(ApiError::NoJapaneseSubtitles);
     }

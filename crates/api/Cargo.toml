@@ -11,6 +11,7 @@ fukikae-store = { path = "../store" }
 fukikae-dict = { path = "../dict" }
 fukikae-media = { path = "../media" }
 fukikae-doc = { path = "../doc" }
+fukikae-youtube = { path = "../youtube" }
 chrono = { version = "0.4", features = ["serde"] }
 serde.workspace = true
 serde_json.workspace = true

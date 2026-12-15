@@ -1,0 +1,13 @@
+[package]
+name = "fukikae-youtube"
+description = "YouTube captions through the unofficial endpoint (ADR 0002). Expected to break; kept in one place."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+fukikae-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ureq = { version = "3.6.0", features = ["json"] }
