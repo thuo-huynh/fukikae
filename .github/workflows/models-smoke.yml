@@ -1,0 +1,34 @@
+name: Models smoke
+
+# Downloads every registered Model on Linux, prints each file's size and
+# sha256 (the source of the pinned hashes in crates/models/registry.json),
+# then runs the ignored tests that need the real Models (ADR 0007).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print size and sha256 of every registered file
+        run: |
+          mkdir -p "$RUNNER_TEMP/dl"
+          jq -r '.models[] | .id as $id | .files[] | select((.os // "linux") == "linux") | "\($id) \(.name) \(.url)"' crates/models/registry.json |
+          while read -r id name url; do
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/dl/$name" "$url"
+            echo "PIN $id $name $(stat -c %s "$RUNNER_TEMP/dl/$name") $(sha256sum "$RUNNER_TEMP/dl/$name" | cut -c1-64)"
+          done
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf ffmpeg
+      - name: Ignored tests against the real Models
+        env:
+          FUKIKAE_MODELS: ${{ runner.temp }}/models
+        run: |
+          mkdir -p ui/dist "$FUKIKAE_MODELS"
+          cargo test --release -p fukikae-models -- --ignored --nocapture
