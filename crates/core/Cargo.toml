@@ -7,3 +7,4 @@ license.workspace = true
 [dependencies]
 serde.workspace = true
 thiserror.workspace = true
+lindera = { version = "7.4.2", default-features = false, features = ["embed-unidic"] }

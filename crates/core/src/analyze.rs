@@ -1,0 +1,314 @@
+//! Splits a Japanese Line into Words with furigana, dictionary form and Grammar role.
+//!
+//! Pipeline: UniDic morphemes -> set phrases -> word grouping -> roles.
+
+use std::borrow::Cow;
+
+use lindera::dictionary::load_dictionary;
+use lindera::mode::Mode;
+use lindera::segmenter::Segmenter;
+
+use crate::kana::{is_kana, to_hiragana};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Subject,
+    Verb,
+    SetPhrase,
+    Particle,
+}
+
+/// A piece of a Word's surface: kana stays as is, a kanji run carries its reading.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RubyPart {
+    pub text: String,
+    pub reading: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Word {
+    pub surface: String,
+    /// Hiragana reading of the surface as written in the Line.
+    pub reading: String,
+    /// Dictionary form used for Lookup and Saved words.
+    pub lemma: String,
+    /// Hiragana reading of the dictionary form.
+    pub lemma_reading: String,
+    pub role: Option<Role>,
+    pub uncertain: bool,
+    pub ruby: Vec<RubyPart>,
+}
+
+/// One UniDic morpheme with the columns we use.
+#[derive(Debug, Clone)]
+struct Morph {
+    surface: String,
+    pos: [String; 4],
+    ctype: String,
+    reading: String,
+    base: String,
+    base_reading: String,
+    ruby: Vec<RubyPart>,
+}
+
+impl Morph {
+    fn is(&self, pos1: &str) -> bool {
+        self.pos[0] == pos1
+    }
+    fn is_punct(&self) -> bool {
+        self.pos[0] == "補助記号" || self.pos[0] == "空白"
+    }
+}
+
+pub struct Analyzer {
+    segmenter: Segmenter,
+}
+
+impl Analyzer {
+    pub fn new() -> Result<Self, String> {
+        let dictionary = load_dictionary("embedded://unidic").map_err(|e| e.to_string())?;
+        Ok(Analyzer { segmenter: Segmenter::new(Mode::Normal, dictionary, None) })
+    }
+
+    pub fn analyze(&self, text: &str) -> Vec<Word> {
+        let morphs = self.morphs(text);
+        group(&morphs)
+    }
+
+    fn morphs(&self, text: &str) -> Vec<Morph> {
+        let Ok(mut tokens) = self.segmenter.segment(Cow::Borrowed(text)) else { return Vec::new() };
+        tokens
+            .iter_mut()
+            .map(|t| {
+                let d: Vec<String> = t.details().iter().map(|s| s.to_string()).collect();
+                let surface = t.surface.as_ref().to_string();
+                let col = |i: usize| d.get(i).filter(|s| s.as_str() != "*").cloned().unwrap_or_default();
+                let lform = to_hiragana(&col(6));
+                let base = if col(10).is_empty() { surface.clone() } else { col(10) };
+                let pron = to_hiragana(&col(9));
+                let reading = surface_reading(&surface, &pron, &base, &lform);
+                let ruby = split_ruby(&surface, &reading);
+                Morph {
+                    pos: [col(0), col(1), col(2), col(3)],
+                    ctype: col(4),
+                    base_reading: if is_all_kana(&base) { to_hiragana(&base) } else { lform },
+                    surface,
+                    reading,
+                    base,
+                    ruby,
+                }
+            })
+            .collect()
+    }
+}
+
+fn is_all_kana(s: &str) -> bool {
+    s.chars().all(|c| is_kana(c) || !c.is_alphabetic())
+}
+
+/// Reading of the surface: kana as written; else UniDic's pronunciation when it has no
+/// long-vowel mark; else the dictionary-form reading re-applied to the surface's kanji.
+fn surface_reading(surface: &str, pron: &str, base: &str, base_reading: &str) -> String {
+    if is_all_kana(surface) {
+        return to_hiragana(surface);
+    }
+    if !pron.is_empty() && !pron.contains('ー') {
+        return pron.to_string();
+    }
+    // Map the base's kanji runs to readings, then rebuild the surface from them.
+    let base_parts = split_ruby(base, base_reading);
+    let mut kanji_readings = base_parts.iter().filter_map(|p| p.reading.as_deref());
+    let mut out = String::new();
+    for (run, kanji) in runs(surface) {
+        if kanji {
+            match kanji_readings.next() {
+                Some(r) => out.push_str(r),
+                None => return base_reading.to_string(),
+            }
+        } else {
+            out.push_str(&to_hiragana(&run));
+        }
+    }
+    out
+}
+
+/// Splits text into alternating runs of kanji (true) and kana/other (false).
+fn runs(text: &str) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
+    for c in text.chars() {
+        let k = is_kanji(c);
+        match out.last_mut() {
+            Some((s, kk)) if *kk == k => s.push(c),
+            _ => out.push((c.to_string(), k)),
+        }
+    }
+    out
+}
+
+fn is_kanji(c: char) -> bool {
+    matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF) || c == '々' || c == 'ヶ'
+}
+
+/// Gives each kanji run of `surface` its part of `reading`, using kana runs as anchors.
+/// Falls back to one reading over the whole word when the anchors don't line up.
+pub(crate) fn split_ruby(surface: &str, reading: &str) -> Vec<RubyPart> {
+    let parts = runs(surface);
+    if !parts.iter().any(|(_, k)| *k) {
+        return vec![RubyPart { text: surface.to_string(), reading: None }];
+    }
+    let reading: Vec<char> = reading.chars().collect();
+    let mut out = Vec::new();
+    if align(&parts, 0, &reading, 0, &mut out) {
+        return out;
+    }
+    vec![RubyPart { text: surface.to_string(), reading: Some(reading.iter().collect()) }]
+}
+
+fn align(parts: &[(String, bool)], i: usize, reading: &[char], at: usize, out: &mut Vec<RubyPart>) -> bool {
+    if i == parts.len() {
+        return at == reading.len();
+    }
+    let (text, kanji) = &parts[i];
+    if !kanji {
+        let kana: Vec<char> = to_hiragana(text).chars().collect();
+        if reading.len() >= at + kana.len() && reading[at..at + kana.len()] == kana[..] {
+            out.push(RubyPart { text: text.clone(), reading: None });
+            if align(parts, i + 1, reading, at + kana.len(), out) {
+                return true;
+            }
+            out.pop();
+        }
+        return false;
+    }
+    // A kanji run takes at least one kana; try shortest first.
+    for end in at + 1..=reading.len() {
+        out.push(RubyPart { text: text.clone(), reading: Some(reading[at..end].iter().collect()) });
+        if align(parts, i + 1, reading, end, out) {
+            return true;
+        }
+        out.pop();
+    }
+    false
+}
+
+// ---------- grouping ----------
+
+fn group(m: &[Morph]) -> Vec<Word> {
+    let mut words = Vec::new();
+    let mut i = 0;
+    while i < m.len() {
+        let (len, role) = word_at(m, i);
+        words.push(make_word(&m[i..i + len], role));
+        i += len;
+    }
+    words
+}
+
+/// How many morphemes from `i` form one word, and its role before sentence-level rules.
+fn word_at(m: &[Morph], i: usize) -> (usize, Option<Role>) {
+    let first = &m[i];
+    if first.is("動詞") {
+        return (1 + verb_tail(m, i + 1), Some(Role::Verb));
+    }
+    if first.is("形容詞") || first.is("形状詞") {
+        return (1 + verb_tail(m, i + 1), None);
+    }
+    if first.is("接頭辞") && i + 1 < m.len() && m[i + 1].is("名詞") {
+        return (2 + suffixes(m, i + 2), None);
+    }
+    if first.is("名詞") {
+        return (1 + suffixes(m, i + 1), None);
+    }
+    if first.is("助詞") {
+        return (1, Some(Role::Particle));
+    }
+    (1, None)
+}
+
+/// Auxiliaries and helper verbs that conjugate a predicate: ます, た, ない, て+いる, ...
+fn verb_tail(m: &[Morph], mut i: usize) -> usize {
+    let start = i;
+    while i < m.len() {
+        let x = &m[i];
+        let te = x.is("助詞") && x.pos[1] == "接続助詞" && (x.surface == "て" || x.surface == "で");
+        let helper = x.is("動詞") && x.pos[1] == "非自立可能" && i > start && te_before(m, i);
+        if x.is("助動詞") || helper || (te && i + 1 < m.len() && m[i + 1].is("動詞") && m[i + 1].pos[1] == "非自立可能") {
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    i - start
+}
+
+fn te_before(m: &[Morph], i: usize) -> bool {
+    i > 0 && (m[i - 1].surface == "て" || m[i - 1].surface == "で")
+}
+
+/// Counters and suffixes that belong to the noun before them: 三 + 回 + 目.
+fn suffixes(m: &[Morph], mut i: usize) -> usize {
+    let start = i;
+    while i < m.len() {
+        let x = &m[i];
+        let counter = x.is("名詞") && x.pos[2] == "助数詞可能" && i > 0 && m[i - 1].pos[1] == "数詞";
+        if x.is("接尾辞") || counter {
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    i - start
+}
+
+fn make_word(ms: &[Morph], role: Option<Role>) -> Word {
+    let head = &ms[0];
+    let lemma_morph = if head.is("接頭辞") && ms.len() > 1 { None } else { Some(head) };
+    let surface: String = ms.iter().map(|x| x.surface.as_str()).collect();
+    let reading: String = ms.iter().map(|x| x.reading.as_str()).collect();
+    let mut ruby: Vec<RubyPart> = Vec::new();
+    for part in ms.iter().flat_map(|x| x.ruby.iter().cloned()) {
+        match (ruby.last_mut(), &part.reading) {
+            (Some(last), None) if last.reading.is_none() => last.text.push_str(&part.text),
+            _ => ruby.push(part),
+        }
+    }
+    let (lemma, lemma_reading) = match lemma_morph {
+        Some(h) if ms.len() == 1 || h.is("動詞") || h.is("形容詞") || h.is("形状詞") => (h.base.clone(), h.base_reading.clone()),
+        _ => (surface.clone(), reading.clone()),
+    };
+    Word { surface, reading, lemma, lemma_reading, role, uncertain: false, ruby }
+}
+
+// ---------- notation for tests and debugging ----------
+
+/// Compact form used by tests: `s:庭[にわ]|p:が|...`.
+pub fn notation(words: &[Word]) -> String {
+    words
+        .iter()
+        .map(|w| {
+            let mut s = String::new();
+            if let Some(r) = w.role {
+                s.push(match r {
+                    Role::Subject => 's',
+                    Role::Verb => 'v',
+                    Role::SetPhrase => 'f',
+                    Role::Particle => 'p',
+                });
+                if w.uncertain {
+                    s.push('?');
+                }
+                s.push(':');
+            }
+            for p in &w.ruby {
+                s.push_str(&p.text);
+                if let Some(r) = &p.reading {
+                    s.push('[');
+                    s.push_str(r);
+                    s.push(']');
+                }
+            }
+            s
+        })
+        .collect::<Vec<_>>()
+        .join("|")
+}
