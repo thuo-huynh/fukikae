@@ -198,6 +198,15 @@ fn align(parts: &[(String, bool)], i: usize, reading: &[char], at: usize, out: &
     false
 }
 
+impl Word {
+    /// The same Word with a learner's Reading correction applied.
+    pub fn with_reading(mut self, reading: &str) -> Word {
+        self.ruby = split_ruby(&self.surface, reading);
+        self.reading = reading.to_string();
+        self
+    }
+}
+
 // ---------- grouping ----------
 
 fn group(m: &[Morph]) -> Vec<Word> {
