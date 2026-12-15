@@ -35,7 +35,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const [mediaError, setMediaError] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const loopLeft = useRef(0);
-  const lastSaved = useRef(0);
+  const pendingUnsave = useRef(new Map<string, number>());
   const listRef = useRef<HTMLOListElement>(null);
 
   const load = useCallback(async () => {
@@ -75,9 +75,12 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         setTimeMs(ms);
         const i = lineAt(lines, ms);
         const l = lines[cur];
-        if (mode === "loop" && l && ms >= l.endMs && loopLeft.current > 1) {
+        const looping = mode === "loop" && l && loopLeft.current > 1;
+        if (looping && ms >= l.endMs) {
           loopLeft.current -= 1;
           v.currentTime = l.startMs / 1000;
+        } else if (looping && i > cur && ms < l.endMs) {
+          // The next Line overlaps this one's end: stay until this one finishes.
         } else if (i >= 0 && i !== cur) {
           setCur(i);
           loopLeft.current = loops;
@@ -89,14 +92,23 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     return () => cancelAnimationFrame(raf);
   }, [playing, lines, cur, mode, loops]);
 
-  // Remember position, at most every 2 s.
+  // Remember position: saved 1 s after the Line stops changing, and when leaving the screen.
+  const pendingProgress = useRef<number | null>(null);
   useEffect(() => {
     if (!line) return;
-    const now = Date.now();
-    if (now - lastSaved.current < 2000) return;
-    lastSaved.current = now;
-    api.setProgress(id, line.id).catch(() => {});
+    pendingProgress.current = line.id;
+    const t = window.setTimeout(() => {
+      pendingProgress.current = null;
+      api.setProgress(id, line.id).catch(() => {});
+    }, 1000);
+    return () => window.clearTimeout(t);
   }, [line, id]);
+  useEffect(
+    () => () => {
+      if (pendingProgress.current != null) api.setProgress(id, pendingProgress.current).catch(() => {});
+    },
+    [id],
+  );
 
   useEffect(() => {
     listRef.current?.querySelector(".line.current")?.scrollIntoView({ block: "nearest" });
@@ -183,6 +195,13 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const popupWord = popup ? line.words[popup.idx] : null;
 
   const saveWord = async (lemma: string, reading: string, meaning: string) => {
+    // Saving again during an unsave's undo window keeps the word.
+    const key = savedKey(lemma, reading);
+    const pending = pendingUnsave.current.get(key);
+    if (pending != null) {
+      window.clearTimeout(pending);
+      pendingUnsave.current.delete(key);
+    }
     try {
       await api.saveWord(lemma, reading, meaning, line.id, line.startMs);
       setSaved(await api.savedWords());
@@ -195,10 +214,16 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
 
   const unsave = (w: SavedWord) => {
     // Hidden at once; deleted when the undo window closes.
+    const key = savedKey(w.lemma, w.reading);
     setSaved((s) => s.filter((x) => x.id !== w.id));
-    const timer = window.setTimeout(() => api.unsave(w.id).catch((e) => toast(errorText(e))), 5000);
+    const timer = window.setTimeout(() => {
+      pendingUnsave.current.delete(key);
+      api.unsave(w.id).catch((e) => toast(errorText(e)));
+    }, 5000);
+    pendingUnsave.current.set(key, timer);
     toast(`Đã bỏ lưu ${w.lemma}`, () => {
       window.clearTimeout(timer);
+      pendingUnsave.current.delete(key);
       setSaved((s) => [w, ...s]);
     });
   };

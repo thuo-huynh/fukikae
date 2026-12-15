@@ -100,17 +100,28 @@ pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<P
 }
 
 /// Adds the Source with its Tracks and pairs the newest Japanese and Vietnamese Tracks.
+/// On failure nothing is left in the Library.
 pub fn store(store: &Store, p: Prepared) -> Result<i64> {
     let id = store.add_source(&NewSource {
         kind: SourceKind::LocalVideo,
-        title: p.title,
-        origin_uri: p.origin_uri,
+        title: p.title.clone(),
+        origin_uri: p.origin_uri.clone(),
         media_path: Some(p.media_path.display().to_string()),
         duration_ms: p.duration_ms,
     })?;
+    match add_tracks(store, id, &p.tracks) {
+        Ok(()) => Ok(id),
+        Err(e) => {
+            let _ = store.delete_source(id);
+            Err(e)
+        }
+    }
+}
+
+fn add_tracks(store: &Store, id: i64, tracks: &[PreparedTrack]) -> Result<()> {
     let mut ja = None;
     let mut vi = None;
-    for t in &p.tracks {
+    for t in tracks {
         let track_id = store.add_track(id, t.lang, t.origin, &t.cues)?;
         match t.lang {
             Lang::Ja => ja = Some((track_id, &t.cues)),
@@ -120,5 +131,5 @@ pub fn store(store: &Store, p: Prepared) -> Result<i64> {
     if let (Some((j, jc)), Some((v, vc))) = (ja, vi) {
         store.pair_tracks(j, v, &pair_by_overlap(jc, vc))?;
     }
-    Ok(id)
+    Ok(())
 }

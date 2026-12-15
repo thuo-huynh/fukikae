@@ -67,7 +67,7 @@ Needs Rust, Node 22, ffmpeg on PATH for development, and the [Tauri prerequisite
 npm --prefix ui install
 npm --prefix ui run dev        # UI alone in the browser, with sample data
 cd app && ../ui/node_modules/.bin/tauri dev   # the desktop app
-cargo test --workspace         # Rust tests (media tests need ffmpeg)
+cargo test --workspace         # Rust tests (media tests need an ffmpeg with libx264)
 npm --prefix ui test           # UI tests
 ```
 

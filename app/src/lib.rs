@@ -43,9 +43,13 @@ fn ffmpeg() -> Ffmpeg {
     }
 }
 
+/// Lets the webview load one video file. Only video extensions, so a crafted backup
+/// cannot open other files to the asset protocol.
 fn allow_media(app: &AppHandle, path: &str) {
-    if !path.is_empty() {
-        let _ = app.asset_protocol_scope().allow_file(Path::new(path));
+    let p = Path::new(path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if import::VIDEO_EXTS.contains(&ext.as_str()) {
+        let _ = app.asset_protocol_scope().allow_file(p);
     }
 }
 
@@ -180,7 +184,13 @@ fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
     let mut guard = app.api.lock().unwrap_or_else(|p| p.into_inner());
     guard.take();
     let restored = Api::restore(&app.paths.data, &from);
-    *guard = Some(Api::open(&app.paths.data, app.paths.dict.as_deref())?);
+    // Reopen whatever is in the folder now (the backup, or the old data if restore failed).
+    // One retry covers a file Windows still holds for a moment.
+    let reopened = Api::open(&app.paths.data, app.paths.dict.as_deref()).or_else(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        Api::open(&app.paths.data, app.paths.dict.as_deref())
+    })?;
+    *guard = Some(reopened);
     restored
 }
 

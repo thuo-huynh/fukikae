@@ -188,6 +188,13 @@ fn cache_name(input: &Path) -> String {
 }
 
 fn run(tool: &'static str, cmd: &mut Command) -> Result<Vec<u8>> {
+    // The app has no console; without this every ffmpeg call flashes a console window.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     let out = cmd.output().map_err(|e| MediaError::Spawn(tool, e))?;
     if !out.status.success() {
         return Err(MediaError::Failed { tool, stderr: String::from_utf8_lossy(&out.stderr).trim().to_string() });

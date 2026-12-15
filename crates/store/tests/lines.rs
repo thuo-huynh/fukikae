@@ -93,3 +93,17 @@ fn a_line_clip_gives_the_media_and_times_with_the_offset() {
     assert_eq!((clip.start_ms, clip.end_ms), (1_200, 2_700));
     assert!(matches!(store.line_clip(id + 50), Err(fukikae_store::StoreError::NotFound)));
 }
+
+#[test]
+fn clearing_a_learner_translation_brings_back_the_paired_line() {
+    let store = Store::open_in_memory().unwrap();
+    let src = video(&store);
+    let ja = store.add_track(src, Lang::Ja, TrackOrigin::File, &[cue(0, 2_000, "庭が静かです。")]).unwrap();
+    let vi = store.add_track(src, Lang::Vi, TrackOrigin::File, &[cue(0, 2_000, "Vườn yên tĩnh.")]).unwrap();
+    store.pair_tracks(ja, vi, &[Some(0)]).unwrap();
+    let line = store.study_lines(src).unwrap()[0].id;
+    store.set_learner_translation(line, "Của mình").unwrap();
+
+    store.set_learner_translation(line, "").unwrap();
+    assert_eq!(store.study_lines(src).unwrap()[0].vi.as_ref().unwrap().text, "Vườn yên tĩnh.");
+}

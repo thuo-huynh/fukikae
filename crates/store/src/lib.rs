@@ -264,12 +264,24 @@ impl Store {
         Ok(Store { conn })
     }
 
-    /// Writes a consistent copy of the whole database to `path`, replacing any file there.
+    /// Writes a consistent copy of the whole database to `path`, replacing any file there only
+    /// once the copy is complete. Refuses the live database file itself.
     pub fn backup_to(&self, path: &Path) -> Result<()> {
-        if path.exists() {
-            std::fs::remove_file(path).map_err(|e| StoreError::Io(e.to_string()))?;
+        let io = |e: std::io::Error| StoreError::Io(e.to_string());
+        let canon = |p: &Path| std::fs::canonicalize(p).ok();
+        if let Some(live) = self.conn.path().filter(|p| !p.is_empty())
+            && canon(Path::new(live)).is_some()
+            && canon(Path::new(live)) == canon(path)
+        {
+            return Err(StoreError::Io("không thể ghi bản sao lưu đè lên chính dữ liệu đang dùng".into()));
         }
-        self.conn.execute("VACUUM INTO ?1", [path.to_string_lossy()])?;
+        let tmp = path.with_extension("sqlite.part");
+        let _ = std::fs::remove_file(&tmp);
+        if let Err(e) = self.conn.execute("VACUUM INTO ?1", [tmp.to_string_lossy()]) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
+        std::fs::rename(&tmp, path).map_err(io)?;
         Ok(())
     }
 
@@ -451,7 +463,12 @@ impl Store {
             .ok_or(StoreError::NotFound)
     }
 
+    /// Stores the learner's Vietnamese for a Line. Empty text removes it, so the paired Line shows again.
     pub fn set_learner_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {
+        if text.trim().is_empty() {
+            self.conn.execute("DELETE FROM learner_translation WHERE ja_line_id = ?1", [ja_line_id])?;
+            return Ok(());
+        }
         self.conn.execute(
             "INSERT INTO learner_translation(ja_line_id, text, updated_at) VALUES (?1, ?2, ?3)
              ON CONFLICT(ja_line_id) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at",

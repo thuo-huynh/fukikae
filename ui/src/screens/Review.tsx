@@ -48,6 +48,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
   const [shown, setShown] = useState(false);
   const [tally, setTally] = useState({ again: 0, total: 0 });
   const play = useClip();
+  const grading = useRef(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -66,7 +67,8 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
   const card = queue?.[i];
   const grade = useCallback(
     async (g: Grade) => {
-      if (!card || !queue) return;
+      if (!card || !queue || grading.current) return;
+      grading.current = true;
       try {
         await api.grade(card.savedWordId, g);
         setTally((t) => ({ again: t.again + (g === "Again" ? 1 : 0), total: t.total + 1 }));
@@ -75,6 +77,8 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
         onDue(queue.length - i - 1);
       } catch (e) {
         toast(errorText(e));
+      } finally {
+        grading.current = false;
       }
     },
     [card, queue, i, onDue, toast],
