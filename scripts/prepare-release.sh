@@ -30,7 +30,7 @@ cp "$work/pdfium/bin/pdfium.dll" app/resources/pdfium.dll
 cp "$work/pdfium/LICENSE" app/resources/pdfium-LICENSE.txt 2>/dev/null || true
 
 echo "== onnxruntime (CPU); its version must match ort's api feature in crates/translate"
-ORT_VERSION=1.22.0
+ORT_VERSION=1.24.1
 curl -fsSL -o "$work/ort.zip" "https://github.com/microsoft/onnxruntime/releases/download/v$ORT_VERSION/onnxruntime-win-x64-$ORT_VERSION.zip"
 extract "$work/ort.zip" "$work/ort"
 cp "$(find "$work/ort" -name onnxruntime.dll | head -1)" app/resources/onnxruntime.dll
