@@ -24,13 +24,14 @@ jobs:
         working-directory: ui
 
   rust:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      # ffmpeg 6+ (Ubuntu 24.04) keeps embedded subtitle times exact with -copyts, like the bundled build.
       - name: Build dependencies (Tauri, ffmpeg for media tests)
         run: |
           sudo apt-get update
