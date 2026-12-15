@@ -1,0 +1,11 @@
+[package]
+name = "fukikae-translate"
+description = "Offline Japanese to Vietnamese machine translation: NLLB-200 600M int8 ONNX through onnxruntime loaded at run time (ADR 0007)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+thiserror.workspace = true

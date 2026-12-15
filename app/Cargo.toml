@@ -17,6 +17,9 @@ fukikae-api = { path = "../crates/api" }
 fukikae-media = { path = "../crates/media" }
 fukikae-doc = { path = "../crates/doc" }
 fukikae-models = { path = "../crates/models" }
+fukikae-speech = { path = "../crates/speech" }
+fukikae-translate = { path = "../crates/translate" }
+fukikae-voice = { path = "../crates/voice" }
 tauri = { version = "2.13.1", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2.9.0"
 tauri-plugin-opener = "2.7.3"

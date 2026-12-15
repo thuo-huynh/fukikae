@@ -319,6 +319,7 @@ impl Store {
     }
 
     /// The newest Track of a Source in a language, with its Lines as Cues.
+    /// Machine translation Tracks are paired Line by Line, so they are never "the" Vietnamese Track.
     pub fn newest_track(&self, source_id: i64, lang: Lang) -> Result<Option<(i64, Vec<Cue>)>> {
         let lang = match lang {
             Lang::Ja => "ja",
@@ -326,7 +327,11 @@ impl Store {
         };
         let Some(track): Option<i64> = self
             .conn
-            .query_row("SELECT max(id) FROM track WHERE source_id = ?1 AND lang = ?2", params![source_id, lang], |r| r.get(0))?
+            .query_row(
+                "SELECT max(id) FROM track WHERE source_id = ?1 AND lang = ?2 AND origin != 'machine'",
+                params![source_id, lang],
+                |r| r.get(0),
+            )?
         else {
             return Ok(None);
         };
@@ -359,6 +364,78 @@ impl Store {
         }
         tx.commit()?;
         Ok(track)
+    }
+
+    /// Adds one Line at the end of a Track (Whisper hands Lines over one by one).
+    pub fn append_line(&self, track_id: i64, cue: &Cue) -> Result<i64> {
+        self.conn.execute(
+            "INSERT INTO line(track_id, idx, start_ms, end_ms, text)
+             VALUES (?1, (SELECT count(*) FROM line WHERE track_id = ?1), ?2, ?3, ?4)",
+            params![track_id, cue.start_ms as i64, cue.end_ms as i64, cue.text],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Japanese Lines of the studied Track with no Vietnamese at all (no paired Line,
+    /// no Learner translation), in order.
+    pub fn untranslated(&self, source_id: i64) -> Result<Vec<(i64, String)>> {
+        let mut q = self.conn.prepare(
+            "SELECT l.id, l.text FROM line l
+             WHERE l.track_id = (SELECT max(id) FROM track WHERE source_id = ?1 AND lang = 'ja')
+               AND NOT EXISTS (SELECT 1 FROM line_pair p WHERE p.ja_line_id = l.id)
+               AND NOT EXISTS (SELECT 1 FROM learner_translation lt WHERE lt.ja_line_id = l.id)
+             ORDER BY l.idx",
+        )?;
+        let rows = q.query_map([source_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Stores a Machine translation for a Japanese Line in its Source's machine Track.
+    /// A Line already paired with a file or YouTube Line keeps that pairing.
+    pub fn add_machine_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        let paired: Option<(i64, String)> = tx
+            .query_row(
+                "SELECT v.id, t.origin FROM line_pair p JOIN line v ON v.id = p.vi_line_id JOIN track t ON t.id = v.track_id
+                 WHERE p.ja_line_id = ?1",
+                [ja_line_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        match paired {
+            Some((vi, origin)) if origin == "machine" => {
+                tx.execute("UPDATE line SET text = ?2 WHERE id = ?1", params![vi, text])?;
+            }
+            Some(_) => {}
+            None => {
+                let source: i64 = tx.query_row(
+                    "SELECT t.source_id FROM line l JOIN track t ON t.id = l.track_id WHERE l.id = ?1",
+                    [ja_line_id],
+                    |r| r.get(0),
+                )?;
+                let existing: Option<i64> = tx.query_row(
+                    "SELECT max(id) FROM track WHERE source_id = ?1 AND lang = 'vi' AND origin = 'machine'",
+                    [source],
+                    |r| r.get(0),
+                )?;
+                let track = match existing {
+                    Some(t) => t,
+                    None => {
+                        tx.execute("INSERT INTO track(source_id, lang, origin) VALUES (?1, 'vi', 'machine')", [source])?;
+                        tx.last_insert_rowid()
+                    }
+                };
+                tx.execute(
+                    "INSERT INTO line(track_id, idx, start_ms, end_ms, text, page)
+                     SELECT ?1, (SELECT count(*) FROM line WHERE track_id = ?1), start_ms, end_ms, ?3, page FROM line WHERE id = ?2",
+                    params![track, ja_line_id, text],
+                )?;
+                let vi = tx.last_insert_rowid();
+                tx.execute("INSERT INTO line_pair(ja_line_id, vi_line_id) VALUES (?1, ?2)", params![ja_line_id, vi])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     /// Lines of a PDF or pasted text, in reading order. They have no times.

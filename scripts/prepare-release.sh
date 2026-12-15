@@ -3,6 +3,7 @@
 #   app/binaries/ffmpeg-<triple>.exe, ffprobe-<triple>.exe  (LGPL build, BtbN/FFmpeg-Builds)
 #   app/resources/dict.sqlite                               (JMdict from jmdict-simplified + Unihan)
 #   app/resources/pdfium.dll                                (PDF text, bblanchon/pdfium-binaries)
+#   app/resources/onnxruntime.dll                           (machine translation, microsoft/onnxruntime, ADR 0007)
 # Run from the repository root (Git Bash on Windows, or CI).
 set -euo pipefail
 
@@ -27,6 +28,12 @@ curl -fsSL -o "$work/pdfium.tgz" https://github.com/bblanchon/pdfium-binaries/re
 mkdir -p "$work/pdfium" && tar -xzf "$work/pdfium.tgz" -C "$work/pdfium"
 cp "$work/pdfium/bin/pdfium.dll" app/resources/pdfium.dll
 cp "$work/pdfium/LICENSE" app/resources/pdfium-LICENSE.txt 2>/dev/null || true
+
+echo "== onnxruntime (CPU); its version must match ort's api feature in crates/translate"
+ORT_VERSION=1.22.0
+curl -fsSL -o "$work/ort.zip" "https://github.com/microsoft/onnxruntime/releases/download/v$ORT_VERSION/onnxruntime-win-x64-$ORT_VERSION.zip"
+extract "$work/ort.zip" "$work/ort"
+cp "$(find "$work/ort" -name onnxruntime.dll | head -1)" app/resources/onnxruntime.dll
 
 echo "== JMdict (jmdict-simplified, English)"
 api="https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest"

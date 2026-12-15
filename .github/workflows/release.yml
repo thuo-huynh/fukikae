@@ -84,17 +84,20 @@ jobs:
           Copy-Item app/binaries/ffprobe-x86_64-pc-windows-msvc.exe "$dir/ffprobe.exe"
           Copy-Item app/resources/dict.sqlite "$dir/dict.sqlite"
           Copy-Item app/resources/pdfium.dll "$dir/pdfium.dll"
+          Copy-Item app/resources/onnxruntime.dll "$dir/onnxruntime.dll"
           Copy-Item LICENSE.md "$dir/LICENSE.md"
           @"
           Fukikae $env:TAG (portable)
 
           Run Fukikae.exe. No install needed.
-          Keep ffmpeg.exe, ffprobe.exe, pdfium.dll and dict.sqlite in the same folder.
+          Keep ffmpeg.exe, ffprobe.exe, pdfium.dll, onnxruntime.dll and dict.sqlite in the same folder.
+          Models for captions, translation and voice download from Settings into %APPDATA%\app.fukikae.desktop\models.
           Needs Microsoft Edge WebView2 (built into Windows 10/11).
           Your library and saved words live in %APPDATA%\app.fukikae.desktop.
 
           Chay Fukikae.exe, khong can cai dat.
-          Giu ffmpeg.exe, ffprobe.exe, pdfium.dll va dict.sqlite cung thu muc.
+          Giu ffmpeg.exe, ffprobe.exe, pdfium.dll, onnxruntime.dll va dict.sqlite cung thu muc.
+          Mo hinh tao phu de, dich may, giong doc tai trong Cai dat.
           Du lieu (thu vien, tu da luu) nam o %APPDATA%\app.fukikae.desktop.
           "@ | Set-Content "$dir/README.txt"
           Compress-Archive -Path $dir -DestinationPath "target/release/bundle/Fukikae_${v}_x64-portable.zip"

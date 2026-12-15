@@ -92,10 +92,8 @@ pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<P
             tracks.extend(track(&srt, Format::Srt, TrackOrigin::Embedded));
         }
     }
+    // Without Japanese the video is still added: captions can come from Whisper or a file later.
     tracks.extend(subtitle_tracks(files)?);
-    if !tracks.iter().any(|t| t.lang == Lang::Ja) {
-        return Err(ApiError::NoJapaneseSubtitles);
-    }
     let media_path = ffmpeg.make_playable(video, cache_dir).map_err(media_err)?;
     Ok(Prepared {
         title: video.file_stem().and_then(|s| s.to_str()).unwrap_or("Video").to_string(),

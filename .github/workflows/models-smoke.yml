@@ -26,10 +26,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf ffmpeg
+      - name: onnxruntime for translation (same version the installer ships)
+        run: |
+          curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz | tar -xz -C "$RUNNER_TEMP"
+          echo "FUKIKAE_ORT=$RUNNER_TEMP/onnxruntime-linux-x64-1.22.0/lib/libonnxruntime.so" >> "$GITHUB_ENV"
       - name: Ignored tests against the real Models
         env:
           FUKIKAE_MODELS: ${{ runner.temp }}/models
         run: |
           mkdir -p ui/dist "$FUKIKAE_MODELS"
           cargo test --release -p fukikae-models -- --ignored --nocapture
-          cargo test --release -p fukikae-voice -p fukikae-speech -- --ignored --nocapture
+          cargo test --release -p fukikae-voice -p fukikae-speech -p fukikae-translate -- --ignored --nocapture

@@ -7,7 +7,8 @@
     ],
     "resources": {
       "resources/dict.sqlite": "dict.sqlite",
-      "resources/pdfium.dll": "pdfium.dll"
+      "resources/pdfium.dll": "pdfium.dll",
+      "resources/onnxruntime.dll": "onnxruntime.dll"
     }
   }
 }

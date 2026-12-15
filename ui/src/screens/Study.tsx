@@ -3,6 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
 import { Popup } from "../components/Popup";
+import { JobBar, NeedModel, useJob, useModelReady } from "../components/Jobs";
 import { DictationPanel, ShadowPanel } from "../components/Practice";
 import { type MediaCtl, videoCtl, YouTubeFrame, ytErrorText } from "../components/YouTube";
 import { SUBTITLE_EXTS } from "../exts";
@@ -10,6 +11,7 @@ import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, lineAt, savedKey } from "../lib";
 import type { Line, SavedWord, Study as StudyData, Word } from "../types";
 import { href, RELOAD_EVENT, typing, useSettings, useToast } from "../ui";
+import { say } from "../voice";
 import { KIND, subsLabel } from "./Home";
 
 type View = "both" | "vi" | "jp";
@@ -17,6 +19,12 @@ type Mode = "watch" | "loop" | "shadow" | "listen";
 const MODES: [Mode, string][] = [
   ["watch", "Xem"],
   ["loop", "Lặp câu"],
+  ["shadow", "Shadowing"],
+  ["listen", "Luyện nghe"],
+];
+// PDF and pasted text have no recording: Shadowing and Luyện nghe read Lines with the offline voice.
+const DOC_MODES: [Mode, string][] = [
+  ["watch", "Đọc"],
   ["shadow", "Shadowing"],
   ["listen", "Luyện nghe"],
 ];
@@ -61,6 +69,12 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       return null;
     }
   }, [id]);
+
+  const captions = useJob("captions", id, () => void load());
+  const translate = useJob("translate", id, () => void load());
+  const mtReady = useModelReady("translation");
+  const [credit, setCredit] = useState<string | null>(null);
+  const speakLine = useCallback((text: string) => say(text).then(setCredit, (e) => toast(errorText(e))), [toast]);
 
   useEffect(() => {
     load().then((d) => {
@@ -167,6 +181,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       setCur(i);
       setPopup(null);
       loopLeft.current = loops;
+      if (doc && play) speakLine(l.ja);
       const v = ctl.current;
       if (v && !doc) {
         v.seek(l.startMs);
@@ -174,7 +189,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         if (play) v.play();
       }
     },
-    [lines, loops, doc],
+    [lines, loops, doc, speakLine],
   );
 
   const toggle = useCallback(() => {
@@ -200,7 +215,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       const practice = mode === "shadow" || mode === "listen";
       if (k === "a") seekTo(cur - 1, playing || practice);
       else if (k === "d") seekTo(cur + 1, playing || practice);
-      else if (k === "r" && !doc) seekTo(cur, true);
+      else if (k === "r") seekTo(cur, true);
       else if (k === "f") setFuri((f) => !f);
       else if (k === "v") setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % 3]);
       else if (k === " " && !doc) {
@@ -250,7 +265,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       )}
     </>
   );
-  if (!line) return <NoLines src={src} player={ytPlayer} onAdded={load} />;
+  if (!line) return <NoLines src={src} player={ytPlayer} onAdded={load} captions={captions} />;
 
   const duration = src.durationMs ?? lines[lines.length - 1].endMs;
   const machine = lines.some((l) => l.vi?.machine);
@@ -311,8 +326,8 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 : `${KIND[kind].label} · ${fmtTime(duration)} · ${subsLabel(src)}`}
             </p>
           </div>
-          {!doc && <div className="seg seg-mode" role="tablist" aria-label="Chế độ học">
-            {MODES.map(([m, label]) => (
+          <div className="seg seg-mode" role="tablist" aria-label="Chế độ học">
+            {(doc ? DOC_MODES : MODES).map(([m, label]) => (
               <button
                 key={m}
                 role="tab"
@@ -326,7 +341,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 {label}
               </button>
             ))}
-          </div>}
+          </div>
         </header>
 
         {doc ? (
@@ -420,6 +435,11 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               <button className="chip-toggle" type="button" aria-pressed={roles} onClick={() => setRoles(!roles)}>
                 Tô ngữ pháp
               </button>
+              {doc && (
+                <button className="chip-toggle" type="button" onClick={() => speakLine(line.ja)} title={credit ?? "Giọng đọc offline"}>
+                  <Icon name="speaker" /> Nghe <kbd>R</kbd>
+                </button>
+              )}
             </div>
           </div>
           {hidden ? (
@@ -468,8 +488,9 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
           )}
         </section>
 
-        {mode === "shadow" && <ShadowPanel line={line} canPlayOriginal={!doc} onPlayOriginal={() => seekTo(cur, true)} />}
+        {mode === "shadow" && <ShadowPanel line={line} canPlayOriginal onPlayOriginal={() => seekTo(cur, true)} />}
         {mode === "listen" && <DictationPanel line={line} onChecked={() => setRevealed((r) => new Set(r).add(line.id))} />}
+        {doc && credit && <p className="voice-credit muted small">Giọng đọc {credit}</p>}
 
         {mode === "loop" && (
           <section className="mode-panel" aria-live="polite">
@@ -588,6 +609,25 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 <input type="search" placeholder={doc ? "Tìm chữ trong bài" : "Tìm chữ trong phụ đề"} value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
             </div>
+            <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
+            <JobBar kind="translate" job={translate.job} onCancel={translate.cancel} />
+            {translate.job.error && (
+              <p className="field-err small" role="alert">
+                <Icon name="info" />
+                <span>{translate.job.error}</span>
+              </p>
+            )}
+            {!translate.job.running && !captions.job.running && lines.some((l) => !l.vi) &&
+              (mtReady ? (
+                <div className="mt-offer">
+                  <span className="small">{lines.filter((l) => !l.vi).length} câu chưa có tiếng Việt.</span>
+                  <button className="btn btn-quiet sm" type="button" onClick={translate.start}>
+                    <Icon name="translate" /> Dịch máy
+                  </button>
+                </div>
+              ) : (
+                mtReady === false && <NeedModel what="mô hình dịch máy (NLLB) để dịch các câu chưa có tiếng Việt" />
+              ))}
             {machine && (
               <p className="mt-note">
                 <span className="mt-flag">Dịch máy</span> Bản Việt do máy dịch, nên đọc để hiểu ý. Bấm biểu tượng bút để sửa.
@@ -738,8 +778,10 @@ function DocPane({ src, lines, cur, onPick }: { src: StudyData["source"]; lines:
 }
 
 /** A YouTube video without Japanese captions: it still plays, and waits for a subtitle file. */
-function NoLines({ src, player, onAdded }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void }) {
+function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob> }) {
   const toast = useToast();
+  const speechReady = useModelReady("speech");
+  const local = src.kind === "localVideo";
   const [err, setErr] = useState<string | null>(null);
   const pick = async () => {
     if (!inTauri) return;
@@ -772,8 +814,31 @@ function NoLines({ src, player, onAdded }: { src: StudyData["source"]; player: R
       <aside className="side" aria-label="Thêm phụ đề">
         <div className="side-pad no-lines">
           <h2 className="side-h">Video này chưa có phụ đề tiếng Nhật</h2>
-          <p className="muted">YouTube không có phụ đề tiếng Nhật cho video này, hoặc app chưa đọc được. Bạn vẫn xem được video. Để học từng câu, thêm file phụ đề .srt, .ass hoặc .vtt tiếng Nhật (và tiếng Việt nếu có).</p>
-          <button className="btn btn-primary" type="button" onClick={pick}>
+          {local ? (
+            <>
+              <p className="muted">Fukikae có thể nghe video và tự tạo phụ đề tiếng Nhật ngay trên máy. Câu nào xong là học được câu đó. Video 10 phút mất khoảng 5 đến 10 phút.</p>
+              {captions.job.running ? (
+                <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
+              ) : speechReady ? (
+                <button className="btn btn-primary" type="button" onClick={captions.start}>
+                  <Icon name="wave" />
+                  Tạo phụ đề bằng Whisper
+                </button>
+              ) : (
+                speechReady === false && <NeedModel what="mô hình tạo phụ đề (Whisper, khoảng 570 MB)" />
+              )}
+              {captions.job.error && (
+                <p className="field-err" role="alert">
+                  <Icon name="info" />
+                  <span>{captions.job.error}</span>
+                </p>
+              )}
+              <p className="muted small">Hoặc dùng file phụ đề .srt, .ass, .vtt bạn đã có:</p>
+            </>
+          ) : (
+            <p className="muted">YouTube không có phụ đề tiếng Nhật cho video này, hoặc app chưa đọc được. Bạn vẫn xem được video. Để học từng câu, thêm file phụ đề .srt, .ass hoặc .vtt tiếng Nhật (và tiếng Việt nếu có).</p>
+          )}
+          <button className={`btn ${local ? "btn-quiet" : "btn-primary"}`} type="button" onClick={pick}>
             <Icon name="folder" />
             Chọn file phụ đề
           </button>

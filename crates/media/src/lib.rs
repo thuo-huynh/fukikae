@@ -76,6 +76,7 @@ impl MediaInfo {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct Ffmpeg {
     ffmpeg: PathBuf,
     ffprobe: PathBuf,

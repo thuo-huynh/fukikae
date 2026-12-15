@@ -29,6 +29,78 @@ struct App {
     models: Arc<Models>,
     /// Pause flag of each Model being downloaded.
     downloads: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    /// Loaded once on first use, then kept for the session.
+    engines: Arc<Engines>,
+    /// Cancel flag of each running Job, by (kind, Source).
+    jobs: Arc<Mutex<HashMap<JobKey, Arc<AtomicBool>>>>,
+}
+
+/// A Job kind ("captions", "translate") and its Source.
+type JobKey = (String, i64);
+
+#[derive(Default)]
+struct Engines {
+    speech: Mutex<Option<Arc<fukikae_speech::Whisper>>>,
+    translator: Mutex<Option<Arc<fukikae_translate::Translator>>>,
+    voice: Mutex<Option<Arc<fukikae_voice::Voice>>>,
+}
+
+/// onnxruntime ships next to the executable; in development it comes from FUKIKAE_ORT.
+fn onnxruntime() -> PathBuf {
+    let name = if cfg!(windows) { "onnxruntime.dll" } else { "libonnxruntime.so" };
+    let next_to_exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(name)));
+    match next_to_exe {
+        Some(p) if p.exists() => p,
+        _ => std::env::var_os("FUKIKAE_ORT").map(PathBuf::from).unwrap_or_else(|| name.into()),
+    }
+}
+
+const SPEECH_NAME: &str = "mô hình tạo phụ đề (Whisper, khoảng 570 MB)";
+const TRANSLATION_NAME: &str = "mô hình dịch máy (NLLB, khoảng 900 MB)";
+const VOICE_NAME: &str = "giọng đọc (VOICEVOX, khoảng 90 MB)";
+
+impl Engines {
+    /// Returns the loaded engine, loading it from its Model folder the first time.
+    fn get<T>(slot: &Mutex<Option<Arc<T>>>, load: impl FnOnce() -> Res<T>) -> Res<Arc<T>> {
+        let mut g = slot.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(e) = g.as_ref() {
+            return Ok(e.clone());
+        }
+        let e = Arc::new(load()?);
+        *g = Some(e.clone());
+        Ok(e)
+    }
+
+    fn speech(&self, models: &Models) -> Res<Arc<fukikae_speech::Whisper>> {
+        Self::get(&self.speech, || {
+            let dir = models.ready("speech").ok_or_else(|| ApiError::ModelMissing(SPEECH_NAME.into()))?;
+            fukikae_speech::Whisper::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))
+        })
+    }
+
+    fn translator(&self, models: &Models) -> Res<Arc<fukikae_translate::Translator>> {
+        Self::get(&self.translator, || {
+            let dir = models.ready("translation").ok_or_else(|| ApiError::ModelMissing(TRANSLATION_NAME.into()))?;
+            fukikae_translate::Translator::load(&dir, &onnxruntime()).map_err(|e| ApiError::ModelDisk(e.to_string()))
+        })
+    }
+
+    fn voice(&self, models: &Models) -> Res<Arc<fukikae_voice::Voice>> {
+        Self::get(&self.voice, || {
+            let dir = models.ready("voice").ok_or_else(|| ApiError::ModelMissing(VOICE_NAME.into()))?;
+            fukikae_voice::Voice::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))
+        })
+    }
+
+    /// Forgets a removed Model's engine so its files can be deleted.
+    fn drop_model(&self, id: &str) {
+        match id {
+            "speech" => *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None,
+            "translation" => *self.translator.lock().unwrap_or_else(|p| p.into_inner()) = None,
+            "voice" => *self.voice.lock().unwrap_or_else(|p| p.into_inner()) = None,
+            _ => {}
+        }
+    }
 }
 
 impl App {
@@ -327,7 +399,140 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
     if app.downloads.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&id) {
         return Err(ApiError::Setting("đang tải mô hình này, tạm dừng trước khi xoá".into()));
     }
+    app.engines.drop_model(&id);
     Ok(app.models.remove(&id)?)
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JobProgress {
+    kind: &'static str,
+    source_id: i64,
+    done: u64,
+    total: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JobDone {
+    kind: &'static str,
+    source_id: i64,
+    /// `None` when the Job finished or was cancelled.
+    error: Option<String>,
+}
+
+/// Runs `work` on its own thread as the one Job of `kind` for a Source, then emits `job-done`.
+fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, work: impl FnOnce(&AppHandle, Arc<AtomicBool>) -> Res<()> + Send + 'static) {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut jobs = app.jobs.lock().unwrap_or_else(|p| p.into_inner());
+        if jobs.contains_key(&(kind.to_string(), source_id)) {
+            return;
+        }
+        jobs.insert((kind.to_string(), source_id), cancel.clone());
+    }
+    let jobs = app.jobs.clone();
+    std::thread::spawn(move || {
+        let res = work(&handle, cancel);
+        jobs.lock().unwrap_or_else(|p| p.into_inner()).remove(&(kind.to_string(), source_id));
+        let error = res.err().map(|e| e.to_string());
+        let _ = handle.emit("job-done", JobDone { kind, source_id, error });
+    });
+}
+
+fn with_api<T>(handle: &AppHandle, f: impl FnOnce(&Api) -> Res<T>) -> Res<T> {
+    handle.state::<App>().with(f)
+}
+
+/// Whisper captions for a local video without Japanese subtitles (spec 5.7).
+#[tauri::command(async)]
+fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
+    if app.models.ready("speech").is_none() {
+        return Err(ApiError::ModelMissing(SPEECH_NAME.into()));
+    }
+    let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), app.ffmpeg.clone());
+    spawn_job(handle, &app, "captions", source_id, move |h, cancel| {
+        let job = with_api(h, |a| a.begin_captions(source_id))?;
+        let audio = ffmpeg.speech_audio(Path::new(&job.media_path)).map_err(|e| ApiError::Media(e.to_string()))?;
+        let total = audio.len() as u64 * 1000 / 16_000;
+        let whisper = engines.speech(&models)?;
+        let res = whisper.transcribe(
+            &audio,
+            |seg| {
+                let _ = with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text));
+                let _ = h.emit("job-progress", JobProgress { kind: "captions", source_id, done: seg.end_ms.min(total), total });
+            },
+            cancel,
+        );
+        match res {
+            Ok(_) | Err(fukikae_speech::Error::Cancelled) => {}
+            Err(e) => return Err(ApiError::Media(e.to_string())),
+        }
+        with_api(h, |a| a.finish_captions(source_id))
+    });
+    Ok(())
+}
+
+/// Machine translation of every Line that has no Vietnamese yet (spec 5.6).
+#[tauri::command(async)]
+fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
+    if app.models.ready("translation").is_none() {
+        return Err(ApiError::ModelMissing(TRANSLATION_NAME.into()));
+    }
+    let (models, engines) = (app.models.clone(), app.engines.clone());
+    spawn_job(handle, &app, "translate", source_id, move |h, cancel| {
+        let todo = with_api(h, |a| a.untranslated(source_id))?;
+        let translator = engines.translator(&models)?;
+        let total = todo.len() as u64;
+        for (i, (line, ja)) in todo.iter().enumerate() {
+            if cancel.load(Ordering::SeqCst) {
+                break;
+            }
+            let vi = translator.translate(ja).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
+            with_api(h, |a| a.add_machine_translation(*line, &vi))?;
+            let _ = h.emit("job-progress", JobProgress { kind: "translate", source_id, done: i as u64 + 1, total });
+        }
+        Ok(())
+    });
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn cancel_job(app: State<App>, kind: String, source_id: i64) {
+    if let Some(flag) = app.jobs.lock().unwrap_or_else(|p| p.into_inner()).get(&(kind, source_id)) {
+        flag.store(true, Ordering::SeqCst);
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Speech {
+    /// A WAV file in the cache, playable through the asset protocol.
+    path: String,
+    /// "VOICEVOX:<voice>", shown wherever the voice speaks.
+    credit: String,
+}
+
+/// Speaks Japanese text with VOICEVOX. The WAV is cached by text and voice.
+#[tauri::command(async)]
+fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
+    let voice = app.engines.voice(&app.models)?;
+    let style = voice.default_style();
+    let credit = voice.speaker_of(style).map(|s| s.credit()).unwrap_or_else(|| "VOICEVOX".into());
+    let dir = app.paths.cache.join("voice");
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in text.trim().as_bytes().iter().chain(&style.to_le_bytes()) {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    let path = dir.join(format!("{h:016x}.wav"));
+    if !path.exists() {
+        let wav = voice.speak(&text, style).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
+        std::fs::create_dir_all(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
+        std::fs::write(&path, wav).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
+    }
+    let _ = handle.asset_protocol_scope().allow_file(&path);
+    Ok(Speech { path: path.display().to_string(), credit })
 }
 
 pub fn run() {
@@ -352,6 +557,8 @@ pub fn run() {
                 ffmpeg: ffmpeg(),
                 models,
                 downloads: Arc::default(),
+                engines: Arc::default(),
+                jobs: Arc::default(),
             });
             Ok(())
         })
@@ -390,6 +597,10 @@ pub fn run() {
             model_download,
             model_pause,
             model_remove,
+            make_captions,
+            translate_source,
+            cancel_job,
+            speak,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Fukikae");

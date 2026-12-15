@@ -23,8 +23,6 @@ pub enum ApiError {
     NoVideo,
     #[error("Chỉ mở được một video mỗi lần.")]
     TooManyVideos,
-    #[error("Không tìm thấy phụ đề tiếng Nhật. Thêm file .srt, .ass hoặc .vtt tiếng Nhật cùng video.")]
-    NoJapaneseSubtitles,
     #[error("Không thấy chữ tiếng Nhật trong đoạn văn bản này.")]
     NoJapaneseText,
     #[error("PDF chữ dọc chưa hỗ trợ. Bản này chỉ đọc được PDF chữ ngang.")]
@@ -59,6 +57,8 @@ pub enum ApiError {
     Analyzer(String),
     #[error("Cài đặt không hợp lệ: {0}")]
     Setting(String),
+    #[error("Chỉ tạo phụ đề được cho video trên máy.")]
+    CaptionsNeedVideo,
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
     #[error("Đã tạm dừng tải.")]
@@ -214,6 +214,36 @@ impl Api {
             self.store.pair_tracks(j, v, &fukikae_core::align::pair_by_overlap(&jc, &vc))?;
         }
         Ok(())
+    }
+
+    /// Starts a Whisper Track for a local video. Lines are added with [`Api::add_caption`]
+    /// as they finish, and are studied from the first one.
+    pub fn begin_captions(&self, source_id: i64) -> Result<CaptionJob> {
+        let src = self.store.source(source_id)?;
+        let (SourceKind::LocalVideo, Some(media_path)) = (src.kind, src.media_path) else {
+            return Err(ApiError::CaptionsNeedVideo);
+        };
+        let track_id = self.store.add_track(source_id, Lang::Ja, TrackOrigin::Whisper, &[])?;
+        Ok(CaptionJob { track_id, media_path })
+    }
+
+    pub fn add_caption(&self, track_id: i64, start_ms: u64, end_ms: u64, text: &str) -> Result<()> {
+        self.store.append_line(track_id, &fukikae_core::subtitle::Cue { start_ms, end_ms, text: text.to_string() })?;
+        Ok(())
+    }
+
+    /// Pairs the finished captions with the Source's Vietnamese Track, if it has one.
+    pub fn finish_captions(&self, source_id: i64) -> Result<()> {
+        self.add_tracks_and_pair(source_id, Vec::new())
+    }
+
+    /// Japanese Lines that have no Vietnamese yet: the work list for Machine translation.
+    pub fn untranslated(&self, source_id: i64) -> Result<Vec<(i64, String)>> {
+        Ok(self.store.untranslated(source_id)?)
+    }
+
+    pub fn add_machine_translation(&self, line_id: i64, text: &str) -> Result<()> {
+        Ok(self.store.add_machine_translation(line_id, text.trim())?)
     }
 
     fn add_document(&self, kind: SourceKind, title: String, origin_uri: String, media_path: Option<String>, lines: &[DocLine]) -> Result<i64> {

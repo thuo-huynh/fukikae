@@ -72,3 +72,17 @@ p.pdf-frame{display:grid;place-items:center;margin:0}
 /* Luyện nghe: the Line stays hidden until checked */
 .jp-hidden{letter-spacing:.3em;color:var(--ink-3)}
 .lines .line.masked .lj,.lines .line.masked .lv{filter:blur(6px);user-select:none}
+
+/* Background Jobs (captions, machine translation) and Model prompts */
+.job-bar{display:flex;align-items:center;gap:12px;margin:10px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.job-text{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.job-text .meter{width:100%}
+.no-lines .job-bar{margin:0}
+.mt-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:8px 12px;border:1px dashed var(--line-strong);border-radius:12px}
+.need-model{display:flex;align-items:flex-start;gap:8px;margin:10px 16px 0}
+.no-lines .need-model{margin:0}
+.need-model a{color:var(--pen);font-weight:600}
+.voice-credit{margin:6px 0 0}
+.yt-clip{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.yt-clip-frame{width:240px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.yt-clip-frame>div,.yt-clip-frame iframe{width:100%;height:100%}

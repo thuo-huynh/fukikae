@@ -174,6 +174,10 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const chunks = l.words.filter((w) => /[\u3040-\u30ff\u3400-\u9fff]/.test(w.surface)).map((w) => ({ surface: w.surface, reading: w.reading, ok: typed.includes(w.reading) || typed.includes(w.surface) }));
       return r({ chunks, correct: chunks.filter((c) => c.ok).length, total: chunks.length });
     }
+    case "speak":
+    case "make_captions":
+    case "translate_source":
+      throw "Bản xem thử trên trình duyệt không chạy mô hình offline. Hãy chạy app Fukikae.";
     case "import_pdf":
     case "import_files":
       throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Fukikae.";

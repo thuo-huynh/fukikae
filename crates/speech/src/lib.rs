@@ -84,7 +84,7 @@ impl Whisper {
                 on_segment(&s);
                 out.push(s);
             }
-            run.join().unwrap_or_else(|_| Err(whisper_rs::WhisperError::GenericError(-1)))
+            run.join().unwrap_or(Err(whisper_rs::WhisperError::GenericError(-1)))
         });
         if cancel.load(Ordering::SeqCst) {
             return Err(Error::Cancelled);

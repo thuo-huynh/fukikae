@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use chrono::{Duration, Utc};
-use fukikae_api::{import, Api, ApiError, Grade, Role};
+use fukikae_api::{import, Api, Grade, Role};
 use fukikae_media::Ffmpeg;
 
 fn workdir(name: &str) -> PathBuf {
@@ -72,14 +72,19 @@ fn a_video_with_subtitles_becomes_a_studyable_source() {
 }
 
 #[test]
-fn a_video_without_japanese_subtitles_is_refused() {
+fn a_video_without_japanese_subtitles_is_added_waiting_for_captions() {
     let dir = workdir("nojp");
+    let api = open(&dir);
     let video = dir.join("silent.mp4");
     assert!(Command::new("ffmpeg")
         .args(["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=160x90:rate=10:duration=1", "-c:v", "libx264"])
         .arg(&video).status().unwrap().success());
-    let err = import::prepare(&Ffmpeg::from_path(), &[video, vi_srt(&dir)], &dir.join("cache")).unwrap_err();
-    assert!(matches!(err, ApiError::NoJapaneseSubtitles), "{err:?}");
+
+    let id = api.add_import(import::prepare(&Ffmpeg::from_path(), &[video, vi_srt(&dir)], &dir.join("cache")).unwrap()).unwrap();
+
+    let view = api.study(id).unwrap();
+    assert!(view.lines.is_empty(), "no Japanese Lines until captions are made or a file is added");
+    assert!(view.source.ja_origin.is_none());
 }
 
 #[test]

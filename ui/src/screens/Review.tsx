@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
+import { type MediaCtl, YouTubeFrame } from "../components/YouTube";
 import { Icon } from "../Icons";
 import { fmtInterval, fmtTime } from "../lib";
 import type { Grade, ReviewCard } from "../types";
 import { href, typing, useToast } from "../ui";
+import { say } from "../voice";
 
 const GRADES: { g: Grade; label: string; cls: string }[] = [
   { g: "Again", label: "Lại", cls: "g-again" },
@@ -40,6 +42,54 @@ function useClip() {
   }, []);
 }
 
+/**
+ * A YouTube example plays in a small embedded player (YouTube allows no other way),
+ * stopping at the end of its Line. If the player fails, `onFail` lets the voice read it.
+ */
+function YouTubeClip({ lineId, onFail }: { lineId: number; onFail: () => void }) {
+  const [clip, setClip] = useState<{ id: string; start: number; end: number } | null>(null);
+  const ctl = useRef<MediaCtl | null>(null);
+  const timer = useRef(0);
+  useEffect(() => {
+    api.clip(lineId).then((c) => setClip({ id: c.mediaPath, start: c.startMs, end: c.endMs }), onFail);
+    return () => window.clearInterval(timer.current);
+  }, [lineId, onFail]);
+  if (!clip) return null;
+  const play = () => {
+    const c = ctl.current;
+    if (!c) return;
+    c.seek(clip.start);
+    c.play();
+    window.clearInterval(timer.current);
+    timer.current = window.setInterval(() => {
+      if (c.time() >= clip.end) {
+        c.pause();
+        window.clearInterval(timer.current);
+      }
+    }, 100);
+  };
+  return (
+    <div className="yt-clip">
+      <div className="yt-clip-frame">
+        <YouTubeFrame
+          videoId={clip.id}
+          onReady={(c) => {
+            ctl.current = c;
+            c.seek(clip.start);
+            c.pause();
+          }}
+          onPlaying={() => {}}
+          onError={onFail}
+        />
+      </div>
+      <button className="btn btn-quiet sm" type="button" onClick={play}>
+        <Icon name="speaker" />
+        Nghe câu gốc
+      </button>
+    </div>
+  );
+}
+
 export function Review({ onDue }: { onDue: (n: number) => void }) {
   const toast = useToast();
   const [queue, setQueue] = useState<ReviewCard[] | null>(null);
@@ -48,6 +98,10 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
   const [shown, setShown] = useState(false);
   const [tally, setTally] = useState({ again: 0, total: 0 });
   const play = useClip();
+  const [ytFailed, setYtFailed] = useState(false);
+  const [credit, setCredit] = useState<string | null>(null);
+  const ytFail = useCallback(() => setYtFailed(true), []);
+  const speak = (text: string) => say(text).then(setCredit, (e) => toast(errorText(e)));
   const grading = useRef(false);
 
   const load = useCallback(() => {
@@ -73,6 +127,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
         await api.grade(card.savedWordId, g);
         setTally((t) => ({ again: t.again + (g === "Again" ? 1 : 0), total: t.total + 1 }));
         setI(i + 1);
+        setYtFailed(false);
         setShown(false);
         onDue(queue.length - i - 1);
       } catch (e) {
@@ -179,12 +234,20 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
               <span className="hl hl-orange">{card.lemma}</span>
             </p>
           )}
-          {ex?.sourceKind === "localVideo" && (
+          {ex?.sourceKind === "localVideo" ? (
             <button className="btn btn-quiet sm" type="button" onClick={() => play(ex.lineId).catch((e) => toast(errorText(e)))}>
               <Icon name="speaker" />
               Nghe câu gốc
             </button>
+          ) : ex?.sourceKind === "youtube" && !ytFailed ? (
+            <YouTubeClip key={ex.lineId} lineId={ex.lineId} onFail={ytFail} />
+          ) : (
+            <button className="btn btn-quiet sm" type="button" onClick={() => speak(ex ? ex.ja : card.reading)}>
+              <Icon name="speaker" />
+              {ex ? "Nghe câu" : "Nghe từ"}
+            </button>
           )}
+          {credit && <p className="muted small voice-credit">Giọng đọc {credit}</p>}
           {shown && (
             <div className="card-back">
               <p className="card-word" lang="ja">
