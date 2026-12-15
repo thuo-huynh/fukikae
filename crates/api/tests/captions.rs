@@ -39,7 +39,7 @@ fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
     assert_eq!(early.source.ja_origin, Some(OriginDto::Whisper));
 
     api.add_caption(job.track_id, 1_500, 2_900, "新しい発見があります。").unwrap();
-    api.finish_captions(id).unwrap();
+    api.end_captions(id, job.track_id).unwrap();
 
     let done = api.study(id).unwrap();
     assert_eq!(done.lines.iter().map(|l| l.ja.as_str()).collect::<Vec<_>>(), ["お寺に行きました。", "新しい発見があります。"]);
@@ -91,4 +91,36 @@ fn a_learner_edit_survives_retranslation() {
 
     let vi = api.study(id).unwrap().lines[0].vi.clone().unwrap();
     assert_eq!((vi.text.as_str(), vi.machine), ("Xuân về rồi.", false));
+}
+
+#[test]
+fn machine_translations_survive_pairing_with_a_vietnamese_file() {
+    let dir = workdir("keepmt");
+    let api = Api::open(&dir.join("data"), None).unwrap();
+    let id = video_without_japanese(&api, &dir);
+    let job = api.begin_captions(id).unwrap();
+    api.add_caption(job.track_id, 0, 1_400, "お寺に行きました。").unwrap();
+    api.add_caption(job.track_id, 1_500, 2_900, "新しい発見があります。").unwrap();
+    api.add_caption(job.track_id, 5_000, 5_900, "また来ます。").unwrap();
+    api.end_captions(id, job.track_id).unwrap();
+    let last = api.study(id).unwrap().lines[2].id;
+    assert_eq!(api.untranslated(id).unwrap(), vec![(last, "また来ます。".to_string())], "the file covers only the first two");
+    api.add_machine_translation(last, "Mình sẽ quay lại.").unwrap();
+
+    api.end_captions(id, job.track_id).unwrap();
+
+    let vi = api.study(id).unwrap().lines[2].vi.clone().unwrap();
+    assert_eq!((vi.text.as_str(), vi.machine), ("Mình sẽ quay lại.", true));
+}
+
+#[test]
+fn a_caption_run_that_made_no_lines_leaves_nothing_behind() {
+    let dir = workdir("empty");
+    let api = Api::open(&dir.join("data"), None).unwrap();
+    let id = video_without_japanese(&api, &dir);
+    let job = api.begin_captions(id).unwrap();
+
+    api.end_captions(id, job.track_id).unwrap();
+
+    assert!(api.study(id).unwrap().source.ja_origin.is_none());
 }

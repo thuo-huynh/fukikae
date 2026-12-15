@@ -9,6 +9,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -214,7 +215,14 @@ fn fetch(folder: &Path, f: &FileSpec, progress: &mut dyn FnMut(u64), pause: &Ato
         return Ok(());
     }
     let net = |e: ureq::Error| Error::Network(e.to_string());
-    let mut req = ureq::get(&f.url);
+    // A stalled connection must end in an error, so pausing and resuming keep working.
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build()
+        .into();
+    let mut req = agent.get(&f.url);
     if have > 0 {
         req = req.header("Range", &format!("bytes={have}-"));
     }

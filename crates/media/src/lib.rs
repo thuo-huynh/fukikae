@@ -178,15 +178,44 @@ impl Ffmpeg {
 
 impl Ffmpeg {
     /// The first audio stream as 16 kHz mono f32 samples, what Whisper reads.
+    /// Read from ffmpeg as it decodes, so a long film is not held twice in memory.
     pub fn speech_audio(&self, input: &Path) -> Result<Vec<f32>> {
-        let out = run(
-            "ffmpeg",
-            Command::new(&self.ffmpeg)
-                .args(["-v", "error", "-i"])
-                .arg(input)
-                .args(["-map", "0:a:0", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]),
-        )?;
-        Ok(out.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
+        use std::io::Read;
+        let mut cmd = Command::new(&self.ffmpeg);
+        cmd.args(["-v", "error", "-i"])
+            .arg(input)
+            .args(["-map", "0:a:0", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"])
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        no_window(&mut cmd);
+        let mut child = cmd.spawn().map_err(|e| MediaError::Spawn("ffmpeg", e))?;
+        let mut stdout = child.stdout.take().expect("piped stdout");
+        let mut stderr = child.stderr.take().expect("piped stderr");
+        let errors = std::thread::spawn(move || {
+            let mut s = String::new();
+            let _ = stderr.read_to_string(&mut s);
+            s
+        });
+        let mut samples = Vec::new();
+        let mut buf = vec![0u8; 1 << 16];
+        let mut carry = 0usize;
+        loop {
+            let n = stdout.read(&mut buf[carry..])?;
+            if n == 0 {
+                break;
+            }
+            let have = carry + n;
+            let whole = have - have % 4;
+            samples.extend(buf[..whole].chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+            buf.copy_within(whole..have, 0);
+            carry = have - whole;
+        }
+        let status = child.wait()?;
+        let stderr = errors.join().unwrap_or_default();
+        if !status.success() {
+            return Err(MediaError::Failed { tool: "ffmpeg", stderr: stderr.trim().to_string() });
+        }
+        Ok(samples)
     }
 }
 
@@ -202,14 +231,18 @@ fn cache_name(input: &Path) -> String {
     format!("{stem}-{h:016x}.fk.mp4")
 }
 
-fn run(tool: &'static str, cmd: &mut Command) -> Result<Vec<u8>> {
-    // The app has no console; without this every ffmpeg call flashes a console window.
+/// The app has no console; without this every ffmpeg call flashes a console window.
+fn no_window(_cmd: &mut Command) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        _cmd.creation_flags(CREATE_NO_WINDOW);
     }
+}
+
+fn run(tool: &'static str, cmd: &mut Command) -> Result<Vec<u8>> {
+    no_window(cmd);
     let out = cmd.output().map_err(|e| MediaError::Spawn(tool, e))?;
     if !out.status.success() {
         return Err(MediaError::Failed { tool, stderr: String::from_utf8_lossy(&out.stderr).trim().to_string() });

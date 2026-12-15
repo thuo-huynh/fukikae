@@ -62,7 +62,7 @@ fn re_pairing_with_a_new_vietnamese_track_drops_old_pairs() {
     let store = Store::open_in_memory().unwrap();
     let src = video(&store);
     let ja = store.add_track(src, Lang::Ja, TrackOrigin::File, &[cue(0, 1_000, "A"), cue(1_000, 2_000, "B")]).unwrap();
-    let vi1 = store.add_track(src, Lang::Vi, TrackOrigin::Machine, &[cue(0, 1_000, "a1"), cue(1_000, 2_000, "b1")]).unwrap();
+    let vi1 = store.add_track(src, Lang::Vi, TrackOrigin::File, &[cue(0, 1_000, "a1"), cue(1_000, 2_000, "b1")]).unwrap();
     store.pair_tracks(ja, vi1, &[Some(0), Some(1)]).unwrap();
     let vi2 = store.add_track(src, Lang::Vi, TrackOrigin::File, &[cue(0, 1_000, "a2")]).unwrap();
     store.pair_tracks(ja, vi2, &[Some(0), None]).unwrap();

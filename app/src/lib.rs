@@ -97,7 +97,6 @@ impl Engines {
         match id {
             "speech" => *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None,
             "translation" => *self.translator.lock().unwrap_or_else(|p| p.into_inner()) = None,
-            "voice" => *self.voice.lock().unwrap_or_else(|p| p.into_inner()) = None,
             _ => {}
         }
     }
@@ -358,26 +357,36 @@ fn model_download(handle: AppHandle, app: State<App>, id: String) -> Res<()> {
     let pause = Arc::new(AtomicBool::new(false));
     {
         let mut running = app.downloads.lock().unwrap_or_else(|p| p.into_inner());
-        if running.contains_key(&id) {
+        if let Some(flag) = running.get(&id) {
+            // Resume pressed while a pause is still winding down: cancel the pause.
+            flag.store(false, Ordering::SeqCst);
             return Ok(());
         }
         running.insert(id.clone(), pause.clone());
     }
     let (models, downloads) = (app.models.clone(), app.downloads.clone());
     std::thread::spawn(move || {
-        let mut last = 0u64;
-        let res = models.download(
-            &id,
-            &mut |done, total| {
-                // About two hundred events over a whole download.
-                if done == total || done.saturating_sub(last) >= total / 200 {
-                    last = done;
-                    let _ = handle.emit("model-progress", ModelProgress { id: id.clone(), done, total });
-                }
-            },
-            &pause,
-        );
-        downloads.lock().unwrap_or_else(|p| p.into_inner()).remove(&id);
+        let res = loop {
+            let mut last = 0u64;
+            let res = models.download(
+                &id,
+                &mut |done, total| {
+                    // About two hundred events over a whole download.
+                    if done == total || done.saturating_sub(last) >= total / 200 {
+                        last = done;
+                        let _ = handle.emit("model-progress", ModelProgress { id: id.clone(), done, total });
+                    }
+                },
+                &pause,
+            );
+            let mut running = downloads.lock().unwrap_or_else(|p| p.into_inner());
+            // Paused, but the pause was taken back meanwhile: go on.
+            if matches!(res, Err(fukikae_models::Error::Paused)) && !pause.load(Ordering::SeqCst) {
+                continue;
+            }
+            running.remove(&id);
+            break res;
+        };
         let error = match res.map_err(ApiError::from) {
             Ok(()) | Err(ApiError::ModelPaused) => None,
             Err(e) => Some(e.to_string()),
@@ -397,7 +406,20 @@ fn model_pause(app: State<App>, id: String) {
 #[tauri::command(async)]
 fn model_remove(app: State<App>, id: String) -> Res<()> {
     if app.downloads.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&id) {
-        return Err(ApiError::Setting("đang tải mô hình này, tạm dừng trước khi xoá".into()));
+        return Err(ApiError::Busy("Đang tải mô hình này. Tạm dừng trước khi xoá.".into()));
+    }
+    let job = match id.as_str() {
+        "speech" => Some("captions"),
+        "translation" => Some("translate"),
+        _ => None,
+    };
+    if job.is_some_and(|k| app.jobs.lock().unwrap_or_else(|p| p.into_inner()).keys().any(|(kind, _)| kind == k)) {
+        return Err(ApiError::Busy("Mô hình này đang được dùng. Dừng việc đang chạy trước khi xoá.".into()));
+    }
+    // VOICEVOX libraries stay loaded until the app closes (unloading them is unsafe, and
+    // Windows will not delete a loaded DLL).
+    if id == "voice" && app.engines.voice.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+        return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
     }
     app.engines.drop_model(&id);
     Ok(app.models.remove(&id)?)
@@ -452,23 +474,40 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
     }
     let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), app.ffmpeg.clone());
     spawn_job(handle, &app, "captions", source_id, move |h, cancel| {
-        let job = with_api(h, |a| a.begin_captions(source_id))?;
-        let audio = ffmpeg.speech_audio(Path::new(&job.media_path)).map_err(|e| ApiError::Media(e.to_string()))?;
+        // Audio and model first, so a failure there leaves no empty Track behind.
+        let media = with_api(h, |a| a.caption_media(source_id))?;
+        let audio = ffmpeg.speech_audio(Path::new(&media)).map_err(|e| ApiError::Media(e.to_string()))?;
         let total = audio.len() as u64 * 1000 / 16_000;
         let whisper = engines.speech(&models)?;
+        let job = with_api(h, |a| a.begin_captions(source_id))?;
+        let mut failed: Option<ApiError> = None;
+        let stop = cancel.clone();
         let res = whisper.transcribe(
             &audio,
             |seg| {
-                let _ = with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text));
-                let _ = h.emit("job-progress", JobProgress { kind: "captions", source_id, done: seg.end_ms.min(total), total });
+                if failed.is_some() {
+                    return;
+                }
+                match with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text)) {
+                    Ok(()) => {
+                        let _ = h.emit("job-progress", JobProgress { kind: "captions", source_id, done: seg.end_ms.min(total), total });
+                    }
+                    Err(e) => {
+                        failed = Some(e);
+                        stop.store(true, Ordering::SeqCst);
+                    }
+                }
             },
             cancel,
         );
-        match res {
-            Ok(_) | Err(fukikae_speech::Error::Cancelled) => {}
-            Err(e) => return Err(ApiError::Media(e.to_string())),
+        let ended = with_api(h, |a| a.end_captions(source_id, job.track_id));
+        if let Some(e) = failed {
+            return Err(e);
         }
-        with_api(h, |a| a.finish_captions(source_id))
+        match res {
+            Ok(_) | Err(fukikae_speech::Error::Cancelled) => ended,
+            Err(e) => Err(ApiError::Media(e.to_string())),
+        }
     });
     Ok(())
 }
@@ -484,13 +523,20 @@ fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<(
         let todo = with_api(h, |a| a.untranslated(source_id))?;
         let translator = engines.translator(&models)?;
         let total = todo.len() as u64;
+        let mut skipped = 0;
         for (i, (line, ja)) in todo.iter().enumerate() {
             if cancel.load(Ordering::SeqCst) {
                 break;
             }
-            let vi = translator.translate(ja).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
-            with_api(h, |a| a.add_machine_translation(*line, &vi))?;
+            // One Line the model cannot handle must not stop the rest.
+            match translator.translate(ja) {
+                Ok(vi) => with_api(h, |a| a.add_machine_translation(*line, &vi))?,
+                Err(_) => skipped += 1,
+            }
             let _ = h.emit("job-progress", JobProgress { kind: "translate", source_id, done: i as u64 + 1, total });
+        }
+        if skipped > 0 {
+            return Err(ApiError::Busy(format!("{skipped} câu không dịch được. Bạn có thể tự ghi bản dịch cho các câu đó.")));
         }
         Ok(())
     });

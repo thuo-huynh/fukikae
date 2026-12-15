@@ -611,6 +611,20 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             </div>
             <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
             <JobBar kind="translate" job={translate.job} onCancel={translate.cancel} />
+            {captions.job.error && (
+              <p className="field-err small" role="alert">
+                <Icon name="info" />
+                <span>{captions.job.error}</span>
+              </p>
+            )}
+            {kind === "localVideo" && src.jaOrigin === "whisper" && !captions.job.running && (
+              <div className="mt-offer">
+                <span className="small">Phụ đề do Whisper tạo. Nếu lần trước bị dừng giữa chừng, tạo lại để có đủ cả video.</span>
+                <button className="btn btn-quiet sm" type="button" onClick={captions.start}>
+                  <Icon name="wave" /> Tạo lại
+                </button>
+              </div>
+            )}
             {translate.job.error && (
               <p className="field-err small" role="alert">
                 <Icon name="info" />

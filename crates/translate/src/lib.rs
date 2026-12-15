@@ -26,6 +26,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 const SOURCE_LANG: &str = "jpn_Jpan";
 const TARGET_LANG: &str = "vie_Latn";
+const MAX_TOKENS: usize = 1024;
 
 pub struct Translator {
     encoder: Mutex<Session>,
@@ -82,7 +83,8 @@ impl Translator {
         // NLLB input: source language token, the text, end of sentence.
         let enc = self.tokenizer.encode(ja, false).map_err(model)?;
         let mut ids: Vec<i64> = vec![self.source as i64];
-        ids.extend(enc.get_ids().iter().map(|&i| i as i64));
+        // NLLB has 1024 positions; a longer paragraph is cut rather than refused.
+        ids.extend(enc.get_ids().iter().take(MAX_TOKENS - 2).map(|&i| i as i64));
         ids.push(self.eos as i64);
         let n = ids.len();
         let mask = vec![1i64; n];

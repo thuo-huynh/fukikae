@@ -57,6 +57,9 @@ pub enum ApiError {
     Analyzer(String),
     #[error("Cài đặt không hợp lệ: {0}")]
     Setting(String),
+    /// A sentence for the learner, already in Vietnamese.
+    #[error("{0}")]
+    Busy(String),
     #[error("Chỉ tạo phụ đề được cho video trên máy.")]
     CaptionsNeedVideo,
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
@@ -219,12 +222,18 @@ impl Api {
     /// Starts a Whisper Track for a local video. Lines are added with [`Api::add_caption`]
     /// as they finish, and are studied from the first one.
     pub fn begin_captions(&self, source_id: i64) -> Result<CaptionJob> {
-        let src = self.store.source(source_id)?;
-        let (SourceKind::LocalVideo, Some(media_path)) = (src.kind, src.media_path) else {
-            return Err(ApiError::CaptionsNeedVideo);
-        };
+        let media_path = self.caption_media(source_id)?;
         let track_id = self.store.add_track(source_id, Lang::Ja, TrackOrigin::Whisper, &[])?;
         Ok(CaptionJob { track_id, media_path })
+    }
+
+    /// The file Whisper listens to; only local video gets captions.
+    pub fn caption_media(&self, source_id: i64) -> Result<String> {
+        let src = self.store.source(source_id)?;
+        match (src.kind, src.media_path) {
+            (SourceKind::LocalVideo, Some(media_path)) => Ok(media_path),
+            _ => Err(ApiError::CaptionsNeedVideo),
+        }
     }
 
     pub fn add_caption(&self, track_id: i64, start_ms: u64, end_ms: u64, text: &str) -> Result<()> {
@@ -232,8 +241,12 @@ impl Api {
         Ok(())
     }
 
-    /// Pairs the finished captions with the Source's Vietnamese Track, if it has one.
-    pub fn finish_captions(&self, source_id: i64) -> Result<()> {
+    /// Ends a Whisper run (finished, cancelled or failed): a Track that got no Lines is
+    /// removed, otherwise it is paired with the Source's Vietnamese Track, if it has one.
+    pub fn end_captions(&self, source_id: i64, track_id: i64) -> Result<()> {
+        if self.store.delete_track_if_empty(track_id)? {
+            return Ok(());
+        }
         self.add_tracks_and_pair(source_id, Vec::new())
     }
 

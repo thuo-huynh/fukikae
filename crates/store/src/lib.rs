@@ -366,6 +366,12 @@ impl Store {
         Ok(track)
     }
 
+    /// Removes a Track that has no Lines; returns whether it did.
+    pub fn delete_track_if_empty(&self, track_id: i64) -> Result<bool> {
+        let n = self.conn.execute("DELETE FROM track WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM line WHERE track_id = ?1)", [track_id])?;
+        Ok(n > 0)
+    }
+
     /// Adds one Line at the end of a Track (Whisper hands Lines over one by one).
     pub fn append_line(&self, track_id: i64, cue: &Cue) -> Result<i64> {
         self.conn.execute(
@@ -457,7 +463,12 @@ impl Store {
     /// Replaces any earlier pairing of the Japanese Track.
     pub fn pair_tracks(&self, ja_track: i64, vi_track: i64, pairs: &[Option<usize>]) -> Result<()> {
         let tx = self.conn.unchecked_transaction()?;
-        tx.execute("DELETE FROM line_pair WHERE ja_line_id IN (SELECT id FROM line WHERE track_id = ?1)", [ja_track])?;
+        // Machine translation pairs stay: a file pair replaces one only where the file covers that Line.
+        tx.execute(
+            "DELETE FROM line_pair WHERE ja_line_id IN (SELECT id FROM line WHERE track_id = ?1)
+               AND vi_line_id NOT IN (SELECT l.id FROM line l JOIN track t ON t.id = l.track_id WHERE t.origin = 'machine')",
+            [ja_track],
+        )?;
         {
             let mut ins = tx.prepare(
                 "INSERT OR REPLACE INTO line_pair(ja_line_id, vi_line_id)
