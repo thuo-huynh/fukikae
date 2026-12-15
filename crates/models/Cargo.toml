@@ -1,0 +1,19 @@
+[package]
+name = "fukikae-models"
+description = "Offline Model files: the pinned registry, resumable downloads checked by sha256, removal (ADR 0007)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ureq = "3.6.0"
+sha2 = "0.11.3"
+flate2 = "1.1.11"
+tar = "0.4.47"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3"

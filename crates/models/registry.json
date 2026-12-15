@@ -1,0 +1,52 @@
+{
+  "models": [
+    {
+      "id": "speech",
+      "name": "Whisper large-v3-turbo (q5_0)",
+      "files": [
+        { "name": "ggml-large-v3-turbo-q5_0.bin",
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+          "size": 0, "sha256": "" }
+      ]
+    },
+    {
+      "id": "translation",
+      "name": "NLLB-200 distilled 600M (int8)",
+      "files": [
+        { "name": "encoder_model_quantized.onnx",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
+          "size": 0, "sha256": "" },
+        { "name": "decoder_model_quantized.onnx",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_quantized.onnx",
+          "size": 0, "sha256": "" },
+        { "name": "tokenizer.json",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
+          "size": 0, "sha256": "" }
+      ]
+    },
+    {
+      "id": "voice",
+      "name": "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)",
+      "files": [
+        { "name": "voicevox_core-windows-x64-0.16.3.zip", "os": "windows", "unpack": "zip",
+          "url": "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.3/voicevox_core-windows-x64-0.16.3.zip",
+          "size": 1483422, "sha256": "a06965e1167d4554c5caa61b5bab6879fed8091a9574cd46c050d1693c8663e1" },
+        { "name": "voicevox_core-linux-x64-0.16.3.zip", "os": "linux", "unpack": "zip",
+          "url": "https://github.com/VOICEVOX/voicevox_core/releases/download/0.16.3/voicevox_core-linux-x64-0.16.3.zip",
+          "size": 1481803, "sha256": "26c0860e26aa1120c6f3a554adb5455925410de965f704062fff88cfd0307cd6" },
+        { "name": "voicevox_onnxruntime-win-x64-1.17.3.tgz", "os": "windows", "unpack": "tar.gz",
+          "url": "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-win-x64-1.17.3.tgz",
+          "size": 4650448, "sha256": "32b07e7c6c59030434b54eb0255912510942faf193c7a14e0e1a168db5796265" },
+        { "name": "voicevox_onnxruntime-linux-x64-1.17.3.tgz", "os": "linux", "unpack": "tar.gz",
+          "url": "https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz",
+          "size": 6765720, "sha256": "72b5287fdd48dc833a9929f6e9e3826e793b54ce1202181be93f63823a222f58" },
+        { "name": "open_jtalk_dic_utf_8-1.11.tar.gz", "unpack": "tar.gz",
+          "url": "https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz",
+          "size": 23646843, "sha256": "fe6ba0e43542cef98339abdffd903e062008ea170b04e7e2a35da805902f382a" },
+        { "name": "0.vvm",
+          "url": "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.16.3/0.vvm",
+          "size": 58214379, "sha256": "917e592cae92a02fb7668bd9e168df4e39c8ab2f5302c2be71906c70ec4e2df2" }
+      ]
+    }
+  ]
+}
