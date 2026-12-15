@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
 import { Popup } from "../components/Popup";
+import { type MediaCtl, videoCtl, YouTubeFrame, ytErrorText } from "../components/YouTube";
+import { SUBTITLE_EXTS } from "../exts";
 import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, lineAt, savedKey } from "../lib";
 import type { Line, SavedWord, Study as StudyData, Word } from "../types";
-import { href, typing, useSettings, useToast } from "../ui";
-import { subsLabel } from "./Home";
+import { href, RELOAD_EVENT, typing, useSettings, useToast } from "../ui";
+import { KIND, subsLabel } from "./Home";
 
 type View = "both" | "vi" | "jp";
 type Mode = "watch" | "loop";
@@ -33,7 +36,8 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const [popup, setPopup] = useState<{ idx: number; el: HTMLElement } | null>(null);
   const [editVi, setEditVi] = useState<string | null>(null);
   const [mediaError, setMediaError] = useState(false);
-  const video = useRef<HTMLVideoElement>(null);
+  const [ytError, setYtError] = useState<number | "offline" | null>(null);
+  const ctl = useRef<MediaCtl | null>(null);
   const loopLeft = useRef(0);
   const pendingUnsave = useRef(new Map<string, number>());
   const listRef = useRef<HTMLOListElement>(null);
@@ -58,6 +62,16 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     });
   }, [load, lineId]);
 
+  // Subtitles dropped on the window while studying are added to this Source.
+  useEffect(() => {
+    const reload = () => void load();
+    window.addEventListener(RELOAD_EVENT, reload);
+    return () => window.removeEventListener(RELOAD_EVENT, reload);
+  }, [load]);
+
+  const kind = data?.source.kind ?? "localVideo";
+  const doc = kind === "pdf" || kind === "text";
+
   const lines = data?.lines ?? [];
   const line: Line | undefined = lines[cur];
   const savedSet = useMemo(() => new Set(saved.map((w) => savedKey(w.lemma, w.reading))), [saved]);
@@ -69,16 +83,16 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     if (!playing) return;
     let raf = 0;
     const tick = () => {
-      const v = video.current;
+      const v = ctl.current;
       if (v) {
-        const ms = v.currentTime * 1000;
+        const ms = v.time();
         setTimeMs(ms);
         const i = lineAt(lines, ms);
         const l = lines[cur];
         const looping = mode === "loop" && l && loopLeft.current > 1;
         if (looping && ms >= l.endMs) {
           loopLeft.current -= 1;
-          v.currentTime = l.startMs / 1000;
+          v.seek(l.startMs);
         } else if (looping && i > cur && ms < l.endMs) {
           // The next Line overlaps this one's end: stay until this one finishes.
         } else if (i >= 0 && i !== cur) {
@@ -115,7 +129,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   }, [cur]);
 
   useEffect(() => {
-    if (video.current) video.current.playbackRate = speed;
+    ctl.current?.rate(speed);
   }, [speed]);
 
   const seekTo = useCallback(
@@ -125,20 +139,20 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       setCur(i);
       setPopup(null);
       loopLeft.current = loops;
-      const v = video.current;
-      if (v) {
-        v.currentTime = Math.max(0, l.startMs) / 1000;
+      const v = ctl.current;
+      if (v && !doc) {
+        v.seek(l.startMs);
         setTimeMs(l.startMs);
-        if (play) v.play().catch(() => {});
+        if (play) v.play();
       }
     },
-    [lines, loops],
+    [lines, loops, doc],
   );
 
   const toggle = useCallback(() => {
-    const v = video.current;
+    const v = ctl.current;
     if (!v) return;
-    if (v.paused) v.play().catch(() => {});
+    if (v.paused()) v.play();
     else v.pause();
   }, []);
 
@@ -157,10 +171,10 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       const k = e.key.toLowerCase();
       if (k === "a") seekTo(cur - 1, playing);
       else if (k === "d") seekTo(cur + 1, playing);
-      else if (k === "r") seekTo(cur, true);
+      else if (k === "r" && !doc) seekTo(cur, true);
       else if (k === "f") setFuri((f) => !f);
       else if (k === "v") setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % 3]);
-      else if (k === " ") {
+      else if (k === " " && !doc) {
         if (e.target instanceof HTMLButtonElement) return;
         e.preventDefault();
         toggle();
@@ -168,7 +182,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [cur, playing, seekTo, toggle]);
+  }, [cur, playing, seekTo, toggle, doc]);
 
   if (error)
     return (
@@ -184,9 +198,31 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         </div>
       </main>
     );
-  if (!data || !line) return <main className="screen screen-study" aria-busy="true" />;
+  if (!data) return <main className="screen screen-study" aria-busy="true" />;
 
   const src = data.source;
+  const ytPlayer = kind === "youtube" && (
+    <>
+      <YouTubeFrame
+        videoId={src.mediaPath}
+        onReady={(c) => {
+          ctl.current = c;
+          c.rate(speed);
+          if (line) c.seek(line.startMs);
+        }}
+        onPlaying={setPlaying}
+        onError={setYtError}
+      />
+      {ytError != null && (
+        <div className="player-error" role="alert">
+          <Icon name={ytError === "offline" ? "offline" : "yt"} className="ico big" />
+          <p>{ytErrorText(ytError)}</p>
+        </div>
+      )}
+    </>
+  );
+  if (!line) return <NoLines src={src} player={ytPlayer} onAdded={load} />;
+
   const duration = src.durationMs ?? lines[lines.length - 1].endMs;
   const machine = lines.some((l) => l.vi?.machine);
   const q = query.trim().toLowerCase();
@@ -203,10 +239,10 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       pendingUnsave.current.delete(key);
     }
     try {
-      await api.saveWord(lemma, reading, meaning, line.id, line.startMs);
+      await api.saveWord(lemma, reading, meaning, line.id, doc ? null : line.startMs);
       setSaved(await api.savedWords());
       setPopup(null);
-      toast(`Đã lưu ${lemma} kèm câu ở ${fmtTime(line.startMs)}`);
+      toast(doc ? `Đã lưu ${lemma} kèm câu này` : `Đã lưu ${lemma} kèm câu ở ${fmtTime(line.startMs)}`);
     } catch (e) {
       toast(errorText(e));
     }
@@ -240,10 +276,12 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               <span lang="ja">{src.title}</span>
             </h1>
             <p className="meta">
-              Video · {fmtTime(duration)} · {subsLabel(src)}
+              {doc
+                ? `${KIND[kind].label} · ${lines.length} câu${kind === "pdf" ? ` · ${lines[lines.length - 1].page ?? 1} trang` : ""} · ${subsLabel(src)}`
+                : `${KIND[kind].label} · ${fmtTime(duration)} · ${subsLabel(src)}`}
             </p>
           </div>
-          <div className="seg seg-mode" role="tablist" aria-label="Chế độ học">
+          {!doc && <div className="seg seg-mode" role="tablist" aria-label="Chế độ học">
             <button role="tab" type="button" aria-selected={mode === "watch"} onClick={() => setMode("watch")}>
               Xem
             </button>
@@ -258,12 +296,17 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             >
               Lặp câu
             </button>
-          </div>
+          </div>}
         </header>
 
-        <section className="player" aria-label="Video">
-          <video
-            ref={video}
+        {doc ? (
+          <DocPane src={src} lines={lines} cur={cur} onPick={(i) => seekTo(i)} />
+        ) : (
+        <section className={`player${kind === "youtube" ? " player-yt" : ""}`} aria-label="Video">
+          {kind === "youtube" ? ytPlayer : <video
+            ref={(v) => {
+              if (v) ctl.current = videoCtl(v);
+            }}
             src={src.mediaPath ? mediaUrl(src.mediaPath) : undefined}
             poster={inTauri ? undefined : "/sample-scene.svg"}
             preload="auto"
@@ -273,7 +316,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             onTimeUpdate={(e) => !playing && setTimeMs(e.currentTarget.currentTime * 1000)}
             onError={() => inTauri && setMediaError(true)}
             onClick={toggle}
-          />
+          />}
           {mediaError && (
             <div className="player-error" role="alert">
               <Icon name="film" className="ico big" />
@@ -308,7 +351,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 const ms = ((e.clientX - r.left) / r.width) * duration;
-                if (video.current) video.current.currentTime = ms / 1000;
+                ctl.current?.seek(ms);
                 setTimeMs(ms);
                 const i = lineAt(lines, ms);
                 if (i >= 0) setCur(i);
@@ -317,7 +360,8 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (video.current) video.current.currentTime += e.key === "ArrowLeft" ? -5 : 5;
+                  const c = ctl.current;
+                  if (c) c.seek(c.time() + (e.key === "ArrowLeft" ? -5000 : 5000));
                 }
               }}
             >
@@ -327,11 +371,12 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               ))}
               <span className="scrub-knob" style={{ left: `${(timeMs / duration) * 100}%` }} />
             </div>
-            <button className="pb-btn" type="button" aria-label="Toàn màn hình" onClick={() => video.current?.requestFullscreen().catch(() => {})}>
+            <button className="pb-btn" type="button" aria-label="Toàn màn hình" onClick={() => ctl.current?.fullscreen()}>
               <Icon name="full" className="" />
             </button>
           </div>
         </section>
+        )}
 
         <section className="stage" aria-label="Câu đang phát">
           <div className="stage-top">
@@ -410,15 +455,18 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             <Icon name="prev" />
             Câu trước <kbd>A</kbd>
           </button>
-          <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur, true)}>
-            <Icon name="replay" />
-            Nghe lại <kbd>R</kbd>
-          </button>
+          {!doc && (
+            <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur, true)}>
+              <Icon name="replay" />
+              Nghe lại <kbd>R</kbd>
+            </button>
+          )}
           <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur + 1, playing)} disabled={cur === lines.length - 1}>
             Câu sau <kbd>D</kbd>
             <Icon name="next" />
           </button>
           <span className="grow" />
+          {!doc && <>
           <span className="offset" role="group" aria-label="Lệch phụ đề">
             <span className="speed-label">Lệch phụ đề</span>
             <button className="icon-btn sm" type="button" aria-label="Phụ đề sớm hơn 0,1 giây" onClick={() => shift(-100)}>
@@ -444,13 +492,14 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               ))}
             </div>
           </span>
+          </>}
         </div>
       </div>
 
       <aside className={`side${view === "both" ? "" : ` view-${view}`}`} aria-label="Khung học">
         <div className="tabs" role="tablist" aria-label="Khung học">
           <button role="tab" type="button" aria-selected={tab === "subs"} onClick={() => setTab("subs")}>
-            Phụ đề
+            {doc ? "Câu" : "Phụ đề"}
           </button>
           <button role="tab" type="button" aria-selected={tab === "saved"} onClick={() => setTab("saved")}>
             Từ đã lưu <span className="count">{here.length}</span>
@@ -497,7 +546,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               <label className="search">
                 <Icon name="search" />
                 <span className="sr-only">Tìm trong phụ đề</span>
-                <input type="search" placeholder="Tìm chữ trong phụ đề" value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input type="search" placeholder={doc ? "Tìm chữ trong bài" : "Tìm chữ trong phụ đề"} value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
             </div>
             {machine && (
@@ -515,7 +564,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                   onClick={() => seekTo(i, playing)}
                   onKeyDown={(e) => e.key === "Enter" && seekTo(i, playing)}
                 >
-                  <span className="ts">{fmtTime(l.startMs)}</span>
+                  <span className="ts">{doc ? (l.page != null ? `tr.${l.page}` : i + 1) : fmtTime(l.startMs)}</span>
                   <div>
                     <div className="lj" lang="ja">
                       <JaLine words={l.words} isSaved={isSaved} />
@@ -616,5 +665,88 @@ function SavedList(props: { words: SavedWord[]; sourceId: number; onSeek: (lineI
         );
       })}
     </ul>
+  );
+}
+
+/** The original document beside the study panel: the PDF itself, or the pasted text with the selected Line marked. */
+function DocPane({ src, lines, cur, onPick }: { src: StudyData["source"]; lines: Line[]; cur: number; onPick: (i: number) => void }) {
+  const page = lines[cur]?.page ?? 1;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector("mark")?.scrollIntoView({ block: "nearest" });
+  }, [cur]);
+  if (src.kind === "pdf")
+    return (
+      <section className="doc-pane" aria-label="Trang PDF gốc">
+        {inTauri ? <iframe className="pdf-frame" title={src.title} src={`${mediaUrl(src.mediaPath)}#page=${page}`} /> : <p className="muted pdf-frame">Trang PDF {page} hiện ở đây khi chạy trong app.</p>}
+      </section>
+    );
+  return (
+    <article className="page doc-text" lang="ja" ref={ref} aria-label="Văn bản gốc">
+      {lines.map((l, i) =>
+        i === cur ? (
+          <mark key={l.id} className="sel">
+            {l.ja}
+          </mark>
+        ) : (
+          <span key={l.id} className="doc-sent" onClick={() => onPick(i)}>
+            {l.ja}
+          </span>
+        ),
+      )}
+    </article>
+  );
+}
+
+/** A YouTube video without Japanese captions: it still plays, and waits for a subtitle file. */
+function NoLines({ src, player, onAdded }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void }) {
+  const toast = useToast();
+  const [err, setErr] = useState<string | null>(null);
+  const pick = async () => {
+    if (!inTauri) return;
+    const picked = await openDialog({ multiple: true, title: "Chọn phụ đề tiếng Nhật (và tiếng Việt nếu có)", filters: [{ name: "Phụ đề", extensions: SUBTITLE_EXTS }] });
+    if (!picked) return;
+    try {
+      await api.attachSubtitles(src.id, Array.isArray(picked) ? picked : [picked]);
+      toast("Đã thêm phụ đề");
+      onAdded();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  };
+  return (
+    <main className="screen screen-study">
+      <div className="study">
+        <header className="topbar">
+          <a className="icon-btn" href={href({ name: "home" })} aria-label="Quay lại trang chủ">
+            <Icon name="back" className="" />
+          </a>
+          <div className="title-block">
+            <h1>
+              <span lang="ja">{src.title}</span>
+            </h1>
+            <p className="meta">{KIND[src.kind].label} · chưa có phụ đề tiếng Nhật</p>
+          </div>
+        </header>
+        {player && <section className="player player-yt" aria-label="Video">{player}</section>}
+      </div>
+      <aside className="side" aria-label="Thêm phụ đề">
+        <div className="side-pad no-lines">
+          <h2 className="side-h">Video này chưa có phụ đề tiếng Nhật</h2>
+          <p className="muted">YouTube không có phụ đề tiếng Nhật cho video này, hoặc app chưa đọc được. Bạn vẫn xem được video. Để học từng câu, thêm file phụ đề .srt, .ass hoặc .vtt tiếng Nhật (và tiếng Việt nếu có).</p>
+          <button className="btn btn-primary" type="button" onClick={pick}>
+            <Icon name="folder" />
+            Chọn file phụ đề
+          </button>
+          <p className="muted small">Hoặc kéo thả file phụ đề vào cửa sổ.</p>
+          {err && (
+            <p className="field-err" role="alert">
+              <Icon name="info" />
+              <span>{err}</span>
+            </p>
+          )}
+        </div>
+      </aside>
+    </main>
   );
 }

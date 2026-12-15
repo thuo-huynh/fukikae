@@ -1238,6 +1238,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "fukikae-api",
+ "fukikae-doc",
  "fukikae-media",
  "serde",
  "serde_json",

@@ -43,12 +43,12 @@ fn ffmpeg() -> Ffmpeg {
     }
 }
 
-/// Lets the webview load one video file. Only video extensions, so a crafted backup
+/// Lets the webview load one video or PDF file. Only those extensions, so a crafted backup
 /// cannot open other files to the asset protocol.
 fn allow_media(app: &AppHandle, path: &str) {
     let p = Path::new(path);
     let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-    if import::VIDEO_EXTS.contains(&ext.as_str()) {
+    if import::VIDEO_EXTS.contains(&ext.as_str()) || ext == "pdf" {
         let _ = app.asset_protocol_scope().allow_file(p);
     }
 }
@@ -69,6 +69,42 @@ fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<
     let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.cache.join("media"))?;
     allow_media(&handle, &prepared.media_path.display().to_string());
     app.with(|a| a.add_import(prepared))
+}
+
+/// pdfium ships next to the executable; in development set FUKIKAE_PDFIUM to its folder.
+fn pdf() -> Res<fukikae_doc::Pdf> {
+    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+    let dir = std::env::var_os("FUKIKAE_PDFIUM").map(PathBuf::from).or(beside);
+    fukikae_doc::Pdf::load(dir.as_deref()).map_err(|e| ApiError::Pdf(e.to_string()))
+}
+
+#[tauri::command(async)]
+fn import_pdf(handle: AppHandle, app: State<App>, path: PathBuf) -> Res<i64> {
+    let pdf = pdf()?;
+    let id = app.with(|a| a.add_pdf(&pdf, &path))?;
+    allow_media(&handle, &path.display().to_string());
+    Ok(id)
+}
+
+#[tauri::command(async)]
+fn add_text(app: State<App>, title: String, text: String) -> Res<i64> {
+    app.with(|a| a.add_text(&title, &text))
+}
+
+/// Checks the link, fetches captions without holding the database, then adds the Source.
+#[tauri::command(async)]
+fn add_youtube(app: State<App>, link: String) -> Res<i64> {
+    let id = fukikae_api::youtube_id(&link)?;
+    if let Some(existing) = app.with(|a| a.find_youtube(&id))? {
+        return Ok(existing);
+    }
+    let captions = fukikae_api::fetch_youtube(&id)?;
+    app.with(|a| a.add_youtube(&id, captions))
+}
+
+#[tauri::command(async)]
+fn attach_subtitles(app: State<App>, source_id: i64, paths: Vec<PathBuf>) -> Res<()> {
+    app.with(|a| a.attach_subtitles(source_id, &paths))
 }
 
 #[tauri::command(async)]
@@ -236,6 +272,10 @@ pub fn run() {
             open_data_dir,
             export_backup,
             restore_backup,
+            import_pdf,
+            add_text,
+            add_youtube,
+            attach_subtitles,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Fukikae");

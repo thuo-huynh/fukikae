@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtInterval, fmtTime, lineAt, isSavedWord, pickFiles } from "./lib";
+import { fmtInterval, fmtTime, importPlan, lineAt, isSavedWord, pickFiles } from "./lib";
 
 const lines = [
   { startMs: 1000, endMs: 2000 },
@@ -44,9 +44,23 @@ describe("pickFiles", () => {
     expect(pickFiles(["C:/a/Ep1.MKV", "C:/a/ep1.ja.srt", "C:/a/notes.txt", "C:/a/ep1.vi.ASS"])).toEqual({
       videos: ["C:/a/Ep1.MKV"],
       subtitles: ["C:/a/ep1.ja.srt", "C:/a/ep1.vi.ASS"],
+      pdfs: [],
       ignored: ["C:/a/notes.txt"],
     });
   });
+  it("keeps PDFs apart", () => expect(pickFiles(["C:/d/N3.PDF"]).pdfs).toEqual(["C:/d/N3.PDF"]));
+});
+
+describe("importPlan", () => {
+  it("opens a video with its subtitles", () =>
+    expect(importPlan(["a.mp4", "a.ja.srt"], null)).toEqual({ kind: "video", files: ["a.mp4", "a.ja.srt"] }));
+  it("opens a PDF on its own", () => expect(importPlan(["b.pdf"], null)).toEqual({ kind: "pdf", path: "b.pdf" }));
+  it("adds subtitles alone to the Source being studied", () =>
+    expect(importPlan(["a.vi.srt"], 7)).toEqual({ kind: "attach", sourceId: 7, files: ["a.vi.srt"] }));
+  it("treats subtitles alone outside a Source as a video import, so the missing video is explained", () =>
+    expect(importPlan(["a.vi.srt"], null)).toEqual({ kind: "video", files: ["a.vi.srt"] }));
+  it("a video wins over a PDF dropped with it", () => expect(importPlan(["b.pdf", "a.mkv"], null)).toEqual({ kind: "video", files: ["a.mkv"] }));
+  it("refuses other files", () => expect(importPlan(["notes.txt"], null)).toEqual({ kind: "none" }));
 });
 
 describe("isSavedWord", () => {

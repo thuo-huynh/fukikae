@@ -147,7 +147,7 @@ impl Api {
     /// A YouTube video as a Source, with the captions fetched by the app (none is fine: the
     /// learner can drop a subtitle file later). A video already in the Library is reused.
     pub fn add_youtube(&self, video_id: &str, c: fukikae_youtube::Captions) -> Result<i64> {
-        if let Some(id) = self.store.find_source(SourceKind::Youtube, video_id)? {
+        if let Some(id) = self.find_youtube(video_id)? {
             return Ok(id);
         }
         let id = self.store.add_source(&NewSource {
@@ -169,6 +169,11 @@ impl Api {
             return Err(e);
         }
         Ok(id)
+    }
+
+    /// The Source already made from this YouTube video, if any.
+    pub fn find_youtube(&self, video_id: &str) -> Result<Option<i64>> {
+        Ok(self.store.find_source(SourceKind::Youtube, video_id)?)
     }
 
     /// Adds Japanese or Vietnamese subtitle files to a Source; the newest Tracks are studied and paired.
@@ -330,7 +335,7 @@ impl Api {
             .map(|item| {
                 let preview = self.store.grade_preview(item.saved_word_id, now)?;
                 let example = match item.example {
-                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title }),
+                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() }),
                     None => None,
                 };
                 let (entries, han_viet) = self.dict_info(&item.lemma, &item.reading)?;

@@ -42,6 +42,8 @@ export interface Line {
   ja: string;
   words: Word[];
   vi: { text: string; machine: boolean } | null;
+  /** PDF page, from 1. */
+  page: number | null;
 }
 
 export interface Source {
@@ -72,7 +74,7 @@ export interface Lookup {
   hasDictionary: boolean;
 }
 
-export interface ExampleRef { lineId: number; ja: string; atMs: number | null; sourceId: number; sourceTitle: string }
+export interface ExampleRef { lineId: number; ja: string; atMs: number | null; sourceId: number; sourceTitle: string; sourceKind: Kind }
 
 export interface SavedWord { id: number; lemma: string; reading: string; meaningVi: string; examples: ExampleRef[] }
 

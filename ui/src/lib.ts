@@ -1,4 +1,4 @@
-import { SUBTITLE_EXTS, VIDEO_EXTS } from "./exts";
+import { PDF_EXTS, SUBTITLE_EXTS, VIDEO_EXTS } from "./exts";
 
 /** Index of the Line playing at `ms`: the last Line that has started. -1 before the first. */
 export function lineAt(lines: { startMs: number }[], ms: number): number {
@@ -45,13 +45,30 @@ const ext = (p: string) => (p.split(".").pop() ?? "").toLowerCase();
 export function pickFiles(paths: string[]) {
   const videos: string[] = [];
   const subtitles: string[] = [];
+  const pdfs: string[] = [];
   const ignored: string[] = [];
   for (const p of paths) {
     if (VIDEO_EXTS.includes(ext(p))) videos.push(p);
     else if (SUBTITLE_EXTS.includes(ext(p))) subtitles.push(p);
+    else if (PDF_EXTS.includes(ext(p))) pdfs.push(p);
     else ignored.push(p);
   }
-  return { videos, subtitles, ignored };
+  return { videos, subtitles, pdfs, ignored };
+}
+
+export type ImportPlan =
+  | { kind: "video"; files: string[] }
+  | { kind: "pdf"; path: string }
+  | { kind: "attach"; sourceId: number; files: string[] }
+  | { kind: "none" };
+
+/** What dropped or picked files do. Subtitles alone go to the Source being studied, if any. */
+export function importPlan(paths: string[], studying: number | null): ImportPlan {
+  const { videos, subtitles, pdfs } = pickFiles(paths);
+  if (videos.length) return { kind: "video", files: [...videos, ...subtitles] };
+  if (subtitles.length) return studying != null ? { kind: "attach", sourceId: studying, files: subtitles } : { kind: "video", files: subtitles };
+  if (pdfs.length) return { kind: "pdf", path: pdfs[0] };
+  return { kind: "none" };
 }
 
 export const savedKey = (lemma: string, reading: string) => `${lemma}|${reading}`;

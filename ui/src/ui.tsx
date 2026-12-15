@@ -113,3 +113,6 @@ export function applyTheme(theme: string) {
 /** Plain-text keyboard shortcuts must not fire while typing. */
 export const typing = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && (e.target.matches("input, textarea, select") || e.target.isContentEditable);
+
+/** Tells the Study screen to reload after subtitles were added to its Source. */
+export const RELOAD_EVENT = "fukikae:reload";

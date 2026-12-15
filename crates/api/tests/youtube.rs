@@ -74,3 +74,13 @@ fn attaching_a_file_with_no_japanese_or_vietnamese_is_refused() {
     std::fs::write(&en, "1\n00:00:00,000 --> 00:00:01,500\nHello there.\n").unwrap();
     assert!(matches!(api.attach_subtitles(id, &[en]), Err(ApiError::NoSubtitles)));
 }
+
+#[test]
+fn a_word_saved_from_youtube_knows_where_its_example_came_from() {
+    let (api, _) = api("example-kind");
+    let caps = Captions { title: "A".into(), duration_ms: None, ja: Some((Kind::Manual, vec![cue(1_000, 2_000, "お寺です。")])), vi: None };
+    let id = api.add_youtube("dQw4w9WgXcQ", caps).unwrap();
+    let line = api.study(id).unwrap().lines[0].id;
+    api.save_word("寺", "てら", "", line, Some(1_000)).unwrap();
+    assert_eq!(api.saved_words().unwrap()[0].examples[0].source_kind, KindDto::Youtube);
+}

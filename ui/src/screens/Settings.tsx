@@ -212,6 +212,9 @@ export function SettingsScreen() {
             <li>
               <b>UniDic</b> qua Lindera để tách từ. <b>FFmpeg</b> (LGPL) để đọc video.
             </li>
+            <li>
+              <b>PDFium</b> (BSD-3-Clause) để đọc chữ trong PDF. Video YouTube phát bằng trình phát nhúng của YouTube, không tải về máy.
+            </li>
             <li>Phông chữ Be Vietnam Pro và BIZ UDPGothic, giấy phép SIL Open Font.</li>
           </ul>
           <p className="muted small">Fukikae {info?.version}</p>

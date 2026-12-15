@@ -1,7 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
-    "externalBin": ["binaries/ffmpeg", "binaries/ffprobe"],
-    "resources": { "resources/dict.sqlite": "dict.sqlite" }
+    "externalBin": [
+      "binaries/ffmpeg",
+      "binaries/ffprobe"
+    ],
+    "resources": {
+      "resources/dict.sqlite": "dict.sqlite",
+      "resources/pdfium.dll": "pdfium.dll"
+    }
   }
 }

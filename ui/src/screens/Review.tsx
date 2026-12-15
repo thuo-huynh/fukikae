@@ -149,7 +149,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
             </p>
             <div className="toggles">
               <a className="btn btn-primary" href={href({ name: "home" })}>
-                Học tiếp video
+                Về trang chủ
               </a>
               {done && (
                 <button className="btn btn-quiet" type="button" onClick={load}>
@@ -179,7 +179,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
               <span className="hl hl-orange">{card.lemma}</span>
             </p>
           )}
-          {ex && (
+          {ex?.sourceKind === "localVideo" && (
             <button className="btn btn-quiet sm" type="button" onClick={() => play(ex.lineId).catch((e) => toast(errorText(e)))}>
               <Icon name="speaker" />
               Nghe câu gốc

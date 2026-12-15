@@ -51,3 +51,20 @@
   *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
 .pop-src .link-btn{white-space:nowrap}
+
+/* YouTube: the frame keeps its own controls, so the app's bar sits below it */
+.player-yt{aspect-ratio:auto;max-height:none;overflow:visible;background:none;box-shadow:none;border-radius:0;display:flex;flex-direction:column;gap:8px}
+.yt-frame{position:relative;width:100%;aspect-ratio:16/9;max-height:44vh;border-radius:var(--r-xl);overflow:hidden;background:#1b1d22;box-shadow:var(--shadow-1)}
+.yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player-yt .player-bar{position:static}
+.player-yt .player-error{bottom:auto;height:min(44vh,calc((100vw - 480px) * 9 / 16));border-radius:var(--r-xl);background:#1b1d22}
+
+/* documents: PDF page or pasted text beside the study panel */
+.doc-pane{border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--line);background:var(--paper-2);box-shadow:var(--shadow-1)}
+.pdf-frame{display:block;width:100%;height:52vh;border:0}
+p.pdf-frame{display:grid;place-items:center;margin:0}
+.doc-text{min-height:0;max-height:52vh;overflow:auto;padding:28px 32px;font-size:17px;line-height:2.1}
+.doc-text .doc-sent{cursor:pointer;border-radius:4px}
+.doc-text .doc-sent:hover{background:var(--pen-tint)}
+.doc-text mark.sel{background:var(--hl-green);color:inherit;border-radius:4px;padding:2px 0}
+.no-lines .btn{align-self:flex-start}

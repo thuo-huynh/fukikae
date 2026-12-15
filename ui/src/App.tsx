@@ -2,43 +2,78 @@ import { useCallback, useEffect, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, errorText, inTauri } from "./api";
 import { Icon, IconSprite } from "./Icons";
-import { pickFiles } from "./lib";
+import { importPlan } from "./lib";
 import type { Settings } from "./types";
-import { applyTheme, DEFAULT_SETTINGS, go, href, SettingsCtx, ToastProvider, useRoute, useToast } from "./ui";
+import { applyTheme, DEFAULT_SETTINGS, go, href, RELOAD_EVENT, SettingsCtx, ToastProvider, useRoute, useToast } from "./ui";
 import { Home } from "./screens/Home";
 import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
 import { SettingsScreen } from "./screens/Settings";
 
-export type Importer = { busy: string | null; error: string | null; open: (paths: string[]) => void; clearError: () => void };
+export type Importer = {
+  busy: string | null;
+  error: string | null;
+  open: (paths: string[]) => void;
+  openYoutube: (link: string) => Promise<boolean>;
+  openText: (title: string, text: string) => Promise<string | null>;
+  clearError: () => void;
+};
 
-function useImporter(): Importer {
+
+function useImporter(studying: number | null): Importer {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const open = useCallback(async (paths: string[]) => {
-    const { videos, subtitles } = pickFiles(paths);
-    if (videos.length === 0 && subtitles.length === 0) {
-      setError("File này không phải video hay phụ đề. Chọn .mp4, .mkv, .webm, .mov kèm .srt, .ass hoặc .vtt.");
-      return;
-    }
+  const toast = useToast();
+  const run = useCallback(async (label: string, work: () => Promise<number | void>) => {
     setError(null);
-    setBusy(videos[0]?.split(/[\\/]/).pop() ?? "video");
+    setBusy(label);
     try {
-      const id = await api.importFiles([...videos, ...subtitles]);
-      go({ name: "study", id });
+      const id = await work();
+      if (typeof id === "number") go({ name: "study", id });
+      return true;
     } catch (e) {
       setError(errorText(e));
+      return false;
     } finally {
       setBusy(null);
     }
   }, []);
-  return { busy, error, open, clearError: () => setError(null) };
+  const open = useCallback(
+    async (paths: string[]) => {
+      const plan = importPlan(paths, studying);
+      const name = (p: string) => p.split(/[\\/]/).pop() ?? p;
+      if (plan.kind === "none") {
+        setError("File này không mở được. Chọn video (.mp4, .mkv, .webm, .mov) kèm phụ đề (.srt, .ass, .vtt), hoặc một file PDF.");
+      } else if (plan.kind === "video") {
+        await run(name(plan.files[0]), () => api.importFiles(plan.files));
+      } else if (plan.kind === "pdf") {
+        await run(name(plan.path), () => api.importPdf(plan.path));
+      } else {
+        const ok = await run("phụ đề", () => api.attachSubtitles(plan.sourceId, plan.files));
+        if (ok) {
+          window.dispatchEvent(new Event(RELOAD_EVENT));
+          toast("Đã thêm phụ đề");
+        }
+      }
+    },
+    [studying, run, toast],
+  );
+  const openYoutube = useCallback((link: string) => run("video YouTube", () => api.addYoutube(link)), [run]);
+  const openText = useCallback(async (title: string, text: string) => {
+    try {
+      go({ name: "study", id: await api.addText(title, text) });
+      return null;
+    } catch (e) {
+      return errorText(e);
+    }
+  }, []);
+  return { busy, error, open, openYoutube, openText, clearError: () => setError(null) };
 }
 
 function Shell() {
   const route = useRoute();
   const toast = useToast();
-  const importer = useImporter();
+  const importer = useImporter(route.name === "study" ? route.id : null);
   const [due, setDue] = useState(0);
   const [dragging, setDragging] = useState(false);
 
@@ -106,13 +141,13 @@ function Shell() {
               <>
                 <span className="spinner" aria-hidden="true" />
                 <b>Đang chuẩn bị {importer.busy}</b>
-                <span className="muted small">Đọc phụ đề, chuyển định dạng video nếu cần. Video dài có thể mất vài chục giây.</span>
+                <span className="muted small">Đọc phụ đề, tách câu, chuyển định dạng video nếu cần. Việc này có thể mất vài chục giây.</span>
               </>
             ) : (
               <>
                 <Icon name="film" className="ico big" />
-                <b>Thả video và phụ đề vào đây</b>
-                <span className="muted small">Một video .mp4 .mkv .webm .mov, kèm .srt .ass .vtt tiếng Nhật và tiếng Việt</span>
+                <b>{route.name === "study" ? "Thả phụ đề, video hoặc PDF vào đây" : "Thả video, phụ đề hoặc PDF vào đây"}</b>
+                <span className="muted small">Video .mp4 .mkv .webm .mov kèm .srt .ass .vtt tiếng Nhật và tiếng Việt, hoặc một file .pdf</span>
               </>
             )}
           </div>

@@ -32,7 +32,7 @@ pub enum SourceKind {
 }
 
 impl SourceKind {
-    fn parse(s: &str) -> SourceKind {
+    pub(crate) fn parse(s: &str) -> SourceKind {
         match s {
             "youtube" => SourceKind::Youtube,
             "pdf" => SourceKind::Pdf,

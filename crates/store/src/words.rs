@@ -3,7 +3,7 @@ use chrono::{DateTime, Duration, Utc};
 use fukikae_core::review::{pick_due, CardState, Grade, Scheduler};
 use rusqlite::{params, Row};
 
-use crate::{Result, Store, StoreError};
+use crate::{Result, SourceKind, Store, StoreError};
 
 /// What the learner saves from a Lookup. The lemma may have been corrected by the learner.
 pub struct SaveWord {
@@ -21,6 +21,7 @@ pub struct ExampleView {
     pub at_ms: Option<i64>,
     pub source_id: i64,
     pub source_title: String,
+    pub source_kind: SourceKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,12 +44,12 @@ pub struct ReviewItem {
     pub example: Option<ExampleView>,
 }
 
-const EXAMPLE_COLS: &str = "e.saved_word_id, l.id, l.text, e.at_ms, s.id, s.title
+const EXAMPLE_COLS: &str = "e.saved_word_id, l.id, l.text, e.at_ms, s.id, s.title, s.kind
      FROM example e JOIN line l ON l.id = e.ja_line_id
      JOIN track t ON t.id = l.track_id JOIN source s ON s.id = t.source_id";
 
 fn example(r: &Row) -> rusqlite::Result<(i64, ExampleView)> {
-    Ok((r.get(0)?, ExampleView { line_id: r.get(1)?, ja: r.get(2)?, at_ms: r.get(3)?, source_id: r.get(4)?, source_title: r.get(5)? }))
+    Ok((r.get(0)?, ExampleView { line_id: r.get(1)?, ja: r.get(2)?, at_ms: r.get(3)?, source_id: r.get(4)?, source_title: r.get(5)?, source_kind: SourceKind::parse(&r.get::<_, String>(6)?) }))
 }
 
 impl Store {

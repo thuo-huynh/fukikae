@@ -42,7 +42,7 @@ const RAW: [number, string, string][] = [
 
 const LINES: Line[] = RAW.map(([start, vi, n], i) => {
   const w = words(n);
-  return { id: i + 1, startMs: start, endMs: (RAW[i + 1]?.[0] ?? start + 6000) - 300, ja: w.map((x) => x.surface).join(""), words: w, vi: { text: vi, machine: true } };
+  return { id: i + 1, startMs: start, endMs: (RAW[i + 1]?.[0] ?? start + 6000) - 300, ja: w.map((x) => x.surface).join(""), words: w, vi: { text: vi, machine: true }, page: null };
 });
 
 const empty = typeof location !== "undefined" && location.search.includes("empty");
@@ -51,15 +51,17 @@ const LIB: LibraryItem[] = empty
   ? []
   : [
       { id: 1, kind: "localVideo", title: "京都の古いお寺を歩く", durationMs: 824_000, lineCount: 96, savedCount: 3, progressIdx: 22, lastStudiedAt: new Date().toISOString(), jaOrigin: "file", viOrigin: "machine" },
+      { id: 3, kind: "youtube", title: "京都の朝さんぽ", durationMs: 600_000, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "youtube", viOrigin: "youtube" },
+      { id: 4, kind: "text", title: "Bài đọc: 京都のお寺", durationMs: null, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "file", viOrigin: null },
       { id: 2, kind: "localVideo", title: "Anime tập 03", durationMs: 1_420_000, lineCount: 310, savedCount: 8, progressIdx: 120, lastStudiedAt: "2026-12-12T10:00:00Z", jaOrigin: "embedded", viOrigin: "file" },
     ];
 
 let saved: SavedWord[] = empty
   ? []
   : [
-      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title }] },
-      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title }] },
-      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title }] },
+      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
     ];
 
 const DICT: Record<string, [string, string[], string[]]> = {
@@ -97,9 +99,22 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     case "library":
       return r(LIB);
     case "study": {
-      const s: Study = { source: { id: 1, title: LIB[0]?.title ?? "京都の古いお寺を歩く", kind: "localVideo", mediaPath: "", durationMs: 824_000, offsetMs: 0, progressLineId: 3, jaOrigin: "file", viOrigin: "machine" }, lines: LINES };
+      const id = a.id as number;
+      const item = LIB.find((l) => l.id === id) ?? LIB[0];
+      const kind = item?.kind ?? "localVideo";
+      const doc = kind === "text" || kind === "pdf";
+      const lines = doc ? LINES.map((l) => ({ ...l, startMs: 0, endMs: 0, vi: null })) : LINES;
+      const s: Study = {
+        source: { id, title: item?.title ?? "京都の古いお寺を歩く", kind, mediaPath: kind === "youtube" ? "M7lc1UVf-VE" : "", durationMs: item?.durationMs ?? null, offsetMs: 0, progressLineId: doc ? null : 3, jaOrigin: item?.jaOrigin ?? "file", viOrigin: item?.viOrigin ?? null },
+        lines,
+      };
       return r(s);
     }
+    case "add_text":
+      return r(4);
+    case "add_youtube":
+      if (!/youtu\.?be/.test(String(a.link))) throw "Link này không phải video YouTube. Dán link dạng youtube.com/watch?v=… hoặc youtu.be/…";
+      return r(3);
     case "lookup":
       return r(lookup(a.lemma as string, a.reading as string));
     case "save_word": {
@@ -109,7 +124,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
         w = { id: Date.now(), lemma: a.lemma as string, reading: a.reading as string, meaningVi: a.meaningVi as string, examples: [] };
         saved = [w, ...saved];
       }
-      w.examples.unshift({ lineId: line.id, ja: line.ja, atMs: a.atMs as number, sourceId: 1, sourceTitle: LIB[0]?.title ?? "" });
+      w.examples.unshift({ lineId: line.id, ja: line.ja, atMs: a.atMs as number, sourceId: 1, sourceTitle: LIB[0]?.title ?? "", sourceKind: "localVideo" });
       return r(w.id);
     }
     case "saved_words":
@@ -145,6 +160,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", hasDictionary: true, version: "0.1.0" };
       return r(d);
     }
+    case "import_pdf":
     case "import_files":
       throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Fukikae.";
     default:

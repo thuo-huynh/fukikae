@@ -2,6 +2,7 @@
 # Fetches what the Windows installer bundles and the repo does not keep:
 #   app/binaries/ffmpeg-<triple>.exe, ffprobe-<triple>.exe  (LGPL build, BtbN/FFmpeg-Builds)
 #   app/resources/dict.sqlite                               (JMdict from jmdict-simplified + Unihan)
+#   app/resources/pdfium.dll                                (PDF text, bblanchon/pdfium-binaries)
 # Run from the repository root (Git Bash on Windows, or CI).
 set -euo pipefail
 
@@ -20,6 +21,12 @@ curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/
 extract "$work/ffmpeg.zip" "$work/ffmpeg"
 cp "$(find "$work/ffmpeg" -name ffmpeg.exe | head -1)" "app/binaries/ffmpeg-$TRIPLE.exe"
 cp "$(find "$work/ffmpeg" -name ffprobe.exe | head -1)" "app/binaries/ffprobe-$TRIPLE.exe"
+
+echo "== pdfium"
+curl -fsSL -o "$work/pdfium.tgz" https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz
+mkdir -p "$work/pdfium" && tar -xzf "$work/pdfium.tgz" -C "$work/pdfium"
+cp "$work/pdfium/bin/pdfium.dll" app/resources/pdfium.dll
+cp "$work/pdfium/LICENSE" app/resources/pdfium-LICENSE.txt 2>/dev/null || true
 
 echo "== JMdict (jmdict-simplified, English)"
 api="https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest"

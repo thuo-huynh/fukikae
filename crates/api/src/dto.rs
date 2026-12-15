@@ -199,6 +199,7 @@ pub struct ExampleRefDto {
     pub at_ms: Option<i64>,
     pub source_id: i64,
     pub source_title: String,
+    pub source_kind: KindDto,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -221,7 +222,7 @@ impl From<SavedWordView> for SavedWordDto {
             examples: w
                 .examples
                 .into_iter()
-                .map(|e| ExampleRefDto { line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title })
+                .map(|e| ExampleRefDto { line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() })
                 .collect(),
         }
     }
@@ -236,6 +237,7 @@ pub struct ExampleDto {
     pub at_ms: Option<i64>,
     pub source_id: i64,
     pub source_title: String,
+    pub source_kind: KindDto,
 }
 
 #[derive(Debug, Clone, Serialize)]

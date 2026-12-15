@@ -1,17 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri } from "../api";
 import type { Importer } from "../App";
-import { SUBTITLE_EXTS, VIDEO_EXTS } from "../exts";
-import { Icon } from "../Icons";
-import type { Home as HomeData, LibraryItem, Origin } from "../types";
+import { PDF_EXTS, SUBTITLE_EXTS, VIDEO_EXTS } from "../exts";
+import { Icon, type IconName } from "../Icons";
+import type { Home as HomeData, Kind, LibraryItem, Origin } from "../types";
 import { Confirm, href, useToast } from "../ui";
+
+export const KIND: Record<Kind, { label: string; icon: IconName }> = {
+  localVideo: { label: "Video", icon: "film" },
+  youtube: { label: "YouTube", icon: "yt" },
+  pdf: { label: "PDF", icon: "doc" },
+  text: { label: "Văn bản", icon: "text" },
+};
 
 const ORIGIN_JA: Record<Origin, string> = { embedded: "Nhật có sẵn trong video", file: "Nhật từ file", youtube: "Nhật từ YouTube", whisper: "Nhật tạo bằng Whisper", machine: "Nhật" };
 const ORIGIN_VI: Record<Origin, string> = { embedded: "Việt có sẵn", file: "Việt từ file", youtube: "Việt từ YouTube", whisper: "Việt", machine: "Việt dịch máy" };
 
-export const subsLabel = (l: Pick<LibraryItem, "jaOrigin" | "viOrigin">) =>
-  [l.jaOrigin ? ORIGIN_JA[l.jaOrigin] : "Chưa có phụ đề Nhật", l.viOrigin ? ORIGIN_VI[l.viOrigin] : "chưa có bản Việt"].join(" · ");
+export const subsLabel = (l: Pick<LibraryItem, "jaOrigin" | "viOrigin" | "kind">) =>
+  l.kind === "pdf" || l.kind === "text"
+    ? l.viOrigin
+      ? ORIGIN_VI[l.viOrigin]
+      : "Chưa có bản Việt"
+    : [l.jaOrigin ? ORIGIN_JA[l.jaOrigin] : "Chưa có phụ đề Nhật", l.viOrigin ? ORIGIN_VI[l.viOrigin] : "chưa có bản Việt"].join(" · ");
 
 function when(iso: string | null) {
   if (!iso) return "Chưa học";
@@ -32,36 +43,117 @@ async function chooseFiles(importer: Importer) {
   }
   const picked = await openDialog({
     multiple: true,
-    title: "Chọn video và phụ đề",
+    title: "Chọn video kèm phụ đề, hoặc một file PDF",
     filters: [
-      { name: "Video và phụ đề", extensions: [...VIDEO_EXTS, ...SUBTITLE_EXTS] },
+      { name: "Video, phụ đề, PDF", extensions: [...VIDEO_EXTS, ...SUBTITLE_EXTS, ...PDF_EXTS] },
       { name: "Video", extensions: VIDEO_EXTS },
       { name: "Phụ đề", extensions: SUBTITLE_EXTS },
+      { name: "PDF", extensions: PDF_EXTS },
     ],
   });
   if (picked) importer.open(Array.isArray(picked) ? picked : [picked]);
 }
 
-function OpenBox({ importer, first }: { importer: Importer; first?: boolean }) {
+function PasteDialog({ importer, onClose }: { importer: Importer; onClose: () => void }) {
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const body = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    body.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
   return (
-    <div className="open-source">
-      <div className={`drop${first ? " drop-first" : ""}`} role="group" aria-label="Mở video">
-        <ul className="src-kinds" aria-label="Loại nguồn hỗ trợ">
-          <li className="k-vid">
-            <span className="src-ico">
-              <Icon name="film" />
-            </span>
-            <span>
-              <b>Video trên máy</b>
-              <small>.mp4 .mkv .webm .mov + phụ đề .srt .ass .vtt</small>
-            </span>
-          </li>
-        </ul>
-        <span className="drop-hint">Kéo thả video cùng file phụ đề Nhật (và Việt nếu có) vào cửa sổ</span>
-        <span className="drop-or">hoặc</span>
-        <button className="btn btn-primary" type="button" onClick={() => chooseFiles(importer)} disabled={!!importer.busy}>
-          <Icon name="folder" />
-          Chọn file
+    <>
+      <div className="scrim" onClick={onClose} />
+      <form
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paste-h"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          const error = await importer.openText(title, text);
+          setBusy(false);
+          if (error) setErr(error);
+          else onClose();
+        }}
+      >
+        <h2 id="paste-h">Dán văn bản tiếng Nhật</h2>
+        <label className="sr-only" htmlFor="paste-title">
+          Tên bài
+        </label>
+        <input className="field" id="paste-title" placeholder="Tên bài (không bắt buộc)" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <label className="sr-only" htmlFor="paste-body">
+          Nội dung
+        </label>
+        <textarea
+          ref={body}
+          className="field"
+          id="paste-body"
+          lang="ja"
+          rows={8}
+          placeholder="Dán đoạn văn tiếng Nhật vào đây. App tách câu, thêm furigana và tô ngữ pháp."
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setErr(null);
+          }}
+        />
+        <p className="muted small">{text.length.toLocaleString("vi-VN")} ký tự</p>
+        {err && (
+          <p className="field-err" role="alert">
+            <Icon name="info" />
+            <span>{err}</span>
+          </p>
+        )}
+        <div className="dlg-actions">
+          <button className="btn btn-quiet" type="button" onClick={onClose}>
+            Huỷ
+          </button>
+          <button className="btn btn-primary" type="submit" disabled={!text.trim() || busy}>
+            Mở để học
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function OpenBox({ importer, first }: { importer: Importer; first?: boolean }) {
+  const [link, setLink] = useState("");
+  const [paste, setPaste] = useState(false);
+  return (
+    <form
+      className="open-source"
+      noValidate
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (link.trim() && (await importer.openYoutube(link.trim()))) setLink("");
+      }}
+    >
+      <label className="sr-only" htmlFor="src-url">
+        Link YouTube
+      </label>
+      <div className={`open-row${importer.error && link ? " invalid" : ""}`}>
+        <Icon name="link" />
+        <input
+          id="src-url"
+          type="url"
+          placeholder={first ? "Dán link YouTube đầu tiên của bạn" : "Dán link YouTube, ví dụ https://www.youtube.com/watch?v=…"}
+          autoComplete="off"
+          value={link}
+          onChange={(e) => {
+            setLink(e.target.value);
+            importer.clearError();
+          }}
+        />
+        <button className="btn btn-primary" type="submit" disabled={!link.trim() || !!importer.busy}>
+          Mở để học
         </button>
       </div>
       {importer.error && (
@@ -70,8 +162,49 @@ function OpenBox({ importer, first }: { importer: Importer; first?: boolean }) {
           <span>{importer.error}</span>
         </p>
       )}
-      <p className="muted small soon-note">Link YouTube, PDF và văn bản dán vào sẽ có ở các bản sau.</p>
-    </div>
+      <div className={`drop${first ? " drop-first" : ""}`} role="group" aria-label="Mở file">
+        <ul className="src-kinds" aria-label="Loại nguồn hỗ trợ">
+          <li className="k-yt">
+            <span className="src-ico">
+              <Icon name="yt" />
+            </span>
+            <span>
+              <b>YouTube</b>
+              <small>dán link ở trên</small>
+            </span>
+          </li>
+          <li className="k-vid">
+            <span className="src-ico">
+              <Icon name="film" />
+            </span>
+            <span>
+              <b>Video trên máy</b>
+              <small>.mp4 .mkv + .srt .ass .vtt</small>
+            </span>
+          </li>
+          <li className="k-pdf">
+            <span className="src-ico">
+              <Icon name="doc" />
+            </span>
+            <span>
+              <b>PDF</b>
+              <small>chữ ngang, có lớp chữ</small>
+            </span>
+          </li>
+        </ul>
+        <span className="drop-hint">Kéo thả file vào cửa sổ</span>
+        <span className="drop-or">hoặc</span>
+        <button className="btn btn-quiet" type="button" onClick={() => chooseFiles(importer)} disabled={!!importer.busy}>
+          <Icon name="folder" />
+          Chọn file
+        </button>
+        <button className="btn btn-quiet" type="button" onClick={() => setPaste(true)}>
+          <Icon name="text" />
+          Dán văn bản
+        </button>
+      </div>
+      {paste && <PasteDialog importer={importer} onClose={() => setPaste(false)} />}
+    </form>
   );
 }
 
@@ -81,15 +214,15 @@ function Welcome({ importer, hasDictionary }: { importer: Importer; hasDictionar
       <div className="home">
         <header className="home-head welcome-head">
           <h1>Chào bạn, mình học tiếng Nhật từ thứ bạn thích xem nhé</h1>
-          <p className="muted">Đưa vào một video có phụ đề tiếng Nhật. App tách câu, thêm furigana, tô ngữ pháp và giúp bạn lưu từ để ôn.</p>
+          <p className="muted">Đưa vào một video YouTube, video trên máy, PDF hoặc đoạn văn tiếng Nhật. App tách câu, thêm furigana, tô ngữ pháp và giúp bạn lưu từ để ôn.</p>
         </header>
         <ol className="steps3">
           <li>
             <span className="src-ico k-vid">
               <Icon name="film" />
             </span>
-            <b>1. Đưa video vào</b>
-            <span className="muted small">File video trên máy kèm phụ đề tiếng Nhật, thêm phụ đề tiếng Việt nếu có.</span>
+            <b>1. Đưa nội dung vào</b>
+            <span className="muted small">Link YouTube, file video kèm phụ đề, PDF hoặc văn bản dán vào.</span>
           </li>
           <li>
             <span className="src-ico k-yt">
@@ -180,7 +313,7 @@ export function Home({ importer }: { importer: Importer }) {
       <div className="home">
         <header className="home-head">
           <h1>Hôm nay học gì?</h1>
-          <p className="muted">Mở video mới, hoặc tiếp tục bài đang dở.</p>
+          <p className="muted">Mở video, PDF hay đoạn văn mới, hoặc tiếp tục bài đang dở.</p>
         </header>
 
         <OpenBox importer={importer} />
@@ -193,14 +326,14 @@ export function Home({ importer }: { importer: Importer }) {
             </h2>
             <a className="continue-item" href={href({ name: "study", id: current.id })}>
               <span className="thumb" aria-hidden="true">
-                <Icon name="film" className="ico big" />
+                <Icon name={KIND[current.kind].icon} className="ico big" />
               </span>
               <span className="continue-text">
                 <span className="t-title" lang="ja">
                   {current.title}
                 </span>
                 <span className="muted small">
-                  Video · câu {(current.progressIdx ?? -1) + 1} / {current.lineCount}
+                  {KIND[current.kind].label} · câu {(current.progressIdx ?? -1) + 1} / {current.lineCount}
                 </span>
                 <span className="meter" aria-label={`Đã học ${pct(current)}%`}>
                   <span style={{ width: `${pct(current)}%` }} />
@@ -272,8 +405,8 @@ export function Home({ importer }: { importer: Importer }) {
                   </td>
                   <td>
                     <span className="tag tag-src">
-                      <Icon name="film" />
-                      Video
+                      <Icon name={KIND[l.kind].icon} />
+                      {KIND[l.kind].label}
                     </span>
                   </td>
                   <td className="muted">{subsLabel(l)}</td>
@@ -298,7 +431,7 @@ export function Home({ importer }: { importer: Importer }) {
       {deleting && (
         <Confirm
           title={`Xoá "${deleting.title}" khỏi thư viện?`}
-          body="Phụ đề, bản dịch và tiến độ của bài sẽ bị xoá. Từ đã lưu và thẻ ôn vẫn được giữ. File video gốc trên máy không bị đụng tới."
+          body="Phụ đề, bản dịch và tiến độ của bài sẽ bị xoá. Từ đã lưu và thẻ ôn vẫn được giữ. File gốc trên máy không bị đụng tới."
           yes="Xoá"
           no="Giữ lại"
           onYes={() => remove(deleting)}
@@ -308,3 +441,4 @@ export function Home({ importer }: { importer: Importer }) {
     </main>
   );
 }
+

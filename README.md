@@ -5,8 +5,8 @@
 <h1 align="center">Fukikae <sup>吹替</sup></h1>
 
 <p align="center">
-  <b>Learn Japanese from the videos you already watch.</b><br>
-  Bilingual subtitles with furigana and grammar highlights, one-click lookup, and spaced-repetition review. Offline, on Windows.
+  <b>Learn Japanese from the videos and texts you already like.</b><br>
+  YouTube, local video, PDF or pasted text, with furigana, grammar highlights, one-click lookup and spaced-repetition review. On Windows.
 </p>
 
 <p align="center">
@@ -22,7 +22,14 @@
 
 ![Fukikae: a video with its Japanese line, furigana, grammar highlights and a word lookup](docs/images/hero.png)
 
-*Fukikae* (吹替) is Japanese for dubbing. Drop in a video with its Japanese subtitles (and Vietnamese ones if you have them). Fukikae splits it into lines, adds furigana, colours the subject, verb and set phrases like a highlighter in a notebook, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Nothing leaves your computer.
+*Fukikae* (吹替) is Japanese for dubbing. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Fukikae splits it into lines, adds furigana, colours the subject, verb and set phrases like a highlighter in a notebook, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
+
+## Four kinds of source
+
+- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. Nothing is downloaded. A video without Japanese captions still plays; drop a subtitle file on it to study it line by line.
+- **Video on your computer** with `.srt .ass .vtt` subtitles, or subtitles inside an `.mkv`.
+- **PDF** with horizontal Japanese text: the page shows on the left, its sentences on the right. Vertical (tategaki) and scanned image-only PDFs are not supported yet, and the app says so.
+- **Pasted text**: paste any Japanese text, and it opens as sentences in the same reading view.
 
 ## Study line by line
 
@@ -45,23 +52,23 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 
 | Platform | How |
 |---|---|
-| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest). ffmpeg and the dictionary are included. |
+| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, pdfium and the dictionary are included. |
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
-Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (UTF-8 or UTF-16). Subtitles inside an `.mkv` are read too. HEVC video is not supported by WebView2 yet.
+Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (UTF-8 or UTF-16), `.pdf`. Subtitles inside an `.mkv` are read too. HEVC video is not supported by WebView2 yet. YouTube links: `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`.
 
 ### What's next
 
 | Milestone | Adds |
 |---|---|
-| M2 | YouTube links with their captions |
 | M3 | Subtitles for videos that have none (Whisper), offline Japanese → Vietnamese translation, Japanese voice (VOICEVOX) |
-| M4 | Shadowing with recording, dictation, PDF and pasted text |
+| M4 | Shadowing with recording, dictation |
+| Later | Vertical PDF, web pages |
 
 ## Build from source
 
-Needs Rust, Node 22, ffmpeg on PATH for development, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Needs Rust, Node 22, ffmpeg on PATH for development, pdfium for the PDF tests (set `FUKIKAE_PDFIUM` to the folder holding `libpdfium.so` / `pdfium.dll`, from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 npm --prefix ui install
@@ -90,6 +97,8 @@ crates/core     Subtitles, language detection, line pairing, tokens, furigana, g
 crates/store    SQLite schema and repositories
 crates/dict     JMdict + Hán Việt dictionary builder and lookup
 crates/media    ffmpeg: probe, remux for WebView2, embedded subtitles
+crates/doc      PDF text through pdfium, vertical and image-only detection
+crates/youtube  YouTube link parsing and captions (unofficial endpoint, kept in one place)
 docs/           Spec, decisions (docs/adr), tickets, design, README images
 scripts/        prepare-release.sh, screenshots.mjs
 ```
@@ -113,6 +122,8 @@ Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json
 - Hán Việt readings from the `kVietnamese` field of [Unihan](https://www.unicode.org/charts/unihan.html).
 - [UniDic](https://clrd.ninjal.ac.jp/unidic/) through [Lindera](https://github.com/lindera/lindera) for word splitting.
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
+- [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
+- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads them.
 - Fonts: Be Vietnam Pro and BIZ UDPGothic, SIL Open Font License.
 
 ## License
