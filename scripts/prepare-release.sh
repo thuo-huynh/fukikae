@@ -7,11 +7,17 @@ set -euo pipefail
 
 TRIPLE="${TRIPLE:-x86_64-pc-windows-msvc}"
 work="$(mktemp -d)"
+
+# Git Bash on Windows has no unzip; the runners have 7-Zip.
+extract() {
+  if command -v unzip >/dev/null; then unzip -q "$1" -d "$2"
+  else mkdir -p "$2" && 7z x -y -bd -o"$2" "$1" >/dev/null; fi
+}
 mkdir -p app/binaries app/resources
 
 echo "== ffmpeg (LGPL)"
 curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip
-unzip -q "$work/ffmpeg.zip" -d "$work/ffmpeg"
+extract "$work/ffmpeg.zip" "$work/ffmpeg"
 cp "$(find "$work/ffmpeg" -name ffmpeg.exe | head -1)" "app/binaries/ffmpeg-$TRIPLE.exe"
 cp "$(find "$work/ffmpeg" -name ffprobe.exe | head -1)" "app/binaries/ffprobe-$TRIPLE.exe"
 
@@ -22,13 +28,13 @@ auth=()
 url="$(curl -fsSL "${auth[@]}" "$api" | grep -o '"browser_download_url": *"[^"]*jmdict-eng-[0-9][^"]*\.json\.zip"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')"
 [ -n "$url" ] || { echo "no jmdict-eng asset found"; exit 1; }
 curl -fsSL -o "$work/jmdict.zip" "$url"
-unzip -q "$work/jmdict.zip" -d "$work/jmdict"
+extract "$work/jmdict.zip" "$work/jmdict"
 
 echo "== Unihan"
 curl -fsSL -o "$work/Unihan.zip" https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
-unzip -q "$work/Unihan.zip" Unihan_Readings.txt -d "$work"
+extract "$work/Unihan.zip" "$work/unihan"
 
 echo "== build dict.sqlite"
 rm -f app/resources/dict.sqlite
-cargo run --release -q -p fukikae-dict --bin build-dict -- "$(find "$work/jmdict" -name '*.json' | head -1)" "$work/Unihan_Readings.txt" app/resources/dict.sqlite
+cargo run --release -q -p fukikae-dict --bin build-dict -- "$(find "$work/jmdict" -name '*.json' | head -1)" "$work/unihan/Unihan_Readings.txt" app/resources/dict.sqlite
 ls -la app/binaries app/resources

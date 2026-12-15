@@ -59,9 +59,15 @@ jobs:
           done
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           [ "v$v" = "$TAG" ] || { echo "Cargo.toml has version $v but the tag is $TAG"; exit 1; }
+      # The release tooling comes from main, so a fix there can rebuild an existing tag
+      # (Actions → Release → Run workflow with that tag).
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: .release-tools
       - name: Fetch ffmpeg and build the dictionary
         shell: bash
-        run: scripts/prepare-release.sh
+        run: .release-tools/scripts/prepare-release.sh
       - name: Build installers
         working-directory: app
         run: ../ui/node_modules/.bin/tauri build --config tauri.release.conf.json
