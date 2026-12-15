@@ -111,7 +111,9 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     assert!(card.next_due_ms[0] < card.next_due_ms[2]);
 
     let clip = api.clip(ex.line_id).unwrap();
-    assert_eq!((clip.source_id, clip.start_ms, clip.end_ms), (id, 0, 1_400));
+    // Same times as the studied Line (ffmpeg versions differ by a few ms in embedded subtitle starts).
+    assert_eq!((clip.source_id, clip.start_ms, clip.end_ms), (id, line.start_ms, line.end_ms));
+    assert_eq!(clip.end_ms - clip.start_ms, 1_400);
     assert!(clip.media_path.ends_with(".fk.mp4"));
 
     api.grade(card.saved_word_id, Grade::Good, now).unwrap();
