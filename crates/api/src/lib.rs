@@ -1,0 +1,286 @@
+//! Everything the app window can ask for. The Tauri shell is a thin layer over [`Api`];
+//! this crate has no window and is tested directly.
+use std::path::Path;
+
+use chrono::{DateTime, Utc};
+use fukikae_core::analyze::{self, Analyzer};
+use fukikae_dict::Dictionary;
+use fukikae_store::{SaveWord, Store, StoreError};
+use serde::{Deserialize, Serialize};
+use wana_kana::ConvertJapanese;
+
+pub mod import;
+mod dto;
+
+pub use dto::*;
+pub use fukikae_core::review::Grade;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ApiError {
+    #[error("Chưa chọn file video. Chọn một file .mp4, .mkv, .webm hoặc .mov.")]
+    NoVideo,
+    #[error("Chỉ mở được một video mỗi lần.")]
+    TooManyVideos,
+    #[error("Không tìm thấy phụ đề tiếng Nhật. Thêm file .srt, .ass hoặc .vtt tiếng Nhật cùng video.")]
+    NoJapaneseSubtitles,
+    #[error("Video dùng mã {0}, WebView2 không phát được. Hãy chuyển video sang H.264 rồi mở lại.")]
+    UnsupportedVideo(String),
+    #[error("Không đọc được file {path}: {reason}")]
+    File { path: String, reason: String },
+    #[error("Lỗi xử lý video: {0}")]
+    Media(String),
+    #[error("Không tìm thấy mục này. Có thể nó đã bị xoá.")]
+    NotFound,
+    #[error("Lỗi dữ liệu: {0}")]
+    Store(String),
+    #[error("Lỗi từ điển: {0}")]
+    Dict(String),
+    #[error("Không tải được bộ tách từ: {0}")]
+    Analyzer(String),
+    #[error("Cài đặt không hợp lệ: {0}")]
+    Setting(String),
+}
+
+impl From<StoreError> for ApiError {
+    fn from(e: StoreError) -> Self {
+        match e {
+            StoreError::NotFound => ApiError::NotFound,
+            e => ApiError::Store(e.to_string()),
+        }
+    }
+}
+
+impl From<fukikae_dict::DictError> for ApiError {
+    fn from(e: fukikae_dict::DictError) -> Self {
+        ApiError::Dict(e.to_string())
+    }
+}
+
+impl Serialize for ApiError {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
+pub type Result<T> = std::result::Result<T, ApiError>;
+
+/// Settings the window may read and write, with their defaults.
+pub const SETTINGS: &[(&str, &[&str])] = &[
+    ("theme", &["light", "dark", "system"]),
+    ("ja_size", &["m", "l", "xl"]),
+    ("default_furigana", &["on", "off"]),
+    ("default_roles", &["on", "off"]),
+];
+
+pub struct Api {
+    store: Store,
+    dict: Option<Dictionary>,
+    analyzer: Analyzer,
+}
+
+impl Api {
+    /// Opens (or creates) `fukikae.sqlite` in `data_dir`. Without a dictionary, Lookups return no entries.
+    pub fn open(data_dir: &Path, dict: Option<&Path>) -> Result<Api> {
+        std::fs::create_dir_all(data_dir).map_err(|e| ApiError::File { path: data_dir.display().to_string(), reason: e.to_string() })?;
+        let store = Store::open(&data_dir.join("fukikae.sqlite"))?;
+        let dict = match dict {
+            Some(p) if p.exists() => Some(Dictionary::open(p)?),
+            _ => None,
+        };
+        Ok(Api { store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)? })
+    }
+
+    // ---------- sources ----------
+
+    pub fn add_import(&self, p: import::Prepared) -> Result<i64> {
+        import::store(&self.store, p)
+    }
+
+    pub fn library(&self) -> Result<Vec<LibraryItemDto>> {
+        Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
+    }
+
+    pub fn delete_source(&self, source_id: i64) -> Result<()> {
+        Ok(self.store.delete_source(source_id)?)
+    }
+
+    pub fn home(&self, now: DateTime<Utc>) -> Result<HomeDto> {
+        let due = self.store.due_cards(now)?;
+        Ok(HomeDto {
+            due_count: due.len(),
+            due_words: due.iter().take(6).map(|d| d.lemma.clone()).collect(),
+            library: self.library()?,
+        })
+    }
+
+    pub fn study(&self, source_id: i64) -> Result<StudyDto> {
+        let s = self.store.source(source_id)?;
+        let lib = self.store.library()?.into_iter().find(|l| l.id == source_id).ok_or(ApiError::NotFound)?;
+        let lines = self
+            .store
+            .study_lines(source_id)?
+            .into_iter()
+            .map(|l| {
+                let words = self.words(l.id, &l.ja)?;
+                Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }) })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(StudyDto {
+            source: SourceDto {
+                id: s.id,
+                title: s.title,
+                kind: lib.kind.into(),
+                media_path: s.media_path.unwrap_or_default(),
+                duration_ms: s.duration_ms,
+                offset_ms: s.offset_ms,
+                progress_line_id: s.progress_line_id,
+                ja_origin: lib.ja_origin.map(Into::into),
+                vi_origin: lib.vi_origin.map(Into::into),
+            },
+            lines,
+        })
+    }
+
+    /// Words of a Line with the learner's Reading corrections applied.
+    fn words(&self, line_id: i64, text: &str) -> Result<Vec<WordDto>> {
+        let mut words = self.analyzer.analyze(text);
+        for (idx, reading) in self.store.reading_corrections(line_id)? {
+            if let Some(w) = words.get_mut(idx) {
+                *w = w.clone().with_reading(&reading);
+            }
+        }
+        Ok(words.into_iter().map(WordDto::from).collect())
+    }
+
+    pub fn set_progress(&self, source_id: i64, line_id: i64) -> Result<()> {
+        Ok(self.store.set_progress(source_id, line_id, Utc::now())?)
+    }
+
+    pub fn set_offset(&self, source_id: i64, offset_ms: i64) -> Result<()> {
+        Ok(self.store.set_offset(source_id, offset_ms)?)
+    }
+
+    pub fn correct_reading(&self, line_id: i64, word_idx: usize, reading: &str) -> Result<()> {
+        let reading = fukikae_core::kana::to_hiragana(reading.trim());
+        Ok(self.store.set_reading_correction(line_id, word_idx, &reading)?)
+    }
+
+    pub fn set_learner_translation(&self, line_id: i64, text: &str) -> Result<()> {
+        Ok(self.store.set_learner_translation(line_id, text.trim())?)
+    }
+
+    // ---------- words ----------
+
+    fn dict_info(&self, lemma: &str, reading: &str) -> Result<(Vec<fukikae_dict::Entry>, Vec<HanVietDto>)> {
+        let Some(d) = &self.dict else { return Ok((Vec::new(), Vec::new())) };
+        let han_viet = d.han_viet(lemma)?.into_iter().map(|(c, r)| HanVietDto { kanji: c.to_string(), readings: r }).collect();
+        Ok((d.lookup(lemma, reading)?, han_viet))
+    }
+
+    pub fn lookup(&self, lemma: &str, reading: &str) -> Result<LookupDto> {
+        let (entries, han_viet) = self.dict_info(lemma, reading)?;
+        let saved = self
+            .store
+            .saved_words()?
+            .into_iter()
+            .find(|w| w.lemma == lemma && w.reading == reading)
+            .map(|w| SavedRefDto { id: w.id, meaning_vi: w.meaning_vi });
+        Ok(LookupDto { lemma: lemma.into(), reading: reading.into(), romaji: romaji(reading), entries, han_viet, saved, has_dictionary: self.dict.is_some() })
+    }
+
+    pub fn save_word(&self, lemma: &str, reading: &str, meaning_vi: &str, line_id: i64, at_ms: Option<i64>) -> Result<i64> {
+        let w = SaveWord {
+            lemma: lemma.trim().into(),
+            reading: fukikae_core::kana::to_hiragana(reading.trim()),
+            meaning_vi: meaning_vi.trim().into(),
+            line_id,
+            at_ms: at_ms.map(|m| m.max(0) as u64),
+        };
+        Ok(self.store.save_word(&w, Utc::now())?)
+    }
+
+    pub fn saved_words(&self) -> Result<Vec<SavedWordDto>> {
+        Ok(self.store.saved_words()?.into_iter().map(SavedWordDto::from).collect())
+    }
+
+    pub fn set_meaning(&self, saved_word_id: i64, meaning_vi: &str) -> Result<()> {
+        Ok(self.store.set_meaning(saved_word_id, meaning_vi.trim())?)
+    }
+
+    pub fn unsave(&self, saved_word_id: i64) -> Result<()> {
+        Ok(self.store.unsave(saved_word_id)?)
+    }
+
+    // ---------- review ----------
+
+    pub fn review_queue(&self, now: DateTime<Utc>) -> Result<Vec<ReviewCardDto>> {
+        self.store
+            .due_cards(now)?
+            .into_iter()
+            .map(|item| {
+                let preview = self.store.grade_preview(item.saved_word_id, now)?;
+                let example = match item.example {
+                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title }),
+                    None => None,
+                };
+                let (entries, han_viet) = self.dict_info(&item.lemma, &item.reading)?;
+                Ok(ReviewCardDto {
+                    saved_word_id: item.saved_word_id,
+                    romaji: romaji(&item.reading),
+                    lemma: item.lemma,
+                    reading: item.reading,
+                    meaning_vi: item.meaning_vi,
+                    example,
+                    han_viet,
+                    entries,
+                    next_due_ms: preview.map(|d| (d - now).num_milliseconds().max(0)),
+                })
+            })
+            .collect()
+    }
+
+    pub fn grade(&self, saved_word_id: i64, grade: Grade, now: DateTime<Utc>) -> Result<()> {
+        Ok(self.store.record_review(saved_word_id, grade, now)?)
+    }
+
+    // ---------- settings ----------
+
+    pub fn settings(&self) -> Result<Vec<(String, String)>> {
+        SETTINGS
+            .iter()
+            .map(|(k, allowed)| Ok((k.to_string(), self.store.setting(k)?.unwrap_or_else(|| allowed[0].to_string()))))
+            .collect()
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        let ok = SETTINGS.iter().any(|(k, allowed)| *k == key && allowed.contains(&value));
+        if !ok {
+            return Err(ApiError::Setting(format!("{key}={value}")));
+        }
+        Ok(self.store.set_setting(key, value)?)
+    }
+}
+
+fn romaji(reading: &str) -> String {
+    reading.to_romaji()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    Subject,
+    Verb,
+    SetPhrase,
+    Particle,
+}
+
+impl From<analyze::Role> for Role {
+    fn from(r: analyze::Role) -> Self {
+        match r {
+            analyze::Role::Subject => Role::Subject,
+            analyze::Role::Verb => Role::Verb,
+            analyze::Role::SetPhrase => Role::SetPhrase,
+            analyze::Role::Particle => Role::Particle,
+        }
+    }
+}

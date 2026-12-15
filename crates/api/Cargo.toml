@@ -1,0 +1,17 @@
+[package]
+name = "fukikae-api"
+description = "What the app window can ask for: importing, studying, saving words, reviewing."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+fukikae-core = { path = "../core" }
+fukikae-store = { path = "../store" }
+fukikae-dict = { path = "../dict" }
+fukikae-media = { path = "../media" }
+chrono = { version = "0.4", features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+wana_kana = "5.0.1"
