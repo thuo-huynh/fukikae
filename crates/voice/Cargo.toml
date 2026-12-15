@@ -1,0 +1,15 @@
+[package]
+name = "fukikae-voice"
+description = "Offline Japanese speech with VOICEVOX CORE 0.16, loaded at run time from the voice Model folder (ADR 0007)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+libloading = "0.9.1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

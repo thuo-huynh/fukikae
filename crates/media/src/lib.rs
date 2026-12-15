@@ -175,6 +175,20 @@ impl Ffmpeg {
     }
 }
 
+impl Ffmpeg {
+    /// The first audio stream as 16 kHz mono f32 samples, what Whisper reads.
+    pub fn speech_audio(&self, input: &Path) -> Result<Vec<f32>> {
+        let out = run(
+            "ffmpeg",
+            Command::new(&self.ffmpeg)
+                .args(["-v", "error", "-i"])
+                .arg(input)
+                .args(["-map", "0:a:0", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]),
+        )?;
+        Ok(out.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
+    }
+}
+
 /// Cache file name unique to the input's full path (FNV-1a), keeping the stem readable.
 /// The `.fk.mp4` suffix keeps it from ever equalling an input file name.
 fn cache_name(input: &Path) -> String {

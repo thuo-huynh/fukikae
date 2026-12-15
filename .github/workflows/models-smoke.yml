@@ -32,3 +32,4 @@ jobs:
         run: |
           mkdir -p ui/dist "$FUKIKAE_MODELS"
           cargo test --release -p fukikae-models -- --ignored --nocapture
+          cargo test --release -p fukikae-voice -p fukikae-speech -- --ignored --nocapture
