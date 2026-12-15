@@ -5,7 +5,7 @@ Blocked by: 014
 
 ## Scope
 
-Extract 16 kHz mono audio, run whisper-rs small (ja), append Lines progressively as a Job; prepare screen from the prototype; missing-model state.
+Extract 16 kHz mono audio, run whisper-rs large-v3-turbo q5 (ja), append Lines progressively as a Job; prepare screen from the prototype; missing-model state.
 
 ## Done when
 

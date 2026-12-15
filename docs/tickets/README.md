@@ -24,3 +24,6 @@ One file per ticket. Work top to bottom inside a milestone; a ticket starts only
 | 018 | M4 | Shadowing | 011 |
 | 019 | M4 | Dictation | 005 |
 | 020 | M4 | PDF and pasted text Sources | 005, 010 |
+| 021 | M3 | Models smoke workflow | 014 |
+
+Order chosen 2026-12-15: M4 (018, 019) first, then M3 (014, 021, 015, 016, 017).

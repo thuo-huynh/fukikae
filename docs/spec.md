@@ -51,9 +51,9 @@ Rules:
 | Kana/romaji | `wana_kana` | Dictation input normalisation |
 | Database | `rusqlite` (bundled) + `rusqlite_migration` | One file in the data folder |
 | Media | ffmpeg (LGPL build) as a Tauri sidecar | About 80 MB |
-| Speech | `whisper-rs` (whisper.cpp), model `ggml-small` | Local video only (ADR 0002) |
-| Translation | opus-mt-ja-vi converted to CTranslate2 int8, run through `ct2rs` | Spike in M3 ticket; fallback is ONNX through `ort` |
-| Voice | VOICEVOX CORE (Rust API) | Plan: https://claude.ai/artifact/LLFhCvtKFKDdtHsQTCZiiY . Original audio first, VOICEVOX second |
+| Speech | `whisper-rs` (whisper.cpp, CPU), model `ggml-large-v3-turbo-q5_0` (about 550 MB) | Local video only (ADR 0002, 0007) |
+| Translation | NLLB-200 distilled 600M, int8 ONNX, through `ort` (onnxruntime loaded at run time) + `tokenizers` | ADR 0007. opus-mt dropped: lower quality and needs CTranslate2 built per platform |
+| Voice | VOICEVOX CORE 0.16 C API, loaded at run time | ADR 0007. Original audio first, VOICEVOX second. Credit "VOICEVOX:<voice>" |
 | PDF | `pdfium-render` | Horizontal text only in v1 |
 | UI | React, TypeScript, Vite, plain CSS from the prototype's tokens | Fonts self-hosted: Be Vietnam Pro, BIZ UDPGothic |
 
@@ -114,13 +114,14 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Finished state as in the prototype.
 
 ### 5.6 Translation and Learner translations
+- Machine translation also fills the VI side of PDF and pasted-text Sources.
 - VI Track priority: learner file or embedded VI > YouTube VI captions > Machine translation.
 - Machine translation runs Line by Line in a Job and appends as it goes. Every machine Line shows "Dịch máy".
 - Editing a VI Line writes `learner_translation`; it wins on every render and survives re-translation.
 
 ### 5.7 Captions for local video without subtitles (M3)
 - Extract 16 kHz mono audio with ffmpeg, run Whisper (language ja), append Lines as segments finish so the learner can start on finished Lines.
-- If the Whisper Model is missing, show the "download 466 MB or use my .srt" state.
+- If the Whisper Model is missing, show the "download about 550 MB or use my .srt" state.
 
 ### 5.8 YouTube (M2)
 - Parse video id from watch, youtu.be, shorts URLs. Invalid link → inline error under the input.
@@ -129,14 +130,21 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - No captions → "drop a subtitle file" state. No downloading.
 - Offline → player paused banner; Lines, Lookup and saving still work.
 
+### 5.8a Voice (M3)
+- Lines of local video play their original clip; YouTube Lines play through the embedded player (needs the network).
+- Words in Lookup, and Lines of PDF/text Sources, are read by VOICEVOX once the voice Model is installed. Default voice 四国めたん (normal); the voice can be changed in Settings. The credit line "VOICEVOX:<voice>" shows wherever a voice plays.
+- Review "play the original clip": local video clip; YouTube via a small embedded player; otherwise VOICEVOX reads the sentence; with no voice installed the button says so.
+
 ### 5.9 Shadowing (M4)
 - Video pauses after each Line. S starts/stops recording (getUserMedia in WebView2; handle denied permission with the Windows privacy settings message).
 - Save as .webm under the data folder; keep the newest 3 per Line. Show both waveforms; "Nghe gốc" plays the Line clip, "Nghe lại mình" plays the latest recording. No scoring.
+- PDF and text Sources: the Line is read by VOICEVOX instead of an original clip; without the voice Model the mode explains it needs one.
 
 ### 5.10 Dictation (M4)
 - JA text hidden. The learner types kana, romaji or kanji.
 - Normalise both sides to hiragana readings: romaji via `wana_kana`, kanji via the tokenizer's readings (with Reading corrections). Strip punctuation and spaces.
 - Diff by token chunks; show correct chunks in green highlight and wrong ones underlined, plus "Đúng x/y cụm".
+- The learner hears the Line first: original clip for video/YouTube, VOICEVOX for PDF/text.
 
 ### 5.11 PDF and pasted text (M4)
 - Extract text with pdfium; split into Lines on 。！？ and blank lines. Detect vertical layout from glyph positions and show "PDF chữ dọc chưa hỗ trợ". Image-only PDF → "không có chữ" state.
@@ -144,7 +152,8 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Reading view: original page left, VI right, selected Line analysed in the side panel.
 
 ### 5.12 Models and Settings
-- Model manager: list, download with resume and sha256 check, pause, remove (with confirm). Downloads from Hugging Face over HTTPS.
+- Model manager: list, download with resume and sha256 check, pause, remove (with confirm). Downloads from Hugging Face and GitHub releases over HTTPS; every file has a pinned size and sha256 (ADR 0007).
+- Models: Whisper (speech), NLLB (translation), VOICEVOX (voice). onnxruntime ships with the app; everything else is downloaded.
 - Settings sections as in the prototype: Models, Display (theme light/dark/system, Japanese size, default furigana/roles/romaji), Data (folder, usage, export/import zip), Shortcuts, Licenses.
 - Export: zip of the SQLite file and recordings. Import replaces after confirm.
 

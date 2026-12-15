@@ -79,3 +79,10 @@ A Card whose scheduled review time has arrived.
 **Model**:
 A downloadable offline component the app runs locally: speech recognition, translation, or voice. The dictionary ships with the app and is not a Model.
 _Avoid_: AI, engine
+
+**Voice**:
+The synthetic Japanese speaker (a VOICEVOX character) that reads words and document Lines aloud when no original audio exists. Always credited by name.
+_Avoid_: TTS (in UI), robot voice
+
+**Recording**:
+The learner's own audio of one Line in Shadowing. The newest three per Line are kept.

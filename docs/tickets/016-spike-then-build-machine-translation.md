@@ -5,7 +5,7 @@ Blocked by: 014
 
 ## Scope
 
-Run opus-mt-ja-vi via ct2rs (fallback ort). Translate missing VI Lines as a Job, label Dịch máy, Learner translation editing that always wins.
+Run NLLB-200 600M int8 ONNX via ort (ADR 0007). Translate missing VI Lines (videos, YouTube, PDF, text) as a Job, label Dịch máy, Learner translation editing that always wins.
 
 ## Done when
 
