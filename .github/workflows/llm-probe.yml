@@ -1,7 +1,7 @@
 name: LLM probe
 
-# Manual: finds TranslateGemma GGUF builds and the llama.cpp release files, so the
-# model registry can pin them (ADR 0010). Prints only public metadata.
+# Manual: tries TranslateGemma 4B under llama-server on Linux, prints its chat
+# template and a few Japanese → Vietnamese translations (ADR 0010).
 
 on:
   workflow_dispatch:
@@ -9,18 +9,27 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: GGUF repositories on Hugging Face
+      - uses: actions/checkout@v4
+      - name: Recent llama.cpp releases
+        run: gh api "repos/ggml-org/llama.cpp/releases?per_page=6" --jq '.[] | .tag_name + " " + .published_at + " | " + ([.assets[].name | select(test("win-cpu|ubuntu-x64|bin-win"))] | join(" "))'
+      - name: llama-server for Linux
         run: |
-          curl -fsSL "https://huggingface.co/api/models?search=translategemma-4b&limit=40" | jq -r '.[] | "\(.id) gated=\(.gated) downloads=\(.downloads)"'
-      - name: Files of the main candidates
+          tag=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=10" --jq '[.[] | select(.tag_name | test("^b[0-9]+$"))][0].tag_name')
+          echo "tag $tag"
+          gh release download "$tag" -R ggml-org/llama.cpp -p "llama-$tag-bin-ubuntu-x64.*" -D "$RUNNER_TEMP/l"
+          cd "$RUNNER_TEMP/l" && ls && (unzip -q *.zip 2>/dev/null || tar -xzf *.tar.gz) && find . -name llama-server
+      - name: Model
+        run: curl -fsSL -o "$RUNNER_TEMP/tg.gguf" https://huggingface.co/mradermacher/translategemma-4b-it-GGUF/resolve/main/translategemma-4b-it.Q4_K_M.gguf && sha256sum "$RUNNER_TEMP/tg.gguf"
+      - name: Serve and translate
         run: |
-          for r in $(curl -fsSL "https://huggingface.co/api/models?search=translategemma-4b&limit=40" | jq -r '.[] | select(.id|test("gguf";"i")) | .id' | head -8); do
-            echo "== $r"
-            curl -fsSL "https://huggingface.co/api/models/$r/tree/main" | jq -r '.[] | "\(.path) \(.size) \(.lfs.oid // "")"' || true
-          done
-      - name: llama.cpp latest release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api repos/ggml-org/llama.cpp/releases/latest --jq '.tag_name, (.assets[] | "\(.name) \(.size)")'
+          srv=$(find "$RUNNER_TEMP/l" -name llama-server | head -1)
+          export LD_LIBRARY_PATH="$(dirname "$srv")"
+          "$srv" -m "$RUNNER_TEMP/tg.gguf" --port 8099 -c 4096 --jinja >/tmp/srv.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf localhost:8099/health >/dev/null && break; sleep 2; done
+          echo "== template"; curl -s localhost:8099/props | jq -r '.chat_template' | head -80
+          python3 scripts/llm_probe.py
+          tail -20 /tmp/srv.log
