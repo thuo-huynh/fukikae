@@ -287,10 +287,17 @@ pub struct RecordingDto {
     pub path: String,
 }
 
-/// A Whisper run in progress: where its Lines go and which file to listen to.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+/// A Whisper run in progress: where its Lines go and what to listen to.
+#[derive(Debug, Clone)]
 pub struct CaptionJob {
     pub track_id: i64,
-    pub media_path: String,
+    pub media: CaptionMedia,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CaptionMedia {
+    /// A video file on this computer.
+    File(String),
+    /// A YouTube video id; only its audio stream is fetched.
+    Youtube(String),
 }

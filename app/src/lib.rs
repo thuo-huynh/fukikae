@@ -9,6 +9,7 @@ use fukikae_api::{import, Api, ApiError, ClipDto, Grade, HomeDto, LibraryItemDto
 use fukikae_media::Ffmpeg;
 use serde::Serialize;
 use fukikae_api::models::{model_list, ModelDto};
+use fukikae_api::CaptionMedia;
 use fukikae_models::{Models, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
@@ -429,6 +430,8 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
 #[serde(rename_all = "camelCase")]
 struct JobProgress {
     kind: &'static str,
+    /// "audio" while a YouTube audio stream downloads (bytes), else "work".
+    phase: &'static str,
     source_id: i64,
     done: u64,
     total: u64,
@@ -457,7 +460,7 @@ fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, w
     std::thread::spawn(move || {
         let res = work(&handle, cancel);
         jobs.lock().unwrap_or_else(|p| p.into_inner()).remove(&(kind.to_string(), source_id));
-        let error = res.err().map(|e| e.to_string());
+        let error = res.err().filter(|e| !matches!(e, ApiError::Cancelled)).map(|e| e.to_string());
         let _ = handle.emit("job-done", JobDone { kind, source_id, error });
     });
 }
@@ -476,7 +479,30 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
     spawn_job(handle, &app, "captions", source_id, move |h, cancel| {
         // Audio and model first, so a failure there leaves no empty Track behind.
         let media = with_api(h, |a| a.caption_media(source_id))?;
-        let audio = ffmpeg.speech_audio(Path::new(&media)).map_err(|e| ApiError::Media(e.to_string()))?;
+        let audio = match media {
+            CaptionMedia::File(path) => ffmpeg.speech_audio(Path::new(&path)).map_err(|e| ApiError::Media(e.to_string()))?,
+            CaptionMedia::Youtube(id) => {
+                // Only the audio stream, kept just long enough to decode it (ADR 0008).
+                let dir = h.state::<App>().paths.cache.join("youtube-audio");
+                std::fs::create_dir_all(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
+                let file = dir.join(format!("{id}.audio"));
+                let mut last = 0u64;
+                fukikae_api::youtube_audio(
+                    &id,
+                    &file,
+                    &mut |done, total| {
+                        if done == total || done.saturating_sub(last) >= total / 100 {
+                            last = done;
+                            let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "audio", source_id, done, total });
+                        }
+                    },
+                    &cancel,
+                )?;
+                let audio = ffmpeg.speech_audio(&file).map_err(|e| ApiError::Media(e.to_string()));
+                let _ = std::fs::remove_file(&file);
+                audio?
+            }
+        };
         let total = audio.len() as u64 * 1000 / 16_000;
         let whisper = engines.speech(&models)?;
         let job = with_api(h, |a| a.begin_captions(source_id))?;
@@ -490,7 +516,7 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
                 }
                 match with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text)) {
                     Ok(()) => {
-                        let _ = h.emit("job-progress", JobProgress { kind: "captions", source_id, done: seg.end_ms.min(total), total });
+                        let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "work", source_id, done: seg.end_ms.min(total), total });
                     }
                     Err(e) => {
                         failed = Some(e);
@@ -533,7 +559,7 @@ fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<(
                 Ok(vi) => with_api(h, |a| a.add_machine_translation(*line, &vi))?,
                 Err(_) => skipped += 1,
             }
-            let _ = h.emit("job-progress", JobProgress { kind: "translate", source_id, done: i as u64 + 1, total });
+            let _ = h.emit("job-progress", JobProgress { kind: "translate", phase: "work", source_id, done: i as u64 + 1, total });
         }
         if skipped > 0 {
             return Err(ApiError::Busy(format!("{skipped} câu không dịch được. Bạn có thể tự ghi bản dịch cho các câu đó.")));

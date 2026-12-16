@@ -3,7 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
 import { Popup } from "../components/Popup";
-import { JobBar, NeedModel, useJob, useModelReady } from "../components/Jobs";
+import { JobBar, ModelOffer, useJob, useModelReady } from "../components/Jobs";
 import { DictationPanel, ShadowPanel } from "../components/Practice";
 import { type MediaCtl, videoCtl, YouTubeFrame, ytErrorText } from "../components/YouTube";
 import { SUBTITLE_EXTS } from "../exts";
@@ -73,6 +73,27 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const captions = useJob("captions", id, () => void load());
   const translate = useJob("translate", id, () => void load());
   const mtReady = useModelReady("translation");
+  const speechReady = useModelReady("speech");
+
+  // Paste a link and everything happens (ADR 0008): captions when there are none,
+  // then machine translation for Lines without Vietnamese. Each runs once per visit.
+  const autoCaptions = useRef(false);
+  const autoTranslate = useRef(false);
+  useEffect(() => {
+    if (!data || autoCaptions.current || captions.job.running || !speechReady) return;
+    const video = data.source.kind === "youtube" || data.source.kind === "localVideo";
+    if (video && data.lines.length === 0) {
+      autoCaptions.current = true;
+      captions.start();
+    }
+  });
+  useEffect(() => {
+    if (!data || autoTranslate.current || translate.job.running || captions.job.running || !mtReady) return;
+    if (data.lines.length > 0 && data.lines.some((l) => !l.vi)) {
+      autoTranslate.current = true;
+      translate.start();
+    }
+  });
   const [credit, setCredit] = useState<string | null>(null);
   const speakLine = useCallback((text: string) => say(text).then(setCredit, (e) => toast(errorText(e))), [toast]);
 
@@ -640,7 +661,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                   </button>
                 </div>
               ) : (
-                mtReady === false && <NeedModel what="mô hình dịch máy (NLLB) để dịch các câu chưa có tiếng Việt" />
+                mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy NLLB để tự dịch các câu chưa có tiếng Việt" />
               ))}
             {machine && (
               <p className="mt-note">
@@ -795,7 +816,7 @@ function DocPane({ src, lines, cur, onPick }: { src: StudyData["source"]; lines:
 function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob> }) {
   const toast = useToast();
   const speechReady = useModelReady("speech");
-  const local = src.kind === "localVideo";
+  const local = src.kind === "localVideo" || src.kind === "youtube";
   const [err, setErr] = useState<string | null>(null);
   const pick = async () => {
     if (!inTauri) return;
@@ -830,7 +851,9 @@ function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"];
           <h2 className="side-h">Video này chưa có phụ đề tiếng Nhật</h2>
           {local ? (
             <>
-              <p className="muted">Fukikae có thể nghe video và tự tạo phụ đề tiếng Nhật ngay trên máy. Câu nào xong là học được câu đó. Video 10 phút mất khoảng 5 đến 10 phút.</p>
+              <p className="muted">
+                {src.kind === "youtube" ? "Fukikae sẽ lấy riêng phần âm thanh (không tải video), nghe và tự tạo phụ đề ngay trên máy." : "Fukikae nghe video và tự tạo phụ đề tiếng Nhật ngay trên máy."} Câu nào xong là học được câu đó, rồi tự dịch sang tiếng Việt. Video 10 phút mất khoảng 5 đến 10 phút.
+              </p>
               {captions.job.running ? (
                 <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
               ) : speechReady ? (
@@ -839,7 +862,7 @@ function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"];
                   Tạo phụ đề bằng Whisper
                 </button>
               ) : (
-                speechReady === false && <NeedModel what="mô hình tạo phụ đề (Whisper, khoảng 570 MB)" />
+                speechReady === false && <ModelOffer id="speech" also="translation" what="mô hình tạo phụ đề Whisper" />
               )}
               {captions.job.error && (
                 <p className="field-err" role="alert">

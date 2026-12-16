@@ -26,7 +26,7 @@
 
 ## Four kinds of source
 
-- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. Nothing is downloaded. A video without Japanese captions still plays; drop a subtitle file on it to study it line by line.
+- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. A video without Japanese captions gets them by itself: Fukikae fetches only its audio (never the video), Whisper writes the lines on your computer, NLLB adds the Vietnamese side, and the audio is deleted afterwards. The first time, it asks once to download the two models.
 - **Video on your computer** with `.srt .ass .vtt` subtitles, or subtitles inside an `.mkv`.
 - **PDF** with horizontal Japanese text: the page shows on the left, its sentences on the right. Vertical (tategaki) and scanned image-only PDFs are not supported yet, and the app says so.
 - **Pasted text**: paste any Japanese text, and it opens as sentences in the same reading view.
@@ -137,7 +137,7 @@ Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json
 - [UniDic](https://clrd.ninjal.ac.jp/unidic/) through [Lindera](https://github.com/lindera/lindera) for word splitting.
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
-- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads them.
+- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, for Whisper, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
 - Fonts: Be Vietnam Pro and BIZ UDPGothic, SIL Open Font License.
 
 ## License

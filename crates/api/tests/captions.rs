@@ -2,7 +2,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use fukikae_api::{import, Api, ApiError, OriginDto};
+use fukikae_api::{import, Api, ApiError, CaptionMedia, OriginDto};
 use fukikae_media::Ffmpeg;
 
 fn workdir(name: &str) -> PathBuf {
@@ -31,7 +31,7 @@ fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
     let id = video_without_japanese(&api, &dir);
 
     let job = api.begin_captions(id).unwrap();
-    assert!(job.media_path.ends_with(".mp4"));
+    assert!(matches!(&job.media, CaptionMedia::File(p) if p.ends_with(".mp4")));
     api.add_caption(job.track_id, 0, 1_400, "お寺に行きました。").unwrap();
 
     let early = api.study(id).unwrap();
@@ -48,7 +48,7 @@ fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
 }
 
 #[test]
-fn captions_are_only_made_for_local_video() {
+fn captions_are_only_made_for_video() {
     let dir = workdir("doc");
     let api = Api::open(&dir.join("data"), None).unwrap();
     let id = api.add_text("", "春が来た。").unwrap();
@@ -123,4 +123,18 @@ fn a_caption_run_that_made_no_lines_leaves_nothing_behind() {
     api.end_captions(id, job.track_id).unwrap();
 
     assert!(api.study(id).unwrap().source.ja_origin.is_none());
+}
+
+#[test]
+fn a_youtube_video_without_japanese_gets_captions_from_its_audio() {
+    let dir = workdir("yt");
+    let api = Api::open(&dir.join("data"), None).unwrap();
+    let id = api.add_youtube("dQw4w9WgXcQ", fukikae_youtube::Captions { title: "Vlog".into(), duration_ms: Some(61_000), ja: None, vi: None }).unwrap();
+
+    assert_eq!(api.caption_media(id).unwrap(), CaptionMedia::Youtube("dQw4w9WgXcQ".into()));
+    let job = api.begin_captions(id).unwrap();
+    api.add_caption(job.track_id, 0, 1_000, "こんにちは。").unwrap();
+    api.end_captions(id, job.track_id).unwrap();
+
+    assert_eq!(api.study(id).unwrap().source.ja_origin, Some(OriginDto::Whisper));
 }

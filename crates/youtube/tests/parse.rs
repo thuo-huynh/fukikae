@@ -91,3 +91,21 @@ fn live_fetch_of_a_captioned_video() {
     println!("{} {:?} ja={:?} vi={:?}", c.title, c.duration_ms, c.ja.as_ref().map(|(k, v)| (*k, v.len())), c.vi.as_ref().map(Vec::len));
     assert!(!c.title.is_empty());
 }
+
+#[test]
+fn the_audio_stream_is_picked_from_the_player_response() {
+    let p = parse_player(&fixture("player-nocaptions.json")).unwrap();
+
+    let a = p.best_audio().unwrap();
+
+    // AAC in mp4 (itag 140) is preferred; streams that need a signature are skipped.
+    assert_eq!(a.itag, 140);
+    assert_eq!(a.content_length, Some(990_000));
+    assert!(a.url.ends_with("itag=140"));
+    assert!(p.audio.iter().all(|f| f.itag != 139 && f.itag != 137));
+}
+
+#[test]
+fn a_player_without_streams_has_no_audio() {
+    assert!(parse_player(&fixture("player.json")).unwrap().best_audio().is_none());
+}

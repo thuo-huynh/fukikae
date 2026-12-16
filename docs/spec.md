@@ -51,7 +51,7 @@ Rules:
 | Kana/romaji | `wana_kana` | Dictation input normalisation |
 | Database | `rusqlite` (bundled) + `rusqlite_migration` | One file in the data folder |
 | Media | ffmpeg (LGPL build) as a Tauri sidecar | About 80 MB |
-| Speech | `whisper-rs` (whisper.cpp, CPU), model `ggml-large-v3-turbo-q5_0` (about 550 MB) | Local video only (ADR 0002, 0007) |
+| Speech | `whisper-rs` (whisper.cpp, CPU), model `ggml-large-v3-turbo-q5_0` (about 550 MB) | Local video, and YouTube videos without Japanese captions (audio only, ADR 0007, 0008) |
 | Translation | NLLB-200 distilled 600M, int8 ONNX, through `ort` (onnxruntime loaded at run time) + `tokenizers` | ADR 0007. opus-mt dropped: lower quality and needs CTranslate2 built per platform |
 | Voice | VOICEVOX CORE 0.16 C API, loaded at run time | ADR 0007. Original audio first, VOICEVOX second. Credit "VOICEVOX:<voice>" |
 | PDF | `pdfium-render` | Horizontal text only in v1 |

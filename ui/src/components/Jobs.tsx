@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { api, errorText, onEvent } from "../api";
 import { Icon } from "../Icons";
-import { fmtTime } from "../lib";
-import { href } from "../ui";
+import { fmtTime, formatBytes } from "../lib";
 import type { ModelInfo } from "../types";
 
 export type JobKind = "captions" | "translate";
 
 export interface JobState {
   running: boolean;
+  /** "audio" while a YouTube audio stream downloads. */
+  phase?: string;
   done: number;
   total: number;
   error: string | null;
@@ -31,12 +32,13 @@ export function useJob(kind: JobKind, sourceId: number, onLines: () => void) {
   useEffect(() => {
     const offP = onEvent<{
       kind: string;
+      phase: string;
       sourceId: number;
       done: number;
       total: number;
     }>("job-progress", (p) => {
       if (p.kind !== kind || p.sourceId !== sourceId) return;
-      setJob({ running: true, done: p.done, total: p.total, error: null });
+      setJob({ running: true, phase: p.phase, done: p.done, total: p.total, error: null });
       if (Date.now() - last.current > 1500) {
         last.current = Date.now();
         cb.current();
@@ -89,7 +91,9 @@ export function JobBar({ kind, job, onCancel }: { kind: JobKind; job: JobState; 
   if (!job.running) return null;
   const pct = job.total ? Math.min(100, (job.done / job.total) * 100) : 0;
   const text =
-    kind === "captions"
+    kind === "captions" && job.phase === "audio"
+      ? `Đang lấy âm thanh từ YouTube · ${Math.floor(pct)}%`
+      : kind === "captions"
       ? job.total
         ? `Đang tạo phụ đề · ${fmtTime(job.done)} / ${fmtTime(job.total)}`
         : "Đang đọc âm thanh của video…"
@@ -111,14 +115,70 @@ export function JobBar({ kind, job, onCancel }: { kind: JobKind; job: JobState; 
   );
 }
 
-/** Says a Model is needed, with the way to Settings. */
-export function NeedModel({ what }: { what: string }) {
+/**
+ * Offers to download a missing Model once; when it is ready the screen carries on by
+ * itself (the caller starts its Job when `useModelReady` turns true).
+ */
+export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: string; also?: ModelInfo["id"] }) {
+  const [info, setInfo] = useState<ModelInfo | null>(null);
+  const [extra, setExtra] = useState<ModelInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.models().then((ms) => {
+      setInfo(ms.find((m) => m.id === id) ?? null);
+      setExtra(ms.find((m) => m.id === also && m.state !== "ready") ?? null);
+    }, () => {});
+    const offP = onEvent<{ id: string; done: number }>("model-progress", (p) => {
+      if (p.id !== id) return;
+      setBusy(true);
+      setInfo((m) => (m ? { ...m, done: p.done } : m));
+    });
+    const offD = onEvent<{ id: string; error: string | null }>("model-done", (d) => {
+      if (d.id !== id) return;
+      setBusy(false);
+      setError(d.error);
+    });
+    return () => {
+      offP();
+      offD();
+    };
+  }, [id, also]);
+  if (!info) return null;
+  const pct = info.size ? Math.min(100, (info.done / info.size) * 100) : 0;
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.modelDownload(id);
+      // The next step (machine translation) downloads alongside, so the whole run needs one click.
+      if (extra) await api.modelDownload(extra.id);
+    } catch (e) {
+      setBusy(false);
+      setError(errorText(e));
+    }
+  };
   return (
-    <p className="muted small need-model">
-      <Icon name="chip" />
-      <span>
-        Cần tải {what} trước. <a href={href({ name: "settings" })}>Mở Cài đặt</a>
-      </span>
-    </p>
+    <div className="model-offer">
+      <p className="small">
+        <Icon name="chip" /> Cần {what} ({formatBytes(info.size)})
+        {extra ? ` và mô hình dịch máy (${formatBytes(extra.size)})` : ""}, tải một lần rồi dùng không cần mạng.
+      </p>
+      {busy ? (
+        <div className="job-text">
+          <span className="small muted">
+            Đang tải {formatBytes(info.done)} / {formatBytes(info.size)}. Xong sẽ tự chạy tiếp.
+          </span>
+          <span className="meter" aria-hidden="true">
+            <span style={{ width: `${pct}%` }} />
+          </span>
+        </div>
+      ) : (
+        <button className="btn btn-primary sm" type="button" onClick={start}>
+          {info.state === "partial" ? "Tải tiếp và chạy" : "Tải về và chạy"}
+        </button>
+      )}
+      {error && <p className="field-err small">{error}</p>}
+    </div>
   );
 }

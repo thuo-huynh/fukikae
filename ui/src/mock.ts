@@ -103,7 +103,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const item = LIB.find((l) => l.id === id) ?? LIB[0];
       const kind = item?.kind ?? "localVideo";
       const doc = kind === "text" || kind === "pdf";
-      const lines = doc ? LINES.map((l) => ({ ...l, startMs: 0, endMs: 0, vi: null })) : LINES;
+      const lines = location.search.includes("nolines") ? [] : doc ? LINES.map((l) => ({ ...l, startMs: 0, endMs: 0, vi: null })) : LINES;
       const s: Study = {
         source: { id, title: item?.title ?? "京都の古いお寺を歩く", kind, mediaPath: kind === "youtube" ? "M7lc1UVf-VE" : "", durationMs: item?.durationMs ?? null, offsetMs: 0, progressLineId: doc ? null : 3, jaOrigin: item?.jaOrigin ?? "file", viOrigin: item?.viOrigin ?? null },
         lines,

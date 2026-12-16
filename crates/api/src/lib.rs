@@ -60,8 +60,12 @@ pub enum ApiError {
     /// A sentence for the learner, already in Vietnamese.
     #[error("{0}")]
     Busy(String),
-    #[error("Chỉ tạo phụ đề được cho video trên máy.")]
+    #[error("Chỉ tạo phụ đề được cho video.")]
     CaptionsNeedVideo,
+    #[error("Đã dừng.")]
+    Cancelled,
+    #[error("YouTube không cho lấy âm thanh của video này ({0}). Bạn vẫn dùng file phụ đề được.")]
+    YoutubeAudio(String),
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
     #[error("Đã tạm dừng tải.")]
@@ -222,16 +226,17 @@ impl Api {
     /// Starts a Whisper Track for a local video. Lines are added with [`Api::add_caption`]
     /// as they finish, and are studied from the first one.
     pub fn begin_captions(&self, source_id: i64) -> Result<CaptionJob> {
-        let media_path = self.caption_media(source_id)?;
+        let media = self.caption_media(source_id)?;
         let track_id = self.store.add_track(source_id, Lang::Ja, TrackOrigin::Whisper, &[])?;
-        Ok(CaptionJob { track_id, media_path })
+        Ok(CaptionJob { track_id, media })
     }
 
-    /// The file Whisper listens to; only local video gets captions.
-    pub fn caption_media(&self, source_id: i64) -> Result<String> {
+    /// What Whisper listens to: a local file, or a YouTube video's audio stream.
+    pub fn caption_media(&self, source_id: i64) -> Result<CaptionMedia> {
         let src = self.store.source(source_id)?;
         match (src.kind, src.media_path) {
-            (SourceKind::LocalVideo, Some(media_path)) => Ok(media_path),
+            (SourceKind::LocalVideo, Some(path)) => Ok(CaptionMedia::File(path)),
+            (SourceKind::Youtube, Some(id)) => Ok(CaptionMedia::Youtube(id)),
             _ => Err(ApiError::CaptionsNeedVideo),
         }
     }
@@ -563,11 +568,21 @@ pub fn youtube_id(link: &str) -> Result<String> {
 /// Fetches a video's captions. Only a network failure is an error: when YouTube refuses the
 /// request or its response is not understood, the video is still added without captions
 /// (ADR 0006), the embedded player shows whether it plays, and a subtitle file can be dropped.
+/// Downloads only the audio of a YouTube video to `dest` for Whisper (ADR 0008).
+pub fn youtube_audio(video_id: &str, dest: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &std::sync::atomic::AtomicBool) -> Result<()> {
+    use fukikae_youtube::YtError;
+    fukikae_youtube::download_audio(video_id, dest, progress, cancel).map_err(|e| match e {
+        YtError::Cancelled => ApiError::Cancelled,
+        YtError::Network(m) | YtError::Disk(m) => ApiError::YoutubeNetwork(m),
+        YtError::Unplayable(m) | YtError::Changed(m) => ApiError::YoutubeAudio(m),
+    })
+}
+
 pub fn fetch_youtube(video_id: &str) -> Result<fukikae_youtube::Captions> {
     use fukikae_youtube::YtError;
     match fukikae_youtube::fetch(video_id) {
         Ok(c) => Ok(c),
-        Err(YtError::Network(e)) => Err(ApiError::YoutubeNetwork(e)),
-        Err(YtError::Unplayable(_) | YtError::Changed(_)) => Ok(fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }),
+        Err(YtError::Network(e) | YtError::Disk(e)) => Err(ApiError::YoutubeNetwork(e)),
+        Err(YtError::Unplayable(_) | YtError::Changed(_) | YtError::Cancelled) => Ok(fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }),
     }
 }
