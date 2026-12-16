@@ -1,6 +1,6 @@
 //! Everything the app window can ask for. The Tauri shell is a thin layer over [`Api`];
 //! this crate has no window and is tested directly.
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use fukikae_core::analyze::{self, Analyzer};
@@ -16,6 +16,7 @@ mod dto;
 
 pub use dto::*;
 pub use fukikae_core::review::Grade;
+pub use fukikae_youtube::ytdlp::YtDlp;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -565,24 +566,61 @@ pub fn youtube_id(link: &str) -> Result<String> {
     fukikae_youtube::video_id(link).ok_or(ApiError::InvalidYoutubeLink)
 }
 
-/// Fetches a video's captions. Only a network failure is an error: when YouTube refuses the
-/// request or its response is not understood, the video is still added without captions
-/// (ADR 0006), the embedded player shows whether it plays, and a subtitle file can be dropped.
-/// Downloads only the audio of a YouTube video to `dest` for Whisper (ADR 0008).
-pub fn youtube_audio(video_id: &str, dest: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &std::sync::atomic::AtomicBool) -> Result<()> {
+/// yt-dlp is updated at most once per run of the app, the first time YouTube refuses it.
+static YTDLP_UPDATED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Runs `f` with yt-dlp; when YouTube refuses it or answers in a way it no longer
+/// understands, updates yt-dlp once and tries again (ADR 0009).
+fn with_fresh_ytdlp<T>(y: &YtDlp, mut f: impl FnMut(&YtDlp) -> std::result::Result<T, fukikae_youtube::YtError>) -> std::result::Result<T, fukikae_youtube::YtError> {
     use fukikae_youtube::YtError;
-    fukikae_youtube::download_audio(video_id, dest, progress, cancel).map_err(|e| match e {
+    use std::sync::atomic::Ordering;
+    match f(y) {
+        Err(YtError::Unplayable(_) | YtError::Changed(_)) if !YTDLP_UPDATED.swap(true, Ordering::Relaxed) && y.update().is_ok() => f(y),
+        other => other,
+    }
+}
+
+fn no_captions() -> fukikae_youtube::Captions {
+    fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }
+}
+
+/// Fetches a video's captions, through yt-dlp when the app has it (ADR 0009), else through
+/// the built-in adapter. Only a network failure is an error: when YouTube refuses the request
+/// or its response is not understood, the video is still added without captions (ADR 0006),
+/// and the audio route or a subtitle file can fill it. `work` holds yt-dlp's caption files briefly.
+pub fn fetch_youtube(video_id: &str, ytdlp: Option<&YtDlp>, work: &Path) -> Result<fukikae_youtube::Captions> {
+    use fukikae_youtube::YtError;
+    if let Some(y) = ytdlp {
+        match with_fresh_ytdlp(y, |y| y.captions(video_id, work)) {
+            Ok(c) => return Ok(c),
+            Err(YtError::Network(e)) => return Err(ApiError::YoutubeNetwork(e)),
+            Err(_) => {}
+        }
+    }
+    match fukikae_youtube::fetch(video_id) {
+        Ok(c) => Ok(c),
+        Err(YtError::Network(e) | YtError::Disk(e)) => Err(ApiError::YoutubeNetwork(e)),
+        Err(YtError::Unplayable(_) | YtError::Changed(_) | YtError::Cancelled) => Ok(no_captions()),
+    }
+}
+
+/// Downloads only the audio of a YouTube video into `dir` for Whisper (ADR 0008), through
+/// yt-dlp when the app has it (ADR 0009). Returns the file, which the caller deletes.
+pub fn youtube_audio(video_id: &str, ytdlp: Option<&YtDlp>, dir: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &std::sync::atomic::AtomicBool) -> Result<PathBuf> {
+    use fukikae_youtube::YtError;
+    let res = match ytdlp {
+        Some(y) => with_fresh_ytdlp(y, |y| y.audio(video_id, dir, &mut *progress, cancel)),
+        None => {
+            let dest = dir.join(format!("{video_id}.audio"));
+            std::fs::create_dir_all(dir)
+                .map_err(|e| YtError::Disk(e.to_string()))
+                .and_then(|_| fukikae_youtube::download_audio(video_id, &dest, progress, cancel))
+                .map(|_| dest)
+        }
+    };
+    res.map_err(|e| match e {
         YtError::Cancelled => ApiError::Cancelled,
         YtError::Network(m) | YtError::Disk(m) => ApiError::YoutubeNetwork(m),
         YtError::Unplayable(m) | YtError::Changed(m) => ApiError::YoutubeAudio(m),
     })
-}
-
-pub fn fetch_youtube(video_id: &str) -> Result<fukikae_youtube::Captions> {
-    use fukikae_youtube::YtError;
-    match fukikae_youtube::fetch(video_id) {
-        Ok(c) => Ok(c),
-        Err(YtError::Network(e) | YtError::Disk(e)) => Err(ApiError::YoutubeNetwork(e)),
-        Err(YtError::Unplayable(_) | YtError::Changed(_) | YtError::Cancelled) => Ok(fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }),
-    }
 }

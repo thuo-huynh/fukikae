@@ -4,6 +4,7 @@
 #   app/resources/dict.sqlite                               (JMdict from jmdict-simplified + Unihan)
 #   app/resources/pdfium.dll                                (PDF text, bblanchon/pdfium-binaries)
 #   app/resources/onnxruntime.dll                           (machine translation, microsoft/onnxruntime, ADR 0007)
+#   app/binaries/yt-dlp-<triple>.exe                        (YouTube captions and audio, yt-dlp/yt-dlp, ADR 0009)
 # Run from the repository root (Git Bash on Windows, or CI).
 set -euo pipefail
 
@@ -22,6 +23,9 @@ curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/
 extract "$work/ffmpeg.zip" "$work/ffmpeg"
 cp "$(find "$work/ffmpeg" -name ffmpeg.exe | head -1)" "app/binaries/ffmpeg-$TRIPLE.exe"
 cp "$(find "$work/ffmpeg" -name ffprobe.exe | head -1)" "app/binaries/ffprobe-$TRIPLE.exe"
+
+echo "== yt-dlp (Unlicense); the app updates its own copy with -U"
+curl -fsSL -o "app/binaries/yt-dlp-$TRIPLE.exe" https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
 
 echo "== pdfium"
 curl -fsSL -o "$work/pdfium.tgz" https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz

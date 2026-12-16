@@ -1,0 +1,3 @@
+{"id": "abc123def45", "title": "京都のお寺", "duration": 61.5,
+ "subtitles": {"live_chat": [{"ext": "json"}], "vi": [{"ext": "json3", "url": "https://example.invalid/vi"}]},
+ "automatic_captions": {"ja-orig": [{"ext": "json3", "url": "https://example.invalid/ja-orig"}], "ja": [{"ext": "json3"}], "en": [{"ext": "json3"}], "vi": [{"ext": "json3"}]}}

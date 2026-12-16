@@ -122,6 +122,29 @@ fn ffmpeg() -> Ffmpeg {
     }
 }
 
+/// yt-dlp (ADR 0009). The installer puts `yt-dlp.exe` next to the app, which may not be
+/// writable, so it runs from a copy in the data folder that `-U` can update. A newer copy
+/// shipped by an app update replaces it. In development it comes from PATH.
+fn ytdlp(paths: &Paths) -> Option<fukikae_api::YtDlp> {
+    let name = format!("yt-dlp{}", std::env::consts::EXE_SUFFIX);
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let bundled = dir.join(&name);
+    let ffmpeg_dir = dir.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX)).exists().then(|| dir.clone());
+    if bundled.exists() {
+        let copy = paths.data.join("tools").join(&name);
+        let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        if modified(&copy).is_none() || modified(&bundled) > modified(&copy) {
+            let ok = std::fs::create_dir_all(copy.parent()?).and_then(|_| std::fs::copy(&bundled, &copy)).is_ok();
+            if !ok {
+                return Some(fukikae_api::YtDlp { exe: bundled, ffmpeg_dir });
+            }
+        }
+        return Some(fukikae_api::YtDlp { exe: copy, ffmpeg_dir });
+    }
+    let on_path = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).map(|d| d.join(&name)).find(|p| p.is_file()))?;
+    Some(fukikae_api::YtDlp { exe: on_path, ffmpeg_dir })
+}
+
 /// Lets the webview load one video or PDF file. Only those extensions, so a crafted backup
 /// cannot open other files to the asset protocol.
 fn allow_media(app: &AppHandle, path: &str) {
@@ -177,7 +200,7 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     if let Some(existing) = app.with(|a| Ok(a.find_youtube(&id)?.filter(|&s| a.has_japanese(s).unwrap_or(false))))? {
         return Ok(existing);
     }
-    let captions = fukikae_api::fetch_youtube(&id)?;
+    let captions = fukikae_api::fetch_youtube(&id, ytdlp(&app.paths).as_ref(), &app.paths.cache.join("youtube-captions"))?;
     app.with(|a| a.add_youtube(&id, captions))
 }
 
@@ -483,13 +506,13 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
             CaptionMedia::File(path) => ffmpeg.speech_audio(Path::new(&path)).map_err(|e| ApiError::Media(e.to_string()))?,
             CaptionMedia::Youtube(id) => {
                 // Only the audio stream, kept just long enough to decode it (ADR 0008).
-                let dir = h.state::<App>().paths.cache.join("youtube-audio");
-                std::fs::create_dir_all(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))?;
-                let file = dir.join(format!("{id}.audio"));
+                let state = h.state::<App>();
+                let dir = state.paths.cache.join("youtube-audio");
                 let mut last = 0u64;
-                fukikae_api::youtube_audio(
+                let file = fukikae_api::youtube_audio(
                     &id,
-                    &file,
+                    ytdlp(&state.paths).as_ref(),
+                    &dir,
                     &mut |done, total| {
                         if done == total || done.saturating_sub(last) >= total / 100 {
                             last = done;

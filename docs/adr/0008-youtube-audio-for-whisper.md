@@ -10,7 +10,7 @@ The learner chose this knowing that downloading from YouTube goes against YouTub
 
 - Keep ADR 0002 and ask for a subtitle file: rejected, the learner wants paste-and-go.
 - Record the embedded player's sound: not possible from the IFrame player inside WebView2.
-- Bundle yt-dlp: a large, fast-moving extra program; the player response already carries plain audio URLs.
+- Bundle yt-dlp: a large, fast-moving extra program; the player response already carries plain audio URLs. (Reversed the same day by ADR 0009.)
 
 ## Consequences
 

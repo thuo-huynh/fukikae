@@ -68,7 +68,7 @@ Open **Settings → Từ điển và mô hình** to download each model once; af
 
 | Platform | How |
 |---|---|
-| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, pdfium, onnxruntime and the dictionary are included. |
+| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, yt-dlp, pdfium, onnxruntime and the dictionary are included. |
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
@@ -82,7 +82,7 @@ Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (
 
 ## Build from source
 
-Needs Rust, Node 22, ffmpeg on PATH for development, pdfium for the PDF tests (set `FUKIKAE_PDFIUM` to the folder holding `libpdfium.so` / `pdfium.dll`, from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Needs Rust, Node 22, ffmpeg (and yt-dlp, for YouTube) on PATH for development, pdfium for the PDF tests (set `FUKIKAE_PDFIUM` to the folder holding `libpdfium.so` / `pdfium.dll`, from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 npm --prefix ui install
@@ -112,7 +112,7 @@ crates/store    SQLite schema and repositories
 crates/dict     JMdict + Hán Việt dictionary builder and lookup
 crates/media    ffmpeg: probe, remux for WebView2, embedded subtitles
 crates/doc      PDF text through pdfium, vertical and image-only detection
-crates/youtube  YouTube link parsing and captions (unofficial endpoint, kept in one place)
+crates/youtube  YouTube link parsing, captions and audio through yt-dlp, built-in fallback (kept in one place)
 docs/           Spec, decisions (docs/adr), tickets, design, README images
 scripts/        prepare-release.sh, screenshots.mjs
 ```
@@ -136,6 +136,7 @@ Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json
 - Hán Việt readings from the `kVietnamese` field of [Unihan](https://www.unicode.org/charts/unihan.html).
 - [UniDic](https://clrd.ninjal.ac.jp/unidic/) through [Lindera](https://github.com/lindera/lindera) for word splitting.
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) to read YouTube captions and fetch audio; the app keeps its copy up to date.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
 - YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, for Whisper, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
 - Fonts: Be Vietnam Pro and BIZ UDPGothic, SIL Open Font License.
