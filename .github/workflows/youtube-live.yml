@@ -22,4 +22,4 @@ jobs:
       - name: Live YouTube tests
         env:
           FUKIKAE_YT_ID: ${{ inputs.video }}
-        run: cargo test -p fukikae-youtube -- --ignored --nocapture
+        run: cargo test --no-fail-fast -p fukikae-youtube -- --ignored --nocapture
