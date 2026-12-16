@@ -37,6 +37,13 @@ jobs:
     env:
       TAG: ${{ needs.tag.outputs.tag }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # whisper.cpp would otherwise be tuned to the runner's CPU (AVX-512 on Azure) and
+      # crash with an illegal instruction on most home PCs. AVX2 runs on any x64 CPU since 2013.
+      GGML_NATIVE: "OFF"
+      GGML_AVX: "ON"
+      GGML_AVX2: "ON"
+      GGML_FMA: "ON"
+      GGML_F16C: "ON"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +54,10 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
+      # whisper-rs-sys does not rebuild when GGML_* change, so they are part of the cache key.
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ggml-avx2
       - run: npm ci
         working-directory: ui
       - name: Check every version matches the tag
