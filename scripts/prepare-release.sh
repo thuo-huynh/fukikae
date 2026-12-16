@@ -22,8 +22,9 @@ echo "== ffmpeg (LGPL)"
 # BtbN replaces its "latest" assets every day; while that runs the file is briefly missing,
 # so fall back to the newest win64 LGPL zip found in its recent releases.
 if ! curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip; then
+  gh api "repos/BtbN/FFmpeg-Builds/releases?per_page=5" --jq '.[] | .tag_name + ": " + ([.assets[].name | select(test("win64"))] | join(" "))' || true
   url=$(gh api "repos/BtbN/FFmpeg-Builds/releases?per_page=10" \
-    --jq '[.[].assets[] | select(.name | test("^ffmpeg-(master|n[0-9.]+)-latest-win64-lgpl(-[0-9.]+)?\\.zip$"))][0].browser_download_url')
+    --jq '[.[].assets[] | select((.name | test("win64-lgpl")) and (.name | endswith(".zip")) and (.name | test("shared") | not))][0].browser_download_url')
   echo "latest ffmpeg missing, using $url"
   curl -fsSL -o "$work/ffmpeg.zip" "$url"
 fi
