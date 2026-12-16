@@ -1,0 +1,25 @@
+name: YouTube live
+
+# Runs the ignored tests that need youtube.com (captions and the audio
+# stream, ADR 0006 and 0008). Not part of CI: YouTube may refuse runners.
+
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: YouTube video id
+        required: false
+        default: s_9HjSpxPj8
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Live YouTube tests
+        env:
+          FUKIKAE_YT_ID: ${{ inputs.video }}
+        run: cargo test -p fukikae-youtube -- --ignored --nocapture

@@ -64,3 +64,18 @@ fn a_cancelled_download_leaves_no_file() {
     assert!(!dest.exists());
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "the part file is removed too");
 }
+
+/// Needs youtube.com: `FUKIKAE_YT_ID=<id> cargo test -p fukikae-youtube -- --ignored live_audio`.
+#[test]
+#[ignore]
+fn live_audio_of_a_video() {
+    let id = std::env::var("FUKIKAE_YT_ID").unwrap_or_else(|_| "s_9HjSpxPj8".into());
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("a.audio");
+    let mut last = (0, 0);
+    fukikae_youtube::download_audio(&id, &dest, &mut |d, t| last = (d, t), &AtomicBool::new(false)).unwrap();
+    let len = std::fs::metadata(&dest).unwrap().len();
+    println!("audio {len} bytes, progress {last:?}");
+    assert!(len > 50_000);
+    assert_eq!(last.0, last.1);
+}
