@@ -1,0 +1,26 @@
+name: LLM probe
+
+# Manual: finds TranslateGemma GGUF builds and the llama.cpp release files, so the
+# model registry can pin them (ADR 0010). Prints only public metadata.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: GGUF repositories on Hugging Face
+        run: |
+          curl -fsSL "https://huggingface.co/api/models?search=translategemma-4b&limit=40" | jq -r '.[] | "\(.id) gated=\(.gated) downloads=\(.downloads)"'
+      - name: Files of the main candidates
+        run: |
+          for r in $(curl -fsSL "https://huggingface.co/api/models?search=translategemma-4b&limit=40" | jq -r '.[] | select(.id|test("gguf";"i")) | .id' | head -8); do
+            echo "== $r"
+            curl -fsSL "https://huggingface.co/api/models/$r/tree/main" | jq -r '.[] | "\(.path) \(.size) \(.lfs.oid // "")"' || true
+          done
+      - name: llama.cpp latest release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/ggml-org/llama.cpp/releases/latest --jq '.tag_name, (.assets[] | "\(.name) \(.size)")'
