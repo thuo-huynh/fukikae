@@ -19,7 +19,14 @@ extract() {
 mkdir -p app/binaries app/resources
 
 echo "== ffmpeg (LGPL)"
-curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip
+# BtbN replaces its "latest" assets every day; while that runs the file is briefly missing,
+# so fall back to the newest win64 LGPL zip found in its recent releases.
+if ! curl -fsSL -o "$work/ffmpeg.zip" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip; then
+  url=$(gh api "repos/BtbN/FFmpeg-Builds/releases?per_page=10" \
+    --jq '[.[].assets[] | select(.name | test("^ffmpeg-(master|n[0-9.]+)-latest-win64-lgpl(-[0-9.]+)?\\.zip$"))][0].browser_download_url')
+  echo "latest ffmpeg missing, using $url"
+  curl -fsSL -o "$work/ffmpeg.zip" "$url"
+fi
 extract "$work/ffmpeg.zip" "$work/ffmpeg"
 cp "$(find "$work/ffmpeg" -name ffmpeg.exe | head -1)" "app/binaries/ffmpeg-$TRIPLE.exe"
 cp "$(find "$work/ffmpeg" -name ffprobe.exe | head -1)" "app/binaries/ffprobe-$TRIPLE.exe"

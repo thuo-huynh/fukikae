@@ -156,6 +156,8 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     case "set_setting":
       settings[a.key as string] = a.value as string;
       return r(undefined);
+    case "interrupted":
+      return r(location.search.includes("crash") ? ["tạo phụ đề, bài 3: nạp mô hình Whisper (1520 giây âm thanh) (2026-12-16 21:01)"] : []);
     case "data_info": {
       const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", hasDictionary: true, version: "0.1.0" };
       return r(d);

@@ -1431,7 +1431,7 @@ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "fukikae"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "chrono",
  "fukikae-api",
@@ -1451,7 +1451,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-api"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1470,7 +1470,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-core"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "chrono",
  "lindera",
@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-dict"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-doc"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "fukikae-core",
  "pdfium-render",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-media"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-models"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "flate2",
  "serde",
@@ -1525,7 +1525,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-speech"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "fukikae-core",
  "fukikae-media",
@@ -1535,7 +1535,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-store"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1547,7 +1547,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-translate"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "ort",
  "thiserror 2.0.21",
@@ -1556,7 +1556,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-voice"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "libloading 0.9.1",
  "serde",
@@ -1567,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-youtube"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "fukikae-core",
  "serde",

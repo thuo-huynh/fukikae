@@ -76,6 +76,11 @@ function Shell() {
   const importer = useImporter(route.name === "study" ? route.id : null);
   const [due, setDue] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [crashed, setCrashed] = useState<string[]>([]);
+
+  useEffect(() => {
+    api.interrupted().then(setCrashed, () => {});
+  }, []);
 
   useEffect(() => {
     api.home().then((h) => setDue(h.dueCount), () => {});
@@ -133,6 +138,26 @@ function Shell() {
       {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
       {route.name === "review" && <Review onDue={setDue} />}
       {route.name === "settings" && <SettingsScreen />}
+
+      {crashed.length > 0 && (
+        <div className="crash-note" role="alert">
+          <b>Lần trước Fukikae bị tắt đột ngột khi đang làm:</b>
+          <ul>
+            {crashed.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+          <p className="muted small">Chi tiết nằm trong nhật ký. Gửi file fukikae.log cho người phát triển để tìm lỗi.</p>
+          <div className="toggles">
+            <button className="btn btn-quiet sm" type="button" onClick={() => api.openLogs().catch((e) => toast(errorText(e)))}>
+              Mở thư mục nhật ký
+            </button>
+            <button className="btn btn-quiet sm" type="button" onClick={() => setCrashed([])}>
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
 
       {(dragging || importer.busy) && (
         <div className="drop-veil" role="status">

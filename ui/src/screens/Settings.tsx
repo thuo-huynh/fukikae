@@ -136,6 +136,15 @@ export function SettingsScreen() {
           </div>
           <div className="set-row">
             <div>
+              <b>Nhật ký lỗi</b>
+              <p className="muted small">Các bước app đã chạy và lỗi gặp phải, trong file fukikae.log. Gửi file này khi báo lỗi.</p>
+            </div>
+            <button className="btn btn-quiet sm" type="button" onClick={() => api.openLogs().catch((e) => toast(errorText(e)))}>
+              Mở thư mục nhật ký
+            </button>
+          </div>
+          <div className="set-row">
+            <div>
               <b>Sao lưu</b>
               <p className="muted small">Xuất từ đã lưu, lịch ôn và thư viện ra một file để chuyển máy. File video không nằm trong bản sao lưu.</p>
             </div>

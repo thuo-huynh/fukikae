@@ -47,6 +47,9 @@ export const api = {
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
+  openLogs: () => invoke<void>("open_logs"),
+  /** Steps still running when the app last closed: it crashed or was killed. */
+  interrupted: async () => (await invoke<string[] | undefined>("interrupted")) ?? [],
   exportBackup: (to: string) => invoke<void>("export_backup", { to }),
   restoreBackup: (from: string) => invoke<void>("restore_backup", { from }),
 };

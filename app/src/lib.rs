@@ -14,6 +14,9 @@ use fukikae_models::{Models, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+mod log;
+use log::Step;
+
 type Res<T> = Result<T, ApiError>;
 
 struct Paths {
@@ -200,7 +203,10 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     if let Some(existing) = app.with(|a| Ok(a.find_youtube(&id)?.filter(|&s| a.has_japanese(s).unwrap_or(false))))? {
         return Ok(existing);
     }
-    let captions = fukikae_api::fetch_youtube(&id, ytdlp(&app.paths).as_ref(), &app.paths.cache.join("youtube-captions"))?;
+    let tool = ytdlp(&app.paths);
+    log::info(&format!("add YouTube {id} with {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "the built-in reader".into())));
+    let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions")).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
+    log::info(&format!("YouTube {id}: ja={:?} vi={}", captions.ja.as_ref().map(|(k, c)| (k, c.len())), captions.vi.is_some()));
     app.with(|a| a.add_youtube(&id, captions))
 }
 
@@ -330,6 +336,18 @@ fn data_info(app: State<App>) -> DataInfo {
 #[tauri::command(async)]
 fn open_data_dir(handle: AppHandle, app: State<App>) -> Res<()> {
     handle.opener().open_path(app.paths.data.display().to_string(), None::<&str>).map_err(|e| ApiError::File { path: app.paths.data.display().to_string(), reason: e.to_string() })
+}
+
+#[tauri::command(async)]
+fn open_logs(handle: AppHandle) -> Res<()> {
+    let dir = log::dir().ok_or_else(|| ApiError::Store("chưa có nhật ký".into()))?;
+    handle.opener().open_path(dir.display().to_string(), None::<&str>).map_err(|e| ApiError::File { path: dir.display().to_string(), reason: e.to_string() })
+}
+
+/// Steps that were still running when the app last closed: it was killed or crashed.
+#[tauri::command]
+fn interrupted() -> Vec<String> {
+    log::interrupted_steps()
 }
 
 #[tauri::command(async)]
@@ -470,7 +488,7 @@ struct JobDone {
 }
 
 /// Runs `work` on its own thread as the one Job of `kind` for a Source, then emits `job-done`.
-fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, work: impl FnOnce(&AppHandle, Arc<AtomicBool>) -> Res<()> + Send + 'static) {
+fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, work: impl FnOnce(&AppHandle, Arc<AtomicBool>, &Step) -> Res<()> + Send + 'static) {
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut jobs = app.jobs.lock().unwrap_or_else(|p| p.into_inner());
@@ -481,8 +499,22 @@ fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, w
     }
     let jobs = app.jobs.clone();
     std::thread::spawn(move || {
-        let res = work(&handle, cancel);
+        let label = match kind {
+            "captions" => "tạo phụ đề",
+            "translate" => "dịch máy",
+            other => other,
+        };
+        let step = Step::begin(&format!("{kind}-{source_id}"), &format!("{label}, bài {source_id}"));
+        // A panic is logged by the hook; it must still end the Job so the UI does not wait forever.
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&handle, cancel, &step)))
+            .unwrap_or_else(|_| Err(ApiError::Media("Lỗi không mong muốn, chi tiết trong nhật ký (Cài đặt, Mở thư mục nhật ký).".into())));
         jobs.lock().unwrap_or_else(|p| p.into_inner()).remove(&(kind.to_string(), source_id));
+        match &res {
+            Err(ApiError::Cancelled) => log::info(&format!("{kind} {source_id}: stopped")),
+            Err(e) => log::error(&format!("{kind} {source_id}: {e}")),
+            Ok(()) => {}
+        }
+        drop(step);
         let error = res.err().filter(|e| !matches!(e, ApiError::Cancelled)).map(|e| e.to_string());
         let _ = handle.emit("job-done", JobDone { kind, source_id, error });
     });
@@ -499,19 +531,24 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
         return Err(ApiError::ModelMissing(SPEECH_NAME.into()));
     }
     let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), app.ffmpeg.clone());
-    spawn_job(handle, &app, "captions", source_id, move |h, cancel| {
+    spawn_job(handle, &app, "captions", source_id, move |h, cancel, step| {
         // Audio and model first, so a failure there leaves no empty Track behind.
         let media = with_api(h, |a| a.caption_media(source_id))?;
         let audio = match media {
-            CaptionMedia::File(path) => ffmpeg.speech_audio(Path::new(&path)).map_err(|e| ApiError::Media(e.to_string()))?,
+            CaptionMedia::File(path) => {
+                step.set("đọc âm thanh từ video bằng ffmpeg");
+                ffmpeg.speech_audio(Path::new(&path)).map_err(|e| ApiError::Media(e.to_string()))?
+            }
             CaptionMedia::Youtube(id) => {
                 // Only the audio stream, kept just long enough to decode it (ADR 0008).
                 let state = h.state::<App>();
                 let dir = state.paths.cache.join("youtube-audio");
                 let mut last = 0u64;
+                let tool = ytdlp(&state.paths);
+                step.set(&format!("lấy âm thanh YouTube {id} bằng {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "bộ đọc có sẵn".into())));
                 let file = fukikae_api::youtube_audio(
                     &id,
-                    ytdlp(&state.paths).as_ref(),
+                    tool.as_ref(),
                     &dir,
                     &mut |done, total| {
                         if done == total || done.saturating_sub(last) >= total / 100 {
@@ -521,13 +558,16 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
                     },
                     &cancel,
                 )?;
+                step.set(&format!("đọc âm thanh {} bằng ffmpeg", file.display()));
                 let audio = ffmpeg.speech_audio(&file).map_err(|e| ApiError::Media(e.to_string()));
                 let _ = std::fs::remove_file(&file);
                 audio?
             }
         };
         let total = audio.len() as u64 * 1000 / 16_000;
+        step.set(&format!("nạp mô hình Whisper ({} giây âm thanh)", total / 1000));
         let whisper = engines.speech(&models)?;
+        step.set("Whisper đang nghe");
         let job = with_api(h, |a| a.begin_captions(source_id))?;
         let mut failed: Option<ApiError> = None;
         let stop = cancel.clone();
@@ -568,9 +608,11 @@ fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<(
         return Err(ApiError::ModelMissing(TRANSLATION_NAME.into()));
     }
     let (models, engines) = (app.models.clone(), app.engines.clone());
-    spawn_job(handle, &app, "translate", source_id, move |h, cancel| {
+    spawn_job(handle, &app, "translate", source_id, move |h, cancel, step| {
         let todo = with_api(h, |a| a.untranslated(source_id))?;
+        step.set("nạp mô hình NLLB");
         let translator = engines.translator(&models)?;
+        step.set(&format!("dịch {} câu", todo.len()));
         let total = todo.len() as u64;
         let mut skipped = 0;
         for (i, (line, ja)) in todo.iter().enumerate() {
@@ -580,7 +622,10 @@ fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<(
             // One Line the model cannot handle must not stop the rest.
             match translator.translate(ja) {
                 Ok(vi) => with_api(h, |a| a.add_machine_translation(*line, &vi))?,
-                Err(_) => skipped += 1,
+                Err(e) => {
+                    log::error(&format!("translate line {line}: {e}"));
+                    skipped += 1;
+                }
             }
             let _ = h.emit("job-progress", JobProgress { kind: "translate", phase: "work", source_id, done: i as u64 + 1, total });
         }
@@ -611,7 +656,8 @@ struct Speech {
 /// Speaks Japanese text with VOICEVOX. The WAV is cached by text and voice.
 #[tauri::command(async)]
 fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
-    let voice = app.engines.voice(&app.models)?;
+    let _step = Step::begin("voice", "đọc bằng VOICEVOX");
+    let voice = app.engines.voice(&app.models).inspect_err(|e| log::error(&format!("voice: {e}")))?;
     let style = voice.default_style();
     let credit = voice.speaker_of(style).map(|s| s.credit()).unwrap_or_else(|| "VOICEVOX".into());
     let dir = app.paths.cache.join("voice");
@@ -636,6 +682,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data = app.path().app_data_dir()?;
+            log::init(&data);
             let cache = app.path().app_cache_dir()?;
             let dict = app
                 .path()
@@ -658,6 +705,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_logs,
+            interrupted,
             home,
             library,
             import_files,
@@ -697,6 +746,12 @@ pub fn run() {
             cancel_job,
             speak,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Fukikae");
+        .build(tauri::generate_context!())
+        .expect("error while running Fukikae")
+        .run(|_, event| {
+            // Closing the window while a Job runs is not a crash.
+            if let tauri::RunEvent::Exit = event {
+                log::closed_normally();
+            }
+        });
 }
