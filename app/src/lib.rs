@@ -128,9 +128,8 @@ impl Engines {
 
     /// Forgets a removed Model's engine so its files can be deleted.
     fn drop_model(&self, id: &str) {
-        match id {
-            "speech" => *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None,
-            _ => {}
+        if id == "speech" {
+            *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None;
         }
     }
 }
