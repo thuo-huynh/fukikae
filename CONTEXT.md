@@ -22,6 +22,10 @@ _Avoid_: Sentence, cue, subtitle (when meaning the unit)
 The full set of Lines in one language for a Source, together with where it came from (existing captions, the learner's subtitle file, or generated).
 _Avoid_: Subtitle file, transcript
 
+**Playable copy**:
+A version of a local video the app made because the original's format cannot play in its window. The learner's own file is never changed.
+_Avoid_: Transcode, cache file
+
 **Offset**:
 A per-Source time shift that moves every Line of a subtitle Track earlier or later to match the video.
 _Avoid_: Delay, sync
@@ -77,8 +81,12 @@ A Card whose scheduled review time has arrived.
 ### Offline models
 
 **Model**:
-A downloadable offline component the app runs locally: speech recognition, translation, or voice. The dictionary ships with the app and is not a Model.
-_Avoid_: AI, engine
+An offline component the app runs locally: speech recognition, translation, or voice. The app fetches every Model by itself; the learner never installs one. The dictionary ships with the app and is not a Model.
+_Avoid_: AI, engine, package, add-on
+
+**Held Model**:
+A Model the learner removed or paused. The app leaves it alone until the learner asks for it again.
+_Avoid_: Disabled, uninstalled
 
 **Voice**:
 The synthetic Japanese speaker (a VOICEVOX character) that reads words and document Lines aloud when no original audio exists. Always credited by name.

@@ -29,7 +29,7 @@
 - **Sửa một lần là giữ**: sửa cách đọc hoặc câu dịch tiếng Việt, bản sửa của bạn luôn được ưu tiên.
 - **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
 - **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.
-- **Mô hình offline (tải thêm trong Cài đặt)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), NLLB dịch máy sang tiếng Việt cho câu chưa có bản dịch (khoảng 900 MB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
+- **Mô hình offline (app tự tải ở lần mở đầu, khoảng 1,6 GB, không phải cài gì thêm)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), NLLB dịch máy sang tiếng Việt cho câu chưa có bản dịch (khoảng 900 MB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
 - **Ôn tập**: mặt trước là câu gốc, nghe lại đoạn video, rồi chấm Lại / Khó / Được / Dễ.
 - **Thư viện, sao lưu, giao diện sáng và tối.**
 
@@ -46,7 +46,7 @@ Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Re
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 
-File hỗ trợ: video `.mp4 .mkv .webm .mov`, phụ đề `.srt .ass .ssa .vtt`, `.pdf`. Phụ đề nằm sẵn trong file `.mkv` cũng đọc được. Video mã HEVC chưa phát được. Link YouTube dạng `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`.
+File hỗ trợ: video `.mp4 .mkv .webm .mov`, phụ đề `.srt .ass .ssa .vtt`, `.pdf`. Phụ đề nằm sẵn trong file `.mkv` cũng đọc được. Video HEVC và các định dạng khác mà app không phát thẳng được sẽ tự chuyển sang H.264 khi mở; video dài phải chờ ở lần đầu. Link YouTube dạng `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`.
 
 ## Sắp có
 

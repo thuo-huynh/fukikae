@@ -3,6 +3,7 @@
 //! The app ships ffmpeg as a Tauri sidecar and builds [`Ffmpeg`] with its paths.
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Deserialize;
 
@@ -16,8 +17,10 @@ pub enum MediaError {
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
-    #[error("this video codec ({0}) cannot play here")]
-    UnsupportedVideo(String),
+    #[error("stopped")]
+    Cancelled,
+    #[error("this ffmpeg has no H.264 encoder")]
+    NoEncoder,
 }
 pub type Result<T> = std::result::Result<T, MediaError>;
 
@@ -30,8 +33,9 @@ pub enum Playback {
     Remux,
     /// Copy video, re-encode audio to AAC, into .mp4.
     TranscodeAudio,
-    /// The video codec itself cannot play (HEVC, MPEG-4 Part 2). We never re-encode video.
-    Unsupported,
+    /// The video codec itself cannot play (HEVC, MPEG-4 Part 2): re-encode it to H.264
+    /// with [`Ffmpeg::convert`], which takes minutes (ADR 0011).
+    Convert,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,7 +69,7 @@ impl MediaInfo {
             && self.audio_codec.as_deref().is_none_or(|a| ["opus", "vorbis"].contains(&a));
         let video_ok = self.video_codec.as_deref().is_none_or(|v| PLAYABLE_VIDEO.contains(&v));
         if !video_ok {
-            Playback::Unsupported
+            Playback::Convert
         } else if (mp4 || webm) && audio_ok {
             Playback::Direct
         } else if audio_ok {
@@ -140,15 +144,14 @@ impl Ffmpeg {
         })
     }
 
-    /// Returns a path WebView2 can play: the input itself, or an .mp4 in `cache_dir`.
-    /// Video is never re-encoded.
+    /// Returns a path WebView2 can play without re-encoding the video: the input itself, or an
+    /// .mp4 in `cache_dir`. A video that needs [`Ffmpeg::convert`] is returned as it is.
     pub fn make_playable(&self, input: &Path, cache_dir: &Path) -> Result<PathBuf> {
         let info = self.probe(input)?;
         let audio = match info.playback() {
-            Playback::Direct => return Ok(input.to_path_buf()),
+            Playback::Direct | Playback::Convert => return Ok(input.to_path_buf()),
             Playback::Remux => "copy",
             Playback::TranscodeAudio => "aac",
-            Playback::Unsupported => return Err(MediaError::UnsupportedVideo(info.video_codec.unwrap_or_default())),
         };
         std::fs::create_dir_all(cache_dir)?;
         let out = cache_dir.join(cache_name(input));
@@ -177,6 +180,77 @@ impl Ffmpeg {
 }
 
 impl Ffmpeg {
+    /// Re-encodes the video to H.264 (at most 1080p) into an .mp4 in `cache_dir` and returns it.
+    /// `progress` gets `(done, total)` milliseconds. Setting `cancel` stops ffmpeg and leaves
+    /// nothing behind. A finished copy newer than the input is reused.
+    pub fn convert(&self, input: &Path, cache_dir: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<PathBuf> {
+        use std::io::{BufRead, BufReader, Read};
+        let out = cache_dir.join(cache_name(input));
+        let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        if modified(&out).is_some_and(|o| modified(input).is_some_and(|i| o >= i)) {
+            return Ok(out);
+        }
+        let info = self.probe(input)?;
+        let total = info.duration_ms.unwrap_or(0);
+        let encoder = self.h264_encoder()?;
+        std::fs::create_dir_all(cache_dir)?;
+        let part = out.with_extension("part.mp4");
+        let mut cmd = Command::new(&self.ffmpeg);
+        cmd.args(["-y", "-v", "error", "-nostats", "-progress", "pipe:1", "-i"])
+            .arg(input)
+            .args(["-map", "0:v:0", "-map", "0:a:0?"])
+            // Even sizes and 8-bit 4:2:0, which every H.264 decoder takes.
+            .args(["-vf", "scale=w=-2:h='trunc(min(1080,ih)/2)*2',format=yuv420p"])
+            .args(["-c:v", encoder, "-b:v", "5M", "-maxrate", "8M", "-bufsize", "10M"])
+            .args(["-c:a", if info.audio_codec.as_deref() == Some("aac") { "copy" } else { "aac" }])
+            .args(["-movflags", "+faststart"])
+            .arg(&part)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        no_window(&mut cmd);
+        let mut child = cmd.spawn().map_err(|e| MediaError::Spawn("ffmpeg", e))?;
+        let stdout = child.stdout.take().expect("piped stdout");
+        let mut stderr = child.stderr.take().expect("piped stderr");
+        let errors = std::thread::spawn(move || {
+            let mut s = String::new();
+            let _ = stderr.read_to_string(&mut s);
+            s
+        });
+        // ffmpeg reports about twice a second, which is also how often a stop is noticed.
+        for line in BufReader::new(stdout).lines().map_while(|l| l.ok()) {
+            if cancel.load(Ordering::SeqCst) {
+                let _ = child.kill();
+                break;
+            }
+            if let Some(us) = line.strip_prefix("out_time_us=").and_then(|v| v.trim().parse::<u64>().ok()) {
+                progress((us / 1000).min(total), total);
+            }
+        }
+        let status = child.wait()?;
+        let stderr = errors.join().unwrap_or_default();
+        if cancel.load(Ordering::SeqCst) || !status.success() {
+            let _ = std::fs::remove_file(&part);
+            return Err(if cancel.load(Ordering::SeqCst) {
+                MediaError::Cancelled
+            } else {
+                MediaError::Failed { tool: "ffmpeg", stderr: stderr.trim().to_string() }
+            });
+        }
+        std::fs::rename(&part, &out)?;
+        Ok(out)
+    }
+
+    /// The bundled LGPL ffmpeg has Cisco's OpenH264; a system ffmpeg usually has x264.
+    fn h264_encoder(&self) -> Result<&'static str> {
+        let out = run("ffmpeg", Command::new(&self.ffmpeg).args(["-hide_banner", "-v", "error", "-encoders"]))?;
+        let list = String::from_utf8_lossy(&out);
+        ["libopenh264", "libx264", "h264_mf"]
+            .into_iter()
+            .find(|e| list.split_whitespace().any(|w| w == *e))
+            .ok_or(MediaError::NoEncoder)
+    }
+
     /// The first audio stream as 16 kHz mono f32 samples, what Whisper reads.
     /// Read from ffmpeg as it decodes, so a long film is not held twice in memory.
     pub fn speech_audio(&self, input: &Path) -> Result<Vec<f32>> {

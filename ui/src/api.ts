@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { AutoDownload, DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -14,6 +14,11 @@ export const api = {
   modelDownload: (id: string) => invoke<void>("model_download", { id }),
   modelPause: (id: string) => invoke<void>("model_pause", { id }),
   modelRemove: (id: string) => invoke<void>("model_remove", { id }),
+  modelAuto: () => invoke<AutoDownload>("model_auto"),
+  modelAutoPause: () => invoke<void>("model_auto_pause"),
+  modelAutoResume: () => invoke<void>("model_auto_resume"),
+  needsConversion: (sourceId: number) => invoke<boolean>("needs_conversion", { sourceId }),
+  convertVideo: (sourceId: number) => invoke<void>("convert_video", { sourceId }),
   makeCaptions: (sourceId: number) => invoke<void>("make_captions", { sourceId }),
   translateSource: (sourceId: number) => invoke<void>("translate_source", { sourceId }),
   cancelJob: (kind: string, sourceId: number) => invoke<void>("cancel_job", { kind, sourceId }),

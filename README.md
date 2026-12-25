@@ -45,9 +45,9 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 - **Dictation (Luyện nghe)**: the Japanese is hidden; type what you hear in kana or kanji and see which parts you got right.
 - PDF and pasted text have no recording, so both modes read the line with the offline voice.
 
-## Offline models (optional downloads)
+## Offline models (fetched automatically)
 
-Open **Settings → Từ điển và mô hình** to download each model once; after that they run on your computer with no internet. Every file is checked against a pinned sha256 and downloads resume where they stopped.
+The app downloads these by itself the first time it starts, in the background and once (about 1.6 GB); after that they run on your computer with no internet. There is nothing else to install. **Settings → Từ điển và mô hình** lists them and lets you remove one. Every file is checked against a pinned sha256 and downloads resume where they stopped.
 
 | Model | What it adds | Size |
 |---|---|---|
@@ -72,7 +72,7 @@ Open **Settings → Từ điển và mô hình** to download each model once; af
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
-Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (UTF-8 or UTF-16), `.pdf`. Subtitles inside an `.mkv` are read too. HEVC video is not supported by WebView2 yet. YouTube links: `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`.
+Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (UTF-8 or UTF-16), `.pdf`. Subtitles inside an `.mkv` are read too. HEVC and other formats the window cannot play are converted to H.264 by themselves when you open them; long videos take a while the first time. YouTube links: `youtube.com/watch?v=…`, `youtu.be/…`, `/shorts/…`, `/live/…`.
 
 ### What's next
 

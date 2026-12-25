@@ -1,11 +1,12 @@
 //! Bringing in a local video with subtitle files (spec 5.1). [`prepare`] does the slow file and
 //! ffmpeg work without touching the database; [`store`] writes the result in one go.
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use fukikae_core::align::pair_by_overlap;
 use fukikae_core::language::{detect, Lang};
 use fukikae_core::subtitle::{self, Cue, Format};
-use fukikae_media::{Ffmpeg, MediaError};
+use fukikae_media::{Ffmpeg, MediaError, Playback};
 use fukikae_store::{NewSource, SourceKind, Store, TrackOrigin};
 
 use crate::{ApiError, Result};
@@ -36,7 +37,7 @@ fn ext(p: &Path) -> String {
 
 fn media_err(e: MediaError) -> ApiError {
     match e {
-        MediaError::UnsupportedVideo(codec) => ApiError::UnsupportedVideo(codec),
+        MediaError::Cancelled => ApiError::Cancelled,
         e => ApiError::Media(e.to_string()),
     }
 }
@@ -77,6 +78,7 @@ pub fn subtitle_tracks(files: &[PathBuf]) -> Result<Vec<PreparedTrack>> {
 
 /// Probes and, if needed, remuxes the video into `cache_dir`, and reads every subtitle
 /// (embedded streams and picked files) whose language is Japanese or Vietnamese.
+/// A video that must be re-encoded keeps its original path; see [`VideoFiles`].
 pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<Prepared> {
     let videos: Vec<_> = files.iter().filter(|f| VIDEO_EXTS.contains(&ext(f).as_str())).collect();
     let video = match videos.as_slice() {
@@ -102,6 +104,33 @@ pub fn prepare(ffmpeg: &Ffmpeg, files: &[PathBuf], cache_dir: &Path) -> Result<P
         duration_ms: info.duration_ms,
         tracks,
     })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoFiles {
+    /// What the Source plays: the original, or a copy in the app's cache.
+    pub media: PathBuf,
+    pub original: PathBuf,
+}
+
+impl VideoFiles {
+    /// True when the window cannot play `media` yet: its codec needs converting (HEVC), or
+    /// the cached copy is gone and can be made again.
+    pub fn need_conversion(&self, ffmpeg: &Ffmpeg) -> bool {
+        if !self.media.exists() {
+            return self.media != self.original && self.original.exists();
+        }
+        self.media == self.original && ffmpeg.probe(&self.media).is_ok_and(|i| i.playback() == Playback::Convert)
+    }
+
+    /// Makes a playable copy of the original in `cache_dir`, re-encoding the video only if it must.
+    pub fn convert(&self, ffmpeg: &Ffmpeg, cache_dir: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<PathBuf> {
+        if ffmpeg.probe(&self.original).map_err(media_err)?.playback() == Playback::Convert {
+            ffmpeg.convert(&self.original, cache_dir, progress, cancel).map_err(media_err)
+        } else {
+            ffmpeg.make_playable(&self.original, cache_dir).map_err(media_err)
+        }
+    }
 }
 
 /// Adds the Source with its Tracks and pairs the newest Japanese and Vietnamese Tracks.

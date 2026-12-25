@@ -11,7 +11,7 @@ import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, lineAt, savedKey } from "../lib";
 import type { Line, SavedWord, Study as StudyData, Word } from "../types";
 import { href, RELOAD_EVENT, typing, useSettings, useToast } from "../ui";
-import { say } from "../voice";
+import { useVoice } from "../components/Voice";
 import { KIND, subsLabel } from "./Home";
 
 type View = "both" | "vi" | "jp";
@@ -94,8 +94,33 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       translate.start();
     }
   });
-  const [credit, setCredit] = useState<string | null>(null);
-  const speakLine = useCallback((text: string) => say(text).then(setCredit, (e) => toast(errorText(e))), [toast]);
+  const { speak: speakLine, credit, note: voiceNote } = useVoice();
+
+  // A video in a format the window cannot play (HEVC) is converted by itself, once per visit
+  // (ADR 0011). `null` until the app has looked at the file.
+  const convert = useJob("convert", id, () => {});
+  const [unplayable, setUnplayable] = useState<boolean | null>(null);
+  const startConvert = useRef(convert.start);
+  startConvert.current = convert.start;
+  const isLocal = data?.source.kind === "localVideo";
+  useEffect(() => {
+    if (!isLocal) return;
+    api.needsConversion(id).then(
+      (need) => {
+        setUnplayable(!!need);
+        if (need) startConvert.current();
+      },
+      () => setUnplayable(false),
+    );
+  }, [isLocal, id]);
+  const wasConverting = useRef(false);
+  useEffect(() => {
+    if (wasConverting.current && !convert.job.running) {
+      // Finished, stopped or failed: play the copy if there is one now.
+      load().then(() => api.needsConversion(id)).then((need) => setUnplayable(!!need), () => {});
+    }
+    wasConverting.current = convert.job.running;
+  }, [convert.job.running, load, id]);
 
   useEffect(() => {
     load().then((d) => {
@@ -286,7 +311,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       )}
     </>
   );
-  if (!line) return <NoLines src={src} player={ytPlayer} onAdded={load} captions={captions} />;
+  if (!line) return <NoLines src={src} player={ytPlayer} onAdded={load} captions={captions} convert={convert} />;
 
   const duration = src.durationMs ?? lines[lines.length - 1].endMs;
   const machine = lines.some((l) => l.vi?.machine);
@@ -369,7 +394,30 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
           <DocPane src={src} lines={lines} cur={cur} onPick={(i) => seekTo(i)} />
         ) : (
         <section className={`player${kind === "youtube" ? " player-yt" : ""}`} aria-label="Video">
-          {kind === "youtube" ? ytPlayer : <video
+          {kind === "youtube" ? ytPlayer : unplayable == null ? null : unplayable ? (
+            <div className="player-error" role="status">
+              <Icon name="film" className="ico big" />
+              {convert.job.running ? (
+                <>
+                  <p>
+                    Đang chuyển video sang định dạng phát được
+                    {convert.job.total > 0 && ` · ${Math.floor((convert.job.done / convert.job.total) * 100)}%`}
+                  </p>
+                  <p className="small">Chỉ phải chờ một lần. Trong lúc đó bạn vẫn đọc câu, tra từ và lưu từ được. File gốc giữ nguyên.</p>
+                  <button className="btn btn-quiet sm" type="button" onClick={convert.cancel}>
+                    Dừng
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>{convert.job.error ?? "Video này cần chuyển định dạng thì mới phát được."}</p>
+                  <button className="btn btn-primary sm" type="button" onClick={convert.start}>
+                    Chuyển để xem
+                  </button>
+                </>
+              )}
+            </div>
+          ) : <video
             ref={(v) => {
               if (v) ctl.current = videoCtl(v);
             }}
@@ -511,7 +559,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
 
         {mode === "shadow" && <ShadowPanel line={line} canPlayOriginal onPlayOriginal={() => seekTo(cur, true)} />}
         {mode === "listen" && <DictationPanel line={line} onChecked={() => setRevealed((r) => new Set(r).add(line.id))} />}
-        {doc && credit && <p className="voice-credit muted small">Giọng đọc {credit}</p>}
+        {doc && voiceNote}
 
         {mode === "loop" && (
           <section className="mode-panel" aria-live="polite">
@@ -813,7 +861,7 @@ function DocPane({ src, lines, cur, onPick }: { src: StudyData["source"]; lines:
 }
 
 /** A YouTube video without Japanese captions: it still plays, and waits for a subtitle file. */
-function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob> }) {
+function NoLines({ src, player, onAdded, captions, convert }: { src: StudyData["source"]; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob>; convert: ReturnType<typeof useJob> }) {
   const toast = useToast();
   const speechReady = useModelReady("speech");
   const local = src.kind === "localVideo" || src.kind === "youtube";
@@ -864,6 +912,7 @@ function NoLines({ src, player, onAdded, captions }: { src: StudyData["source"];
               ) : (
                 speechReady === false && <ModelOffer id="speech" also="translation" what="mô hình tạo phụ đề Whisper" />
               )}
+              <JobBar kind="convert" job={convert.job} onCancel={convert.cancel} />
               {captions.job.error && (
                 <p className="field-err" role="alert">
                   <Icon name="info" />

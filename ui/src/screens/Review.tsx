@@ -6,7 +6,7 @@ import { Icon } from "../Icons";
 import { fmtInterval, fmtTime } from "../lib";
 import type { Grade, ReviewCard } from "../types";
 import { href, typing, useToast } from "../ui";
-import { say } from "../voice";
+import { useVoice } from "../components/Voice";
 
 const GRADES: { g: Grade; label: string; cls: string }[] = [
   { g: "Again", label: "Lại", cls: "g-again" },
@@ -99,9 +99,8 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
   const [tally, setTally] = useState({ again: 0, total: 0 });
   const play = useClip();
   const [ytFailed, setYtFailed] = useState(false);
-  const [credit, setCredit] = useState<string | null>(null);
+  const { speak, note } = useVoice();
   const ytFail = useCallback(() => setYtFailed(true), []);
-  const speak = (text: string) => say(text).then(setCredit, (e) => toast(errorText(e)));
   const grading = useRef(false);
 
   const load = useCallback(() => {
@@ -247,7 +246,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
               {ex ? "Nghe câu" : "Nghe từ"}
             </button>
           )}
-          {credit && <p className="muted small voice-credit">Giọng đọc {credit}</p>}
+          {note}
           {shown && (
             <div className="card-back">
               <p className="card-word" lang="ja">

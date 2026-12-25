@@ -5,6 +5,7 @@
 #   app/resources/pdfium.dll                                (PDF text, bblanchon/pdfium-binaries)
 #   app/resources/onnxruntime.dll                           (machine translation, microsoft/onnxruntime, ADR 0007)
 #   app/binaries/yt-dlp-<triple>.exe                        (YouTube captions and audio, yt-dlp/yt-dlp, ADR 0009)
+#   app/resources/{msvcp140,vcruntime140,...}.dll           (Visual C++ runtime, from this machine's Visual Studio)
 # Run from the repository root (Git Bash on Windows, or CI).
 set -euo pipefail
 
@@ -46,6 +47,13 @@ ORT_VERSION=1.24.1
 curl -fsSL -o "$work/ort.zip" "https://github.com/microsoft/onnxruntime/releases/download/v$ORT_VERSION/onnxruntime-win-x64-$ORT_VERSION.zip"
 extract "$work/ort.zip" "$work/ort"
 cp "$(find "$work/ort" -name onnxruntime.dll | head -1)" app/resources/onnxruntime.dll
+
+echo "== Visual C++ runtime; Windows does not include it and nothing may be left for the learner to install"
+# Microsoft allows shipping the files in this Redist folder next to the app.
+vcrt="$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT 2>/dev/null | grep -v onecore | awk -F/ '{print $(NF-2) "\t" $0}' | sort -V | tail -1 | cut -f2-)"
+[ -n "$vcrt" ] || { echo "no Visual C++ Redist folder found"; exit 1; }
+echo "from $vcrt"
+for f in msvcp140 msvcp140_1 vcruntime140 vcruntime140_1; do cp "$vcrt/$f.dll" "app/resources/$f.dll"; done
 
 echo "== JMdict (jmdict-simplified, English)"
 api="https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest"

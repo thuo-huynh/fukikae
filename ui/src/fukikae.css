@@ -90,3 +90,13 @@ p.pdf-frame{display:grid;place-items:center;margin:0}
 .no-lines .model-offer{margin:0}
 .model-offer p{display:flex;align-items:flex-start;gap:8px;margin:0}
 .model-offer .btn{align-self:flex-start}
+
+/* Automatic Model download, above every screen (ADR 0010) */
+.main{min-width:0}
+.auto-bar{display:flex;align-items:center;gap:12px;margin:12px 24px 0 20px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.auto-bar .ico{flex:none}
+.auto-bar .auto-text{flex:1 1 auto;min-width:0}
+.auto-bar .meter{flex:0 1 160px}
+.auto-bar .auto-bytes{white-space:nowrap;font-variant-numeric:tabular-nums}
+.auto-bar .btn{flex:none}
+.auto-bar.warn{border-left:4px solid var(--danger)}

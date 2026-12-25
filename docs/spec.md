@@ -153,7 +153,9 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 
 ### 5.12 Models and Settings
 - Model manager: list, download with resume and sha256 check, pause, remove (with confirm). Downloads from Hugging Face and GitHub releases over HTTPS; every file has a pinned size and sha256 (ADR 0007).
-- Models: Whisper (speech), NLLB (translation), VOICEVOX (voice). onnxruntime ships with the app; everything else is downloaded.
+- Models: Whisper (speech), NLLB (translation), VOICEVOX (voice). onnxruntime and the Visual C++ runtime ship with the app; the Models are downloaded.
+- The app downloads every Model by itself, starting at first launch: voice, then speech, then translation (ADR 0010). A slim bar above every screen shows progress with a pause button and never blocks studying. A dropped connection resumes by itself. With less free space than the download plus 400 MB, nothing is fetched and the bar says how much to free.
+- A Model the learner removed or paused is held: it is not fetched again until asked for. Where a feature needs a missing Model, the download is offered in place, the voice included.
 - Settings sections as in the prototype: Models, Display (theme light/dark/system, Japanese size, default furigana/roles/romaji), Data (folder, usage, export/import zip), Shortcuts, Licenses.
 - Export: zip of the SQLite file and recordings. Import replaces after confirm.
 
@@ -167,7 +169,7 @@ Use the copy from the prototype's "Trạng thái chờ và báo lỗi" screen an
 - UI: Playwright against the Tauri dev build for: open local video + subs, save a word, review it.
 
 ## 7. Packaging
-- Tauri bundler `.msi` for Windows x64. ffmpeg as sidecar, `dict.sqlite` as a resource. Models are downloaded, never bundled.
+- Tauri bundler `.msi` for Windows x64. ffmpeg as sidecar, `dict.sqlite` as a resource. Models are downloaded by the app, never bundled. Every DLL that Windows does not include ships next to the app; `scripts/check_dlls.py` fails the release otherwise.
 - No auto-update in v1.
 
 ## 8. Risks

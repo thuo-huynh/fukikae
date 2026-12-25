@@ -31,6 +31,6 @@ fn recordings_survive_reopening_and_go_with_their_source() {
     };
     let api = Api::open(&d, None).unwrap();
     assert_eq!(api.recordings(line).unwrap()[0].path, path);
-    api.delete_source(id).unwrap();
+    api.delete_source(id, std::path::Path::new("cache")).unwrap();
     assert!(!std::path::Path::new(&path).exists());
 }

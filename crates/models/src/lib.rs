@@ -5,6 +5,9 @@
 //! then renamed (or unpacked, leaving a `<name>.ok` marker). A Model is ready
 //! when all of its files for this system are in place.
 
+mod auto;
+pub use auto::{Plan, AUTO_ORDER, SPARE_BYTES};
+
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
