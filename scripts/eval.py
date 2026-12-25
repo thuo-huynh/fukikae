@@ -132,16 +132,18 @@ class Cohere:
         self.blank = self.al.token_to_id("▁")
         self.prompt = [self.tok.token_to_id(t) for t in ["▁", "<|startofcontext|>", "<|startoftranscript|>", "<|pnc|>", "<|verbatim|>", "<|ja|>"]]
         if kind == "nano": self.enc, self.dec = S("encoder_int8h.onnx"), S("decoder_int8.onnx")
+        elif kind == "2bq4": self.enc, self.dec = S("encoder_q4.onnx"), S("decoder_q4.onnx")
         else: self.one = S("cohere-transcribe-2-2b.int8.onnx")
     def run(self, a):
-        if self.kind != "nano":
+        if self.kind == "2b":
             ids, ctc, _ = self.one.run(["token_ids", "word_timestamp_logits", "word_boundary_logits"], {"audio": a[None], "prompt": np.array([self.prompt])})
             ids = [int(i) for i in np.ravel(ids)]; ctc = ctc[0]; ctc = ctc - np.logaddexp.reduce(ctc, axis=1, keepdims=True)
             return ids[len(self.prompt):] if ids[:6] == self.prompt else ids, ctc
         names = [o.name for o in self.enc.get_outputs()]
         eo = dict(zip(names, self.enc.run(None, {"input_features": features(a)[None]})))
         ctc = eo.pop("timestamp_logprobs")[0]
-        past = {f"past_{t}_{i}": np.zeros((1, 4, 0, 128), "float32") for i in range(4) for t in "kv"}
+        past = {i.name: np.zeros([1, i.shape[1], 0, i.shape[3]], "float32") for i in self.dec.get_inputs() if i.name.startswith("past")}
+        if not getattr(self, "told", 0): self.told = 1; print("IO", [(i.name, i.shape, i.type) for i in self.enc.get_inputs() + self.enc.get_outputs() + self.dec.get_inputs() + self.dec.get_outputs()])
         ids, feed, on = [], self.prompt, [o.name for o in self.dec.get_outputs()]
         while len(ids) < 440:
             r = dict(zip(on, self.dec.run(None, {"input_ids": np.array([feed]), **past, **eo})))

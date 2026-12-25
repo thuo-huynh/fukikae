@@ -1,33 +1,21 @@
 name: Speech probe
-# Throwaway branch, never merged.
+# Throwaway branch, never merged: compares offline caption models.
 on:
   push:
     branches: [speech-probe]
 permissions:
   contents: read
 jobs:
-  look:
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [cohere-2bq4]
+        set: [talk, read, tv]
+        n: [1, 2, 3]
     steps:
-      - run: |
-          H=https://huggingface.co
-          for q in cohere-transcribe-2+onnx transcribe-2.0+onnx cohere-transcribe-2.0-onnx cohere+transcribe+int8 cohere+transcribe+sherpa transcribe-2+q4; do curl -fsS "$H/api/models?search=$q&limit=100" | jq -r '.[].id'; done | sort -u | grep -iE "onnx|int8|q4|sherpa" | grep -v 03-2026 | while read m; do echo "== $m"; curl -fsS "$H/api/models/$m?blobs=true" | jq -r '"\(.cardData.license)", (.siblings[]|select(.size>1000000)|"\(.rfilename) \(.size)")'; done
-          python3 -m venv v; v/bin/pip -q install onnx numpy
-          M=gn64/cohere-transcribe-2-2b-onnx-int8; curl -fsSL $H/$M/resolve/main/README.md
-          curl -fsSL -o m.onnx $H/$M/resolve/main/cohere-transcribe-2-2b.int8.onnx; ls -l m.onnx
-          v/bin/python - <<'P'
-          import onnx, collections
-          m = onnx.load("m.onnx", load_external_data=False)
-          def walk(g, d=0):
-              c = collections.Counter(n.op_type for n in g.node); print("GRAPH", d, g.name, c.most_common(14))
-              s = collections.Counter()
-              for t in g.initializer:
-                  e = {x.key: x.value for x in t.external_data}; s[(onnx.TensorProto.DataType.Name(t.data_type), bool(e))] += int(e.get("length", 0)) or t.ByteSize()
-              print(s); q = [n for n in g.node if "Integer" in n.op_type or "Quant" in n.op_type or "NBits" in n.op_type][:3]
-              for n in q: print(n.op_type, list(n.input), [(a.name) for a in n.attribute])
-              for n in g.node:
-                  for a in n.attribute:
-                      if a.HasField("g"): walk(a.g, d + 1)
-          walk(m.graph); print([ (f.name, len(f.node)) for f in m.functions][:9], m.opset_import)
-          P
+      - uses: actions/checkout@v4
+      - run: bash scripts/speech_probe.sh ${{ matrix.what }} ${{ matrix.set }}
+        env: { ORTV: 1.24.1, GH_TOKEN: "${{ github.token }}" }
