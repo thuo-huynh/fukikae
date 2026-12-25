@@ -106,8 +106,8 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 
 ### 5.4 Lookup and saving
 - A Lookup opens in the right column of the Study screen, never over the picture or the Line; the learner can choose whether it pauses the video.
-- Lookup by lemma + reading in the dictionary; show reading, romaji, Hán Việt per kanji, POS, English glosses (JMdict), source note.
-- No invented Vietnamese meanings. The learner types their meaning when saving. Empty is allowed.
+- Lookup by lemma + reading in the dictionary; show reading, romaji, Hán Việt per kanji, part of speech in Vietnamese, and the Vietnamese meanings (ADR 0017), labelled "Dịch máy". "Xem tiếng Anh" shows the JMdict glosses. A word without Vietnamese meanings shows its English and says so.
+- "Nghĩa của bạn" is never filled by itself. The learner types a meaning, or presses a Vietnamese meaning to put it there and changes it as they like. Empty is allowed.
 - Save: upsert `saved_word` by (lemma, reading), add an `example`, create a `card` if none. Learner can edit the lemma before saving (ADR 0003).
 - The "Từ đã lưu" screen lists every Saved word with its Examples: search, filter, edit the meaning, unsave (removes Card and Examples; an undo toast instead of a question).
 - Quick find (Ctrl+K) searches Sources, Lines and Saved words together, with or without Vietnamese accents, and in kana or romaji.
