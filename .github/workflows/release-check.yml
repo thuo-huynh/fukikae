@@ -1,0 +1,40 @@
+# Published files, the way a learner meets them: an upgrade over an older version, with their data in
+# place, and the portable zip on a computer that never had Fukikae.
+name: Release check
+
+on:
+  pull_request:
+    paths: ['.github/workflows/release-check.yml', 'scripts/release-check.ps1']
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Version to upgrade from
+        default: v0.6.1
+      to:
+        description: Version to check
+        default: v0.7.0
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [setup, msi, portable]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release-check.ps1 -Kind ${{ matrix.kind }} -From "${{ inputs.from || 'v0.6.1' }}" -To "${{ inputs.to || 'v0.7.0' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-${{ matrix.kind }}
+          path: screen-*.png
+          retention-days: 14
