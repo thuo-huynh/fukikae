@@ -2,6 +2,7 @@
 export type Kind = "localVideo" | "youtube" | "pdf" | "text";
 export type Origin = "embedded" | "file" | "youtube" | "whisper" | "machine";
 export type Role = "subject" | "verb" | "setPhrase" | "particle";
+export type MiniStyle = "strip" | "square" | "wide";
 export type Grade = "Again" | "Hard" | "Good" | "Easy";
 
 export interface LibraryItem {

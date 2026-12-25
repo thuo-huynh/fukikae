@@ -12,7 +12,7 @@ import { SAMPLE } from "../sample";
 import { UI_FONTS, useSettings } from "../settings";
 import { ACTIONS, clash, combo, Key, shown, useKeymap, type Action } from "../shortcuts";
 import { resolve, type Theme } from "../themes";
-import type { DataInfo, Settings } from "../types";
+import type { DataInfo, MiniStyle, Settings } from "../types";
 import { Confirm, href, SETTINGS_TABS, useToast, type SettingsTab } from "../ui";
 
 /** A setting that is only on or off. */
@@ -191,6 +191,20 @@ function Learning() {
         <Row name="Che các câu chưa nghe" hint="Dùng ở chế độ Luyện nghe.">
           {onOff("hide_unheard", "Che các câu chưa nghe")}
         </Row>
+      </section>
+      <section>
+        <Head title="Cửa sổ nhỏ" />
+        <Row
+          name="Kiểu"
+          hint={
+            <>
+              Mở khi đang học bằng <Key of="mini" />. Video YouTube không có dải ngang.
+            </>
+          }
+        >
+          <Segmented label="Kiểu cửa sổ nhỏ" value={settings.mini_style as MiniStyle} onChange={(v) => set("mini_style", v)} options={[["strip", "Dải ngang"], ["square", "Vuông"], ["wide", "Rộng"]]} />
+        </Row>
+        <Row name="Luôn nằm trên cửa sổ khác">{onOff("mini_on_top", "Cửa sổ nhỏ luôn nằm trên cửa sổ khác")}</Row>
       </section>
     </div>
   );

@@ -3,7 +3,7 @@ import { api, errorText } from "../api";
 import { JobBar, ModelOffer, useJob, useModelReady } from "../components/Jobs";
 import { Segmented, Select } from "../components/Controls";
 import { LookupColumn } from "../components/Lookup";
-import { LineList, type View, VIEWS } from "../components/Lines";
+import { LineList, NearLines, type View, VIEWS } from "../components/Lines";
 import { NoLines } from "../components/NoLines";
 import { DocPane, Player } from "../components/Player";
 import { DictationPanel, DictationResult, LoopPanel, ShadowPanel } from "../components/Practice";
@@ -17,9 +17,9 @@ import { fmtTime, isSavedWord, savedKey } from "../lib";
 import { KIND, subsLabel } from "../library";
 import { usePlayback } from "../playback";
 import { useSettings } from "../settings";
-import { Key, useShortcut } from "../shortcuts";
+import { Key, useKeymap, useShortcut } from "../shortcuts";
 import { matches } from "../text";
-import type { Dictation, Line, SavedWord, Study as StudyData } from "../types";
+import type { Dictation, Line, MiniStyle, SavedWord, Study as StudyData } from "../types";
 import { href, RELOAD_EVENT, useToast } from "../ui";
 
 type Mode = "watch" | "loop" | "shadow" | "listen";
@@ -38,10 +38,12 @@ const DOC_MODES: [Mode, string][] = [
 const SPEEDS = [50, 75, 100, 125, 150];
 const speedText = (percent: number) => `${String(percent / 100).replace(".", ",")}×`;
 const NONE: Line[] = [];
+export const MINI: Record<MiniStyle, string> = { strip: "Dải ngang", square: "Vuông", wide: "Rộng có phụ đề" };
 
 export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const toast = useToast();
-  const { settings } = useSettings();
+  const keys = useKeymap();
+  const { settings, set } = useSettings();
   const [data, setData] = useState<StudyData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedWord[]>([]);
@@ -60,6 +62,8 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const looked = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const listScroll = useRef(0);
+  /** Focus mode and the small window are the same screen drawn differently, so the video never reloads. */
+  const [layout, setLayout] = useState<"normal" | "focus" | "mini">("normal");
   const pendingUnsave = useRef(new Map<string, number>());
 
   const load = useCallback(async () => {
@@ -112,7 +116,10 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   useEffect(() => {
     load().then((d) => {
       if (!d) return;
-      const i = Math.max(0, d.lines.findIndex((l) => l.id === (lineId ?? d.source.progressLineId)));
+      const i = Math.max(
+        0,
+        d.lines.findIndex((l) => l.id === (lineId ?? d.source.progressLineId)),
+      );
       setCur(i);
       clock.set(d.lines[i]?.startMs ?? 0);
     });
@@ -163,6 +170,41 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   useShortcut("furigana", () => setFuri((f) => !f));
   useShortcut("view", () => setView((v) => VIEWS[(VIEWS.findIndex(([x]) => x === v) + 1) % VIEWS.length][0]));
   useShortcut("play", doc || !line ? null : toggle);
+
+  // ---------- focus mode and the small window ----------
+
+  const miniStyles: MiniStyle[] = kind === "youtube" ? ["square", "wide"] : ["strip", "square", "wide"];
+  const wanted = settings.mini_style as MiniStyle;
+  // YouTube's player may not get smaller than 200 × 200, so it has no strip.
+  const miniStyle: MiniStyle = miniStyles.includes(wanted) ? wanted : "wide";
+  const resize = (style: MiniStyle | null, then: () => void) => (style ? api.miniWindow(style) : api.fullWindow()).then(then, (e) => toast(errorText(e)));
+  const enterMini = () =>
+    resize(miniStyle, () => {
+      setLook(null);
+      setLayout("mini");
+    });
+  const leaveMini = () => resize(null, () => setLayout("normal"));
+  const nextStyle = () => {
+    const style = miniStyles[(miniStyles.indexOf(miniStyle) + 1) % miniStyles.length];
+    resize(style, () => set("mini_style", style));
+  };
+  const toggleFocus = () => {
+    setLook(null);
+    setLayout(layout === "focus" ? "normal" : "focus");
+  };
+  useShortcut("focus", line && layout !== "mini" ? toggleFocus : null);
+  useShortcut("mini", line ? (layout === "mini" ? leaveMini : enterMini) : null);
+  const leave = useRef(() => {});
+  leave.current = layout === "mini" ? leaveMini : toggleFocus;
+  useEffect(() => {
+    if (layout === "normal") return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && leave.current();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [layout]);
+  const shrunk = useRef(false);
+  shrunk.current = layout === "mini";
+  useEffect(() => () => void (shrunk.current && api.fullWindow().catch(() => {})), []);
 
   // ---------- Lookup ----------
 
@@ -279,156 +321,204 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       <Key of={key} />
     </button>
   );
+  const place = `Câu ${cur + 1} / ${lines.length}`;
+  const furigana = (
+    <button className="chip" type="button" aria-label="Furigana" aria-pressed={furi} onClick={() => setFuri(!furi)}>
+      Furigana <Key of="furigana" />
+    </button>
+  );
+  const views = <Segmented label="Kiểu hiển thị" value={view} onChange={setView} options={VIEWS} />;
+  const isMasked = (l: Line, i: number) => i >= cur && !heard.has(l.id) && (masks || (i === cur && secret));
   const offer = !translate.job.running && !captions.job.running;
 
   return (
-    <main className={`study${doc ? " study-doc" : ""}${furi ? "" : " furi-off"}${roles ? "" : " roles-off"}`}>
-      <header className="study-bar">
-        <div className="study-title">
-          {back}
-          <div>
-            <h1 lang="ja">{src.title}</h1>
-            <p className="muted" title={subsLabel(src)}>
-              Câu {cur + 1} / {lines.length} · {KIND[kind].label}
-              {line.page != null && ` · trang ${line.page}`}
-            </p>
-          </div>
-        </div>
-        <div className="tabs" role="tablist" aria-label="Chế độ học">
-          {(doc ? DOC_MODES : MODES).map(([m, label]) => (
-            <button key={m} className="tab" role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="study-end" />
-      </header>
-
-      <div className={`study-left practising-${mode}`}>
-        <div className="watch">
-          {doc ? <DocPane src={src} lines={lines} cur={cur} onPick={onPick} /> : <Player src={src} playback={playback} startMs={line.startMs} onCopy={load} />}
-        </div>
-        {mode === "shadow" && <ShadowPanel line={line} waits={!doc && stops} onPlayOriginal={() => goTo(cur, true)} />}
-        {mode === "listen" && <DictationPanel line={line} result={result ?? null} onChecked={(r) => setHeard((h) => new Map(h).set(line.id, r))} onReplay={() => goTo(cur, true)} />}
-        <section className="stage" aria-label="Câu đang phát">
-          {result && <DictationResult result={result} />}
-          {secret ? (
-            <div className="secret">
-              <b>Câu này đang ẩn</b>
-              <p className="muted">Chấm xong, chữ Nhật và bản dịch sẽ hiện ở đây.</p>
+    <main className={`study is-${layout}${layout === "mini" ? ` mini-${miniStyle}` : ""}${doc ? " study-doc" : ""}${furi ? "" : " furi-off"}${roles ? "" : " roles-off"}`}>
+      {layout === "normal" && (
+        <header className="study-bar">
+          <div className="study-title">
+            {back}
+            <div>
+              <h1 lang="ja">{src.title}</h1>
+              <p className="muted" title={subsLabel(src)}>
+                {place} · {KIND[kind].label}
+                {line.page != null && ` · trang ${line.page}`}
+              </p>
             </div>
-          ) : (
-            <>
-              <StageLine line={line} roles={roles} isSaved={isSaved} active={look?.line.id === line.id ? look.idx : null} onWord={openLookup} />
-              <Translation line={line} onChanged={setLineVi} />
-            </>
-          )}
-          {mode === "loop" && <LoopPanel times={loops} round={round} onTimes={setLoops} />}
-          {doc && voiceNote}
-        </section>
+          </div>
+          <div className="tabs" role="tablist" aria-label="Chế độ học">
+            {(doc ? DOC_MODES : MODES).map(([m, label]) => (
+              <button key={m} className="tab" role="tab" type="button" aria-selected={mode === m} onClick={() => setMode(m)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="study-end">
+            <button className="icon-btn" type="button" aria-label="Chế độ tập trung" title={`Chế độ tập trung (${keys.focus})`} onClick={toggleFocus}>
+              <Icon name="focus" />
+            </button>
+            <button className="icon-btn" type="button" aria-label="Cửa sổ nhỏ" title={`Cửa sổ nhỏ (${keys.mini})`} onClick={enterMini}>
+              <Icon name="mini" />
+            </button>
+          </div>
+        </header>
+      )}
+      {layout === "focus" && (
+        <header className="study-bar">
+          <button className="icon-btn" type="button" aria-label="Thoát chế độ tập trung" title="Thoát chế độ tập trung (Esc)" onClick={toggleFocus}>
+            <Icon name="down" />
+          </button>
+          <span />
+          <div className="study-end">
+            {furigana}
+            {views}
+          </div>
+        </header>
+      )}
+
+      <div className={`study-left practising-${layout === "normal" ? mode : "watch"}`}>
+        <div className="watch">{doc ? <DocPane src={src} lines={lines} cur={cur} onPick={onPick} /> : <Player src={src} playback={playback} startMs={line.startMs} onCopy={load} />}</div>
+        {layout === "normal" && mode === "shadow" && <ShadowPanel line={line} waits={!doc && stops} onPlayOriginal={() => goTo(cur, true)} />}
+        {layout === "normal" && mode === "listen" && <DictationPanel line={line} result={result ?? null} onChecked={(r) => setHeard((h) => new Map(h).set(line.id, r))} onReplay={() => goTo(cur, true)} />}
+        {layout === "focus" && (
+          <div className="focus-title">
+            <h1 lang="ja">{src.title}</h1>
+            <p className="muted">{place}</p>
+          </div>
+        )}
+        {layout === "normal" && (
+          <section className="stage" aria-label="Câu đang phát">
+            {result && <DictationResult result={result} />}
+            {secret ? (
+              <div className="secret">
+                <b>Câu này đang ẩn</b>
+                <p className="muted">Chấm xong, chữ Nhật và bản dịch sẽ hiện ở đây.</p>
+              </div>
+            ) : (
+              <>
+                <StageLine line={line} roles={roles} isSaved={isSaved} active={look?.line.id === line.id ? look.idx : null} onWord={openLookup} />
+                <Translation line={line} onChanged={setLineVi} />
+              </>
+            )}
+            {mode === "loop" && <LoopPanel times={loops} round={round} onTimes={setLoops} />}
+            {doc && voiceNote}
+          </section>
+        )}
       </div>
 
-      <aside className="side" aria-label="Khung học">
-        <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
-        <JobBar kind="translate" job={translate.job} onCancel={translate.cancel} />
-        {look && (
-          <LookupColumn
-            word={look.line.words[look.idx]}
-            onClose={closeLookup}
-            onSave={saveWord}
-            onCorrectReading={correctReading}
-            onMeaning={async (wordId, meaning) => {
-              await api.setMeaning(wordId, meaning);
-              setSaved(await api.savedWords());
-              toast("Đã lưu nghĩa mới");
-            }}
-            onUnsave={(wordId) => {
-              const w = saved.find((x) => x.id === wordId);
-              closeLookup();
-              if (w) unsave(w);
-            }}
-          />
-        )}
-        <div className="side-body" hidden={!!look}>
-          <div className="tabs" role="tablist" aria-label="Nội dung khung học">
-            <button className="tab" role="tab" type="button" aria-selected={tab === "subs"} onClick={() => setTab("subs")}>
-              {doc ? "Câu trong bài" : "Phụ đề"}
-            </button>
-            <button className="tab" role="tab" type="button" aria-selected={tab === "saved"} onClick={() => setTab("saved")}>
-              Từ đã lưu <span className="num">{here.length}</span>
-            </button>
-          </div>
-          {tab === "saved" && (
-            <SavedHere words={here} sourceId={id} onSeek={(l) => goTo(lines.findIndex((x) => x.id === l), false)} onUnsave={unsave} onChanged={(w) => setSaved((s) => s.map((x) => (x.id === w.id ? w : x)))} />
-          )}
-          <div className="side-subs" hidden={tab !== "subs"}>
-            <div className="side-tools">
-              <Segmented label="Kiểu hiển thị" value={view} onChange={setView} options={VIEWS} />
-              <label className="find">
-                <Icon name="search" />
-                <input type="search" aria-label="Tìm trong phụ đề" placeholder={doc ? "Tìm chữ trong bài" : "Tìm chữ trong phụ đề"} value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-            </div>
-            {[captions.job.error, translate.job.error].map(
-              (e, i) =>
-                e && (
-                  <p key={i} className="field-err small" role="alert">
-                    <Icon name="info" />
-                    <span>{e}</span>
-                  </p>
-                ),
-            )}
-            {offer && noVi > 0 && mtReady && (
-              <div className="offer">
-                <span className="small">{noVi} câu chưa có tiếng Việt.</span>
-                <button className="btn btn-quiet sm" type="button" aria-label={`Dịch máy ${noVi} câu`} onClick={translate.start}>
-                  <Icon name="translate" /> Dịch máy
-                </button>
-              </div>
-            )}
-            {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy NLLB để dịch các câu chưa có tiếng Việt" />}
-            {offer && kind === "localVideo" && src.jaOrigin === "whisper" && (
-              <div className="offer">
-                <span className="small">Phụ đề do Whisper tạo. Nếu lần trước bị dừng giữa chừng, tạo lại để có đủ cả video.</span>
-                <button className="btn btn-quiet sm" type="button" onClick={captions.start}>
-                  <Icon name="wave" /> Tạo lại
-                </button>
-              </div>
-            )}
-            {lines.some((l) => l.vi?.machine) && view !== "jp" && (
-              <p className="mt-note small muted">
-                <span className="mt-flag">Dịch máy</span> Bản Việt do máy dịch, nên đọc để hiểu ý.
-              </p>
-            )}
-            <LineList
-              lines={shown}
-              cur={cur}
-              hidden={!!look || tab !== "subs"}
-              isMasked={(l, i) => masks && i >= cur && !heard.has(l.id)}
-              list={list}
-              scroll={listScroll}
-              view={view}
-              doc={doc}
-              saved={savedSet}
-              onPick={onPick}
+      {layout !== "normal" && (
+        <NearLines
+          label={layout === "focus" ? "Chế độ tập trung" : "Cửa sổ nhỏ"}
+          lines={lines}
+          cur={cur}
+          around={layout === "focus" ? [1, 3] : miniStyle === "wide" ? [0, 2] : [0, 0]}
+          view={view}
+          isMasked={isMasked}
+          onPick={onPick}
+        />
+      )}
+      {layout === "normal" && (
+        <aside className="side" aria-label="Khung học">
+          <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
+          <JobBar kind="translate" job={translate.job} onCancel={translate.cancel} />
+          {look && (
+            <LookupColumn
+              word={look.line.words[look.idx]}
+              onClose={closeLookup}
+              onSave={saveWord}
+              onCorrectReading={correctReading}
+              onMeaning={async (wordId, meaning) => {
+                await api.setMeaning(wordId, meaning);
+                setSaved(await api.savedWords());
+                toast("Đã lưu nghĩa mới");
+              }}
+              onUnsave={(wordId) => {
+                const w = saved.find((x) => x.id === wordId);
+                closeLookup();
+                if (w) unsave(w);
+              }}
             />
-            {shown.length === 0 && <p className="nothing">Không có câu nào chứa chữ này. Thử tìm bằng kana hoặc tiếng Việt.</p>}
+          )}
+          <div className="side-body" hidden={!!look}>
+            <div className="tabs" role="tablist" aria-label="Nội dung khung học">
+              <button className="tab" role="tab" type="button" aria-selected={tab === "subs"} onClick={() => setTab("subs")}>
+                {doc ? "Câu trong bài" : "Phụ đề"}
+              </button>
+              <button className="tab" role="tab" type="button" aria-selected={tab === "saved"} onClick={() => setTab("saved")}>
+                Từ đã lưu <span className="num">{here.length}</span>
+              </button>
+            </div>
+            {tab === "saved" && (
+              <SavedHere
+                words={here}
+                sourceId={id}
+                onSeek={(l) =>
+                  goTo(
+                    lines.findIndex((x) => x.id === l),
+                    false,
+                  )
+                }
+                onUnsave={unsave}
+                onChanged={(w) => setSaved((s) => s.map((x) => (x.id === w.id ? w : x)))}
+              />
+            )}
+            <div className="side-subs" hidden={tab !== "subs"}>
+              <div className="side-tools">
+                {views}
+                <label className="find">
+                  <Icon name="search" />
+                  <input type="search" aria-label="Tìm trong phụ đề" placeholder={doc ? "Tìm chữ trong bài" : "Tìm chữ trong phụ đề"} value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+              </div>
+              {[captions.job.error, translate.job.error].map(
+                (e, i) =>
+                  e && (
+                    <p key={i} className="field-err small" role="alert">
+                      <Icon name="info" />
+                      <span>{e}</span>
+                    </p>
+                  ),
+              )}
+              {offer && noVi > 0 && mtReady && (
+                <div className="offer">
+                  <span className="small">{noVi} câu chưa có tiếng Việt.</span>
+                  <button className="btn btn-quiet sm" type="button" aria-label={`Dịch máy ${noVi} câu`} onClick={translate.start}>
+                    <Icon name="translate" /> Dịch máy
+                  </button>
+                </div>
+              )}
+              {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy NLLB để dịch các câu chưa có tiếng Việt" />}
+              {offer && kind === "localVideo" && src.jaOrigin === "whisper" && (
+                <div className="offer">
+                  <span className="small">Phụ đề do Whisper tạo. Nếu lần trước bị dừng giữa chừng, tạo lại để có đủ cả video.</span>
+                  <button className="btn btn-quiet sm" type="button" onClick={captions.start}>
+                    <Icon name="wave" /> Tạo lại
+                  </button>
+                </div>
+              )}
+              {lines.some((l) => l.vi?.machine) && view !== "jp" && (
+                <p className="mt-note small muted">
+                  <span className="mt-flag">Dịch máy</span> Bản Việt do máy dịch, nên đọc để hiểu ý.
+                </p>
+              )}
+              <LineList lines={shown} cur={cur} hidden={!!look || tab !== "subs"} isMasked={(l, i) => masks && isMasked(l, i)} list={list} scroll={listScroll} view={view} doc={doc} saved={savedSet} onPick={onPick} />
+              {shown.length === 0 && <p className="nothing">Không có câu nào chứa chữ này. Thử tìm bằng kana hoặc tiếng Việt.</p>}
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       <footer className="transport">
-        <div className="transport-start">
-          <button className="chip" type="button" aria-label="Furigana" aria-pressed={furi} onClick={() => setFuri(!furi)}>
-            Furigana <Key of="furigana" />
-          </button>
-          <button className="chip" type="button" aria-pressed={roles} onClick={() => setRoles(!roles)}>
-            Ngữ pháp
-          </button>
-        </div>
+        {layout === "normal" && (
+          <div className="transport-start">
+            {furigana}
+            <button className="chip" type="button" aria-pressed={roles} onClick={() => setRoles(!roles)}>
+              Ngữ pháp
+            </button>
+          </div>
+        )}
         <div className="transport-mid">
           <div className="steps">
-            {step("Nghe lại câu", "replay", "replay", () => goTo(cur, true))}
+            {(layout !== "mini" || doc) && step("Nghe lại câu", "replay", "replay", () => goTo(cur, true))}
             {step("Câu trước", "prev", "prev", () => goTo(cur - 1, goOn), cur === 0)}
             {!doc && (
               <button className="play" type="button" aria-label={playing ? "Dừng" : "Phát"} title={playing ? "Dừng" : "Phát"} onClick={toggle}>
@@ -436,34 +526,46 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               </button>
             )}
             {step("Câu sau", "next", "next", () => goTo(cur + 1, goOn), cur === lines.length - 1)}
-            {!doc && (
+            {layout === "mini" && (
+              <>
+                <button className="icon-btn" type="button" aria-label={`Đổi kiểu, đang là ${MINI[miniStyle]}`} title="Đổi kiểu cửa sổ nhỏ" onClick={nextStyle}>
+                  <Icon name="mini" />
+                </button>
+                <button className="icon-btn" type="button" aria-label="Mở cửa sổ lớn" title={`Mở cửa sổ lớn (${keys.mini})`} onClick={leaveMini}>
+                  <Icon name="full" />
+                </button>
+              </>
+            )}
+            {!doc && layout !== "mini" && (
               <button className="icon-btn" type="button" aria-label="Toàn màn hình" title="Toàn màn hình" onClick={() => ctl.current?.fullscreen()}>
                 <Icon name="full" />
               </button>
             )}
           </div>
-          {!doc && <Timeline clock={clock} duration={duration} flags={flags} onJump={jump} />}
+          {!doc && !(layout === "mini" && miniStyle === "strip") && <Timeline clock={clock} duration={duration} flags={flags} onJump={jump} />}
         </div>
-        <div className="transport-end">
-          {!doc && (
-            <>
-              <span className="offset" role="group" aria-label="Lệch phụ đề">
-                <span className="muted small">Lệch</span>
-                <button className="icon-btn sm" type="button" aria-label="Phụ đề sớm hơn 0,1 giây" title="Phụ đề sớm hơn 0,1 giây" onClick={() => shift(-100)}>
-                  <Icon name="minus" />
-                </button>
-                <output className="num">
-                  {src.offsetMs > 0 ? "+" : ""}
-                  {(src.offsetMs / 1000).toFixed(1).replace(".", ",")} s
-                </output>
-                <button className="icon-btn sm" type="button" aria-label="Phụ đề muộn hơn 0,1 giây" title="Phụ đề muộn hơn 0,1 giây" onClick={() => shift(100)}>
-                  <Icon name="plus" />
-                </button>
-              </span>
-              <Select label="Tốc độ" value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={[...new Set([...SPEEDS, speed])].sort((a, b) => a - b).map((s) => [String(s), speedText(s)])} />
-            </>
-          )}
-        </div>
+        {layout === "normal" && (
+          <div className="transport-end">
+            {!doc && (
+              <>
+                <span className="offset" role="group" aria-label="Lệch phụ đề">
+                  <span className="muted small">Lệch</span>
+                  <button className="icon-btn sm" type="button" aria-label="Phụ đề sớm hơn 0,1 giây" title="Phụ đề sớm hơn 0,1 giây" onClick={() => shift(-100)}>
+                    <Icon name="minus" />
+                  </button>
+                  <output className="num">
+                    {src.offsetMs > 0 ? "+" : ""}
+                    {(src.offsetMs / 1000).toFixed(1).replace(".", ",")} s
+                  </output>
+                  <button className="icon-btn sm" type="button" aria-label="Phụ đề muộn hơn 0,1 giây" title="Phụ đề muộn hơn 0,1 giây" onClick={() => shift(100)}>
+                    <Icon name="plus" />
+                  </button>
+                </span>
+                <Select label="Tốc độ" value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={[...new Set([...SPEEDS, speed])].sort((a, b) => a - b).map((s) => [String(s), speedText(s)])} />
+              </>
+            )}
+          </div>
+        )}
       </footer>
     </main>
   );

@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { AutoDownload, DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { AutoDownload, DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, MiniStyle, ReviewCard, SavedWord, Settings, Study } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -54,6 +54,9 @@ export const api = {
   paintWindow: (color: string) => invoke<void>("paint_window", { color }),
   /** The size of everything in the window, in percent. */
   setZoom: (percent: number) => invoke<void>("set_zoom", { percent }),
+  /** Shrinks the app's own window, or gives it back its size and place. */
+  miniWindow: (style: MiniStyle) => invoke<void>("mini_window", { style }),
+  fullWindow: () => invoke<void>("full_window"),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

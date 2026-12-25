@@ -12,6 +12,8 @@ export const ACTIONS = {
   furigana: ["Bật tắt furigana", "F"],
   view: ["Đổi kiểu phụ đề", "V"],
   record: ["Ghi âm khi Shadowing", "S"],
+  focus: ["Chế độ tập trung", "N"],
+  mini: ["Cửa sổ nhỏ", "Ctrl+M"],
   sidebar: ["Thu gọn thanh bên", "Ctrl+B"],
   bigger: ["Phóng to giao diện", "Ctrl+="],
   smaller: ["Thu nhỏ giao diện", "Ctrl+-"],

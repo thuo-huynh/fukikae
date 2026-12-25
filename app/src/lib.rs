@@ -59,6 +59,8 @@ struct App {
     covers: Sender<()>,
     /// Loaded once on first use, then kept for the session.
     engines: Arc<Engines>,
+    /// Set while the window is shrunk.
+    full_place: Mutex<Option<FullPlace>>,
     /// Cancel flag of each running Job, by (kind, Source).
     jobs: Arc<Mutex<HashMap<JobKey, Arc<AtomicBool>>>>,
 }
@@ -374,6 +376,85 @@ fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) ->
 #[tauri::command(async)]
 fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
     window.set_zoom(f64::from(percent.clamp(80, 150)) / 100.0).map_err(|e| ApiError::Store(e.to_string()))
+}
+
+/// Where the window was before it was shrunk.
+struct FullPlace {
+    position: tauri::PhysicalPosition<i32>,
+    size: tauri::PhysicalSize<u32>,
+    maximized: bool,
+}
+
+/// Size and smallest size of each style of the small window, at 100 %. The smallest square and wide
+/// ones still give a 16:9 player 200 px of height, the least YouTube allows.
+fn mini_size(style: &str) -> Option<([f64; 2], [f64; 2])> {
+    match style {
+        "strip" => Some(([760.0, 128.0], [600.0, 104.0])),
+        "square" => Some(([400.0, 470.0], [360.0, 400.0])),
+        "wide" => Some(([800.0, 330.0], [660.0, 300.0])),
+        _ => None,
+    }
+}
+
+fn window_error(e: tauri::Error) -> ApiError {
+    ApiError::Store(format!("không đổi được cửa sổ: {e}"))
+}
+
+/// Shrinks the app's own window, so the video goes on without loading again. Called again it
+/// changes the style, keeping the lower right corner where it is.
+#[tauri::command(async)]
+fn mini_window(window: tauri::WebviewWindow, app: State<App>, style: String) -> Res<()> {
+    let (size, least) = mini_size(&style).ok_or_else(|| ApiError::Setting(format!("mini_style = {style}")))?;
+    let (zoom, on_top) = app.with(|a| Ok((a.setting("ui_scale")?.parse::<f64>().unwrap_or(100.0) / 100.0, a.setting("mini_on_top")? == "on")))?;
+    let mut full = app.full_place.lock().unwrap_or_else(|p| p.into_inner());
+    let work = window.current_monitor().map_err(window_error)?.map(|m| *m.work_area());
+    // The lower right corner the learner left the small window at.
+    let corner = match *full {
+        Some(_) => {
+            let (at, size) = (window.outer_position().map_err(window_error)?, window.outer_size().map_err(window_error)?);
+            Some((at.x + size.width as i32, at.y + size.height as i32))
+        }
+        None => None,
+    };
+    if full.is_none() {
+        let maximized = window.is_maximized().map_err(window_error)?;
+        if window.is_fullscreen().map_err(window_error)? {
+            window.set_fullscreen(false).map_err(window_error)?;
+        }
+        if maximized {
+            window.unmaximize().map_err(window_error)?;
+        }
+        *full = Some(FullPlace { position: window.outer_position().map_err(window_error)?, size: window.inner_size().map_err(window_error)?, maximized });
+    }
+    window.set_min_size(Some(tauri::LogicalSize::new(least[0] * zoom, least[1] * zoom))).map_err(window_error)?;
+    let scale = window.scale_factor().map_err(window_error)?;
+    let new: tauri::PhysicalSize<u32> = tauri::LogicalSize::new(size[0] * zoom, size[1] * zoom).to_physical(scale);
+    window.set_size(new).map_err(window_error)?;
+    if let Some(work) = work {
+        let outer = window.outer_size().map_err(window_error)?;
+        let gap = (16.0 * scale) as i32;
+        let (right, bottom) = corner.unwrap_or((work.position.x + work.size.width as i32 - gap, work.position.y + work.size.height as i32 - gap));
+        let x = (right - outer.width as i32).max(work.position.x);
+        let y = (bottom - outer.height as i32).max(work.position.y);
+        window.set_position(tauri::PhysicalPosition::new(x, y)).map_err(window_error)?;
+    }
+    window.set_always_on_top(on_top).map_err(window_error)
+}
+
+/// Gives the window back its size and place.
+#[tauri::command(async)]
+fn full_window(window: tauri::WebviewWindow, app: State<App>) -> Res<()> {
+    let Some(full) = app.full_place.lock().unwrap_or_else(|p| p.into_inner()).take() else { return Ok(()) };
+    window.set_always_on_top(false).map_err(window_error)?;
+    // Place first: on a monitor with another scale Windows resizes the window when it arrives.
+    window.set_position(full.position).map_err(window_error)?;
+    window.set_size(full.size).map_err(window_error)?;
+    let least = window.config().app.windows.first().map(|w| (w.min_width.unwrap_or(0.0), w.min_height.unwrap_or(0.0)));
+    window.set_min_size(least.map(|(w, h)| tauri::LogicalSize::new(w, h))).map_err(window_error)?;
+    if full.maximized {
+        window.maximize().map_err(window_error)?;
+    }
+    Ok(())
 }
 
 const WINDOW_COLOR: &str = "window-color.txt";
@@ -1000,6 +1081,7 @@ pub fn run() {
                 wake,
                 covers,
                 engines: Arc::default(),
+                full_place: Mutex::default(),
                 jobs: Arc::default(),
             });
             Ok(())
@@ -1028,6 +1110,8 @@ pub fn run() {
             set_setting,
             paint_window,
             set_zoom,
+            mini_window,
+            full_window,
             data_info,
             open_data_dir,
             export_backup,
