@@ -1,5 +1,5 @@
 // Sample data so the UI can run in a plain browser (vite dev, screenshots). Never used inside Tauri.
-import type { DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "./types";
+import type { AutoDownload, DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "./types";
 
 const ROLE: Record<string, [Role, boolean]> = { s: ["subject", false], v: ["verb", false], f: ["setPhrase", false], u: ["setPhrase", true], p: ["particle", false] };
 const LEMMA: Record<string, [string, string]> = { 行きました: ["行く", "いく"], 行った: ["行く", "いく"], 来る: ["来る", "くる"], 来たい: ["来る", "くる"], あります: ["ある", "ある"], 少なかったです: ["少ない", "すくない"], きれいでした: ["綺麗", "きれい"] };
@@ -164,11 +164,18 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     }
     case "recordings":
       return r([]);
+    case "model_auto": {
+      const state = (location.search.match(/auto=(\w+)/)?.[1] ?? "idle") as AutoDownload["state"];
+      const d: AutoDownload = { state, id: state === "downloading" ? "speech" : null, done: 402_000_000, total: 1_569_021_049, shortBy: 734_000_000, error: state === "failed" ? "Không ghi được mô hình ra ổ đĩa: Access is denied. Kiểm tra dung lượng trống." : null };
+      return r(d);
+    }
+    case "needs_conversion":
+      return r(location.search.includes("hevc"));
     case "models":
       return r([
-        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing" },
-        { id: "translation", name: "NLLB-200 distilled 600M (int8)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 915000000, done: 312000000, state: "partial" },
-        { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready" },
+        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing", held: false },
+        { id: "translation", name: "NLLB-200 distilled 600M (int8)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 915000000, done: 312000000, state: "partial", held: false },
+        { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready", held: false },
       ]);
     case "dictation": {
       const l = LINES.find((x) => x.id === a.lineId)!;

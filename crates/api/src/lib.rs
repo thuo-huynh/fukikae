@@ -42,8 +42,6 @@ pub enum ApiError {
     YoutubeNetwork(String),
     #[error("Không thấy phụ đề tiếng Nhật hoặc tiếng Việt trong file đã chọn.")]
     NoSubtitles,
-    #[error("Video dùng mã {0}, WebView2 không phát được. Hãy chuyển video sang H.264 rồi mở lại.")]
-    UnsupportedVideo(String),
     #[error("Không đọc được file {path}: {reason}")]
     File { path: String, reason: String },
     #[error("Lỗi xử lý video: {0}")]
@@ -278,14 +276,35 @@ impl Api {
         Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
     }
 
-    /// Removes a Source and its Recordings' files. Saved words stay.
-    pub fn delete_source(&self, source_id: i64) -> Result<()> {
+    /// Removes a Source, its Recordings' files and the playable copy the app made of its
+    /// video in `media_cache`. The learner's own file and Saved words stay.
+    pub fn delete_source(&self, source_id: i64, media_cache: &Path) -> Result<()> {
         let recordings = self.store.source_recordings(source_id)?;
+        let media = self.store.source(source_id)?.media_path;
         self.store.delete_source(source_id)?;
+        // The same video added twice shares one copy.
+        if let Some(m) = media.filter(|m| Path::new(m).starts_with(media_cache))
+            && !self.store.media_in_use(&m)?
+        {
+            let _ = std::fs::remove_file(m);
+        }
         for r in recordings {
             let _ = std::fs::remove_file(self.data_dir.join(r));
         }
         Ok(())
+    }
+
+    /// The file a local video Source plays now, and the learner's original.
+    pub fn video_files(&self, source_id: i64) -> Result<import::VideoFiles> {
+        let src = self.store.source(source_id)?;
+        match (src.kind, src.media_path) {
+            (SourceKind::LocalVideo, Some(media)) => Ok(import::VideoFiles { media: media.into(), original: src.origin_uri.into() }),
+            _ => Err(ApiError::NotFound),
+        }
+    }
+
+    pub fn set_media_path(&self, source_id: i64, path: &Path) -> Result<()> {
+        Ok(self.store.set_media_path(source_id, &path.display().to_string())?)
     }
 
     // ---------- shadowing ----------

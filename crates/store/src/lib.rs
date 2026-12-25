@@ -577,6 +577,19 @@ impl Store {
             .ok_or(StoreError::NotFound)
     }
 
+    /// Points a Source at another copy of its media (a converted video).
+    pub fn set_media_path(&self, source_id: i64, path: &str) -> Result<()> {
+        match self.conn.execute("UPDATE source SET media_path = ?2 WHERE id = ?1", params![source_id, path])? {
+            0 => Err(StoreError::NotFound),
+            _ => Ok(()),
+        }
+    }
+
+    /// True when a Source plays this file.
+    pub fn media_in_use(&self, path: &str) -> Result<bool> {
+        Ok(self.conn.query_row("SELECT EXISTS(SELECT 1 FROM source WHERE media_path = ?1)", [path], |r| r.get(0))?)
+    }
+
     /// Remembers where the learner is in a Source.
     pub fn set_progress(&self, source_id: i64, line_id: i64, at: DateTime<Utc>) -> Result<()> {
         self.conn.execute(

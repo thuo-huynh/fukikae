@@ -2,15 +2,17 @@
 use std::path::{Path, PathBuf};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use chrono::Utc;
 use fukikae_api::{import, Api, ApiError, ClipDto, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
 use fukikae_media::Ffmpeg;
 use serde::Serialize;
-use fukikae_api::models::{model_list, ModelDto};
+use fukikae_api::models::{model_list, AutoDto, AutoState, ModelDto};
 use fukikae_api::CaptionMedia;
-use fukikae_models::{Models, Registry};
+use fukikae_models::{Models, Plan, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -25,6 +27,13 @@ struct Paths {
     dict: Option<PathBuf>,
 }
 
+impl Paths {
+    /// Playable copies of the learner's videos.
+    fn media(&self) -> PathBuf {
+        self.cache.join("media")
+    }
+}
+
 struct App {
     /// `None` only while a backup is being restored.
     api: Mutex<Option<Api>>,
@@ -32,14 +41,17 @@ struct App {
     ffmpeg: Ffmpeg,
     models: Arc<Models>,
     /// Pause flag of each Model being downloaded.
-    downloads: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    downloads: Downloads,
+    /// The automatic download of the Models, and how to make it look again.
+    auto: Arc<Mutex<AutoDto>>,
+    wake: Sender<()>,
     /// Loaded once on first use, then kept for the session.
     engines: Arc<Engines>,
     /// Cancel flag of each running Job, by (kind, Source).
     jobs: Arc<Mutex<HashMap<JobKey, Arc<AtomicBool>>>>,
 }
 
-/// A Job kind ("captions", "translate") and its Source.
+/// A Job kind ("captions", "translate", "convert") and its Source.
 type JobKey = (String, i64);
 
 #[derive(Default)]
@@ -171,7 +183,7 @@ fn library(app: State<App>) -> Res<Vec<LibraryItemDto>> {
 /// Imports one video with its subtitle files. Probing and remuxing run without holding the database.
 #[tauri::command(async)]
 fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<i64> {
-    let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.cache.join("media"))?;
+    let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.media())?;
     allow_media(&handle, &prepared.media_path.display().to_string());
     app.with(|a| a.add_import(prepared))
 }
@@ -238,7 +250,12 @@ fn recordings(handle: AppHandle, app: State<App>, line_id: i64) -> Res<Vec<fukik
 
 #[tauri::command(async)]
 fn delete_source(app: State<App>, id: i64) -> Res<()> {
-    app.with(|a| a.delete_source(id))
+    for ((_, source), cancel) in app.jobs.lock().unwrap_or_else(|p| p.into_inner()).iter() {
+        if *source == id {
+            cancel.store(true, Ordering::SeqCst);
+        }
+    }
+    app.with(|a| a.delete_source(id, &app.paths.media()))
 }
 
 #[tauri::command(async)]
@@ -392,10 +409,40 @@ struct ModelDone {
     error: Option<String>,
 }
 
-/// Starts (or resumes) a download in the background. Progress arrives as
-/// `model-progress` events, the end as one `model-done` event.
+type Downloads = Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>;
+
+/// Runs one download to its end. The caller has put `id` and `pause` in `downloads`.
+/// Progress arrives as `model-progress` events and at `progress`.
+fn run_download(handle: &AppHandle, models: &Models, downloads: &Downloads, id: &str, pause: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<(), fukikae_models::Error> {
+    loop {
+        let mut last = 0u64;
+        let res = models.download(
+            id,
+            &mut |done, total| {
+                // About two hundred events over a whole download.
+                if done == total || done.saturating_sub(last) >= total / 200 {
+                    last = done;
+                    let _ = handle.emit("model-progress", ModelProgress { id: id.to_string(), done, total });
+                    progress(done);
+                }
+            },
+            pause,
+        );
+        let mut running = downloads.lock().unwrap_or_else(|p| p.into_inner());
+        // Paused, but the pause was taken back meanwhile: go on.
+        if matches!(res, Err(fukikae_models::Error::Paused)) && !pause.load(Ordering::SeqCst) {
+            continue;
+        }
+        running.remove(id);
+        return res;
+    }
+}
+
+/// Starts (or resumes) one download now, whatever the automatic queue is doing.
+/// The end arrives as one `model-done` event.
 #[tauri::command(async)]
 fn model_download(handle: AppHandle, app: State<App>, id: String) -> Res<()> {
+    app.models.release(&id)?;
     let pause = Arc::new(AtomicBool::new(false));
     {
         let mut running = app.downloads.lock().unwrap_or_else(|p| p.into_inner());
@@ -406,42 +453,155 @@ fn model_download(handle: AppHandle, app: State<App>, id: String) -> Res<()> {
         }
         running.insert(id.clone(), pause.clone());
     }
-    let (models, downloads) = (app.models.clone(), app.downloads.clone());
+    let (models, downloads, wake) = (app.models.clone(), app.downloads.clone(), app.wake.clone());
     std::thread::spawn(move || {
-        let res = loop {
-            let mut last = 0u64;
-            let res = models.download(
-                &id,
-                &mut |done, total| {
-                    // About two hundred events over a whole download.
-                    if done == total || done.saturating_sub(last) >= total / 200 {
-                        last = done;
-                        let _ = handle.emit("model-progress", ModelProgress { id: id.clone(), done, total });
-                    }
-                },
-                &pause,
-            );
-            let mut running = downloads.lock().unwrap_or_else(|p| p.into_inner());
-            // Paused, but the pause was taken back meanwhile: go on.
-            if matches!(res, Err(fukikae_models::Error::Paused)) && !pause.load(Ordering::SeqCst) {
-                continue;
-            }
-            running.remove(&id);
-            break res;
-        };
+        let res = run_download(&handle, &models, &downloads, &id, &pause, &mut |_| {});
         let error = match res.map_err(ApiError::from) {
             Ok(()) | Err(ApiError::ModelPaused) => None,
             Err(e) => Some(e.to_string()),
         };
         let _ = handle.emit("model-done", ModelDone { id, error });
+        let _ = wake.send(());
     });
     Ok(())
 }
 
+/// Pauses one Model. The automatic queue leaves it alone until the learner resumes it.
 #[tauri::command(async)]
-fn model_pause(app: State<App>, id: String) {
+fn model_pause(app: State<App>, id: String) -> Res<()> {
+    app.models.hold(&id)?;
     if let Some(flag) = app.downloads.lock().unwrap_or_else(|p| p.into_inner()).get(&id) {
         flag.store(true, Ordering::SeqCst);
+    }
+    let _ = app.wake.send(());
+    Ok(())
+}
+
+/// Where the automatic download stands; changes arrive as `model-auto` events.
+#[tauri::command(async)]
+fn model_auto(app: State<App>) -> AutoDto {
+    app.auto.lock().unwrap_or_else(|p| p.into_inner()).clone()
+}
+
+/// Pauses every download, until resumed (also after a restart).
+#[tauri::command(async)]
+fn model_auto_pause(app: State<App>) -> Res<()> {
+    app.models.pause_auto()?;
+    for flag in app.downloads.lock().unwrap_or_else(|p| p.into_inner()).values() {
+        flag.store(true, Ordering::SeqCst);
+    }
+    let _ = app.wake.send(());
+    Ok(())
+}
+
+/// Goes on after a pause, a failure, or once the learner freed some space.
+#[tauri::command(async)]
+fn model_auto_resume(app: State<App>) -> Res<()> {
+    app.models.resume_auto()?;
+    let _ = app.wake.send(());
+    Ok(())
+}
+
+/// Downloads every Model that is missing and not held, one after another (ADR 0010).
+/// Lives as long as the app; `woken` tells it that something changed.
+fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, status: Arc<Mutex<AutoDto>>, woken: Receiver<()>) {
+    let publish = |dto: AutoDto| {
+        let mut now = status.lock().unwrap_or_else(|p| p.into_inner());
+        if *now != dto {
+            *now = dto.clone();
+            let _ = handle.emit("model-auto", dto);
+        }
+    };
+    let state = |s: AutoState| AutoDto::new(s, &models);
+    let mut network_failures = 0u32;
+    let mut corrupt = 0u32;
+    loop {
+        while woken.try_recv().is_ok() {}
+        let pause = Arc::new(AtomicBool::new(false));
+        let plan = models.plan(models.free_space());
+        // The queue starts only when no download the learner asked for is running.
+        let other = {
+            let mut running = downloads.lock().unwrap_or_else(|p| p.into_inner());
+            let other = running.keys().next().cloned();
+            if let (None, Plan::Download(id)) = (&other, &plan) {
+                running.insert(id.clone(), pause.clone());
+            }
+            other
+        };
+        // How long to wait for a wake-up; `None` waits until there is one.
+        let wait = match (plan, other) {
+            (Plan::Nothing, _) => {
+                publish(state(AutoState::Idle));
+                None
+            }
+            (Plan::Paused, _) => {
+                publish(state(AutoState::Paused));
+                None
+            }
+            (_, Some(id)) => {
+                publish(AutoDto { id: Some(id), ..state(AutoState::Downloading) });
+                Some(2)
+            }
+            (Plan::NoSpace { short_by }, None) => {
+                publish(AutoDto { short_by, ..state(AutoState::NoSpace) });
+                Some(30)
+            }
+            (Plan::Download(id), None) => {
+                let start = AutoDto { id: Some(id.clone()), ..state(AutoState::Downloading) };
+                let own = match models.status(&id) {
+                    Ok(fukikae_models::Status::Partial { done, .. }) => done,
+                    _ => 0,
+                };
+                let others = start.done.saturating_sub(own);
+                // After a dropped connection the bar says "downloading" again once bytes arrive.
+                if network_failures == 0 {
+                    publish(start.clone());
+                }
+                let mut moved = false;
+                let res = run_download(&handle, &models, &downloads, &id, &pause, &mut |done| {
+                    moved |= done > own;
+                    publish(AutoDto { done: others + done, ..start.clone() });
+                });
+                if moved {
+                    network_failures = 0;
+                }
+                let _ = handle.emit("model-done", ModelDone { id: id.clone(), error: None });
+                match res {
+                    Ok(()) => {
+                        log::info(&format!("model {id} ready"));
+                        corrupt = 0;
+                        Some(0)
+                    }
+                    Err(fukikae_models::Error::Paused) => Some(0),
+                    Err(fukikae_models::Error::Network(e)) => {
+                        network_failures += 1;
+                        log::error(&format!("model {id}: {e}, trying again"));
+                        publish(state(AutoState::WaitingNetwork));
+                        Some((5 * u64::from(network_failures)).min(60))
+                    }
+                    Err(fukikae_models::Error::Corrupt(e)) if corrupt < 2 => {
+                        corrupt += 1;
+                        log::error(&format!("model {id}: {e} arrived damaged, downloading it again"));
+                        Some(5)
+                    }
+                    Err(e) => {
+                        corrupt = 0;
+                        let e = ApiError::from(e);
+                        log::error(&format!("model {id}: {e}"));
+                        publish(AutoDto { error: Some(e.to_string()), ..state(AutoState::Failed) });
+                        None
+                    }
+                }
+            }
+        };
+        let closed = match wait {
+            Some(0) => false,
+            Some(s) => matches!(woken.recv_timeout(Duration::from_secs(s)), Err(RecvTimeoutError::Disconnected)),
+            None => woken.recv().is_err(),
+        };
+        if closed {
+            return;
+        }
     }
 }
 
@@ -463,8 +623,12 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
     if id == "voice" && app.engines.voice.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
         return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
     }
+    // Held first, so the automatic queue does not fetch it again.
+    app.models.hold(&id)?;
     app.engines.drop_model(&id);
-    Ok(app.models.remove(&id)?)
+    app.models.remove(&id)?;
+    let _ = app.wake.send(());
+    Ok(())
 }
 
 #[derive(Clone, Serialize)]
@@ -502,6 +666,7 @@ fn spawn_job(handle: AppHandle, app: &App, kind: &'static str, source_id: i64, w
         let label = match kind {
             "captions" => "tạo phụ đề",
             "translate" => "dịch máy",
+            "convert" => "chuyển video sang H.264",
             other => other,
         };
         let step = Step::begin(&format!("{kind}-{source_id}"), &format!("{label}, bài {source_id}"));
@@ -601,6 +766,40 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
     Ok(())
 }
 
+/// True for a local video the window cannot play yet (HEVC and other old or new codecs).
+#[tauri::command(async)]
+fn needs_conversion(app: State<App>, source_id: i64) -> Res<bool> {
+    let files = app.with(|a| a.video_files(source_id))?;
+    Ok(files.need_conversion(&app.ffmpeg))
+}
+
+/// Re-encodes a local video to H.264 in the cache, then plays that copy (ADR 0011).
+#[tauri::command(async)]
+fn convert_video(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
+    let files = app.with(|a| a.video_files(source_id))?;
+    let ffmpeg = app.ffmpeg.clone();
+    spawn_job(handle, &app, "convert", source_id, move |h, cancel, _| {
+        let cache = h.state::<App>().paths.media();
+        let mut last = 0u64;
+        let copy = files.convert(
+            &ffmpeg,
+            &cache,
+            &mut |done, total| {
+                if done == total || done.saturating_sub(last) >= total / 200 {
+                    last = done;
+                    let _ = h.emit("job-progress", JobProgress { kind: "convert", phase: "work", source_id, done, total });
+                }
+            },
+            &cancel,
+        )?;
+        with_api(h, |a| a.set_media_path(source_id, &copy)).inspect_err(|_| {
+            // The Source was deleted meanwhile.
+            let _ = std::fs::remove_file(&copy);
+        })
+    });
+    Ok(())
+}
+
 /// Machine translation of every Line that has no Vietnamese yet (spec 5.6).
 #[tauri::command(async)]
 fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
@@ -693,12 +892,21 @@ pub fn run() {
                 .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
             let api = Api::open(&data, dict.as_deref())?;
             let models = Arc::new(Models::new(data.join("models"), Registry::builtin()));
+            let auto = Arc::new(Mutex::new(AutoDto::new(AutoState::Idle, &models)));
+            let (wake, woken) = std::sync::mpsc::channel();
+            let downloads = Downloads::default();
+            {
+                let (handle, models, downloads, auto) = (app.handle().clone(), models.clone(), downloads.clone(), auto.clone());
+                std::thread::spawn(move || auto_download(handle, models, downloads, auto, woken));
+            }
             app.manage(App {
                 api: Mutex::new(Some(api)),
                 paths: Paths { data, cache, dict },
                 ffmpeg: ffmpeg(),
                 models,
-                downloads: Arc::default(),
+                downloads,
+                auto,
+                wake,
                 engines: Arc::default(),
                 jobs: Arc::default(),
             });
@@ -741,6 +949,11 @@ pub fn run() {
             model_download,
             model_pause,
             model_remove,
+            model_auto,
+            model_auto_pause,
+            model_auto_resume,
+            needs_conversion,
+            convert_video,
             make_captions,
             translate_source,
             cancel_job,

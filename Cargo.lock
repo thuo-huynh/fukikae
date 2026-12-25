@@ -1424,6 +1424,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs4"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ef21c1191fc66f6f0b6d38ce4b22d589e42980abb4e27bb6c94e4ff4076d5a"
+dependencies = [
+ "rustix",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "fs_extra"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1431,7 +1441,7 @@ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "fukikae"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "fukikae-api",
@@ -1451,7 +1461,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-api"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1470,7 +1480,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-core"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "lindera",
@@ -1482,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-dict"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1492,7 +1502,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-doc"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "fukikae-core",
  "pdfium-render",
@@ -1501,7 +1511,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-media"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1510,9 +1520,10 @@ dependencies = [
 
 [[package]]
 name = "fukikae-models"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "flate2",
+ "fs4",
  "serde",
  "serde_json",
  "sha2",
@@ -1525,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-speech"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "fukikae-core",
  "fukikae-media",
@@ -1535,7 +1546,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-store"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1547,7 +1558,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-translate"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "ort",
  "thiserror 2.0.21",
@@ -1556,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-voice"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "libloading 0.9.1",
  "serde",
@@ -1567,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-youtube"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "fukikae-core",
  "serde",
@@ -3330,7 +3341,7 @@ dependencies = [
  "console_error_panic_hook",
  "console_log",
  "image",
- "itertools 0.10.5",
+ "itertools 0.14.0",
  "js-sys",
  "libloading 0.9.1",
  "log",

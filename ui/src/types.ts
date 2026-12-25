@@ -106,4 +106,17 @@ export interface ModelInfo {
   size: number;
   done: number;
   state: ModelState;
+  /** Removed or paused by the learner: not downloaded automatically. */
+  held: boolean;
+}
+
+/** The automatic download of the Models (ADR 0010). */
+export interface AutoDownload {
+  state: "idle" | "downloading" | "waitingNetwork" | "noSpace" | "paused" | "failed";
+  id: ModelInfo["id"] | null;
+  done: number;
+  total: number;
+  /** With "noSpace": bytes to free. */
+  shortBy: number;
+  error: string | null;
 }

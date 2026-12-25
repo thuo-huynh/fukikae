@@ -1,7 +1,8 @@
 //! Uses the system ffmpeg/ffprobe to make small fixture files.
-use fukikae_media::{Ffmpeg, Playback};
+use fukikae_media::{Ffmpeg, MediaError, Playback};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::AtomicBool;
 
 fn workdir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("fukikae-media-{name}-{}", std::process::id()));
@@ -67,4 +68,46 @@ fn same_file_names_in_different_folders_get_separate_cache_copies() {
     let ff = Ffmpeg::from_path();
     let cache = dir.join("cache");
     assert_ne!(ff.make_playable(&ma, &cache).unwrap(), ff.make_playable(&mb, &cache).unwrap());
+}
+
+/// 2 s 10-bit HEVC + AC-3 .mkv with odd-looking 2.39:1 sizes, like many film files.
+fn hevc(dir: &Path, seconds: u32) -> PathBuf {
+    let out = dir.join("film.mkv");
+    assert!(Command::new("ffmpeg")
+        .args(["-y", "-loglevel", "error", "-f", "lavfi", "-i", &format!("testsrc=size=320x134:rate=24:duration={seconds}"),
+               "-f", "lavfi", "-i", &format!("sine=frequency=440:duration={seconds}"),
+               "-c:v", "libx265", "-x265-params", "log-level=none", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-c:a", "ac3"])
+        .arg(&out).status().unwrap().success());
+    out
+}
+
+#[test]
+fn an_hevc_video_is_converted_to_h264_with_progress_and_reused() {
+    let dir = workdir("hevc");
+    let input = hevc(&dir, 2);
+    let ff = Ffmpeg::from_path();
+    assert_eq!(ff.probe(&input).unwrap().playback(), Playback::Convert);
+    assert_eq!(ff.make_playable(&input, &dir.join("cache")).unwrap(), input, "importing does not wait for it");
+
+    let mut seen = Vec::new();
+    let out = ff.convert(&input, &dir.join("cache"), &mut |d, t| seen.push((d, t)), &AtomicBool::new(false)).unwrap();
+    let info = ff.probe(&out).unwrap();
+    assert_eq!(info.playback(), Playback::Direct);
+    assert_eq!(info.video_codec.as_deref(), Some("h264"));
+    assert!(info.duration_ms.unwrap().abs_diff(2_000) < 150, "{:?}", info.duration_ms);
+    assert!(seen.iter().all(|&(d, t)| t >= 2_000 && d <= t) && seen.last().unwrap().0 > 1_500, "{seen:?}");
+
+    seen.clear();
+    assert_eq!(ff.convert(&input, &dir.join("cache"), &mut |d, t| seen.push((d, t)), &AtomicBool::new(false)).unwrap(), out);
+    assert!(seen.is_empty(), "the finished copy is reused");
+}
+
+#[test]
+fn a_stopped_conversion_leaves_nothing_behind() {
+    let dir = workdir("hevc-stop");
+    let input = hevc(&dir, 2);
+    let cache = dir.join("cache");
+    let res = Ffmpeg::from_path().convert(&input, &cache, &mut |_, _| {}, &AtomicBool::new(true));
+    assert!(matches!(res, Err(MediaError::Cancelled)));
+    assert_eq!(std::fs::read_dir(&cache).unwrap().count(), 0);
 }

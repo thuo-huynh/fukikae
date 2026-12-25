@@ -1,0 +1,91 @@
+name: Windows install
+
+# Builds the real installer, checks that it leaves nothing to install, installs it, starts the
+# app and waits until it has fetched its Models by itself (ADR 0010). About 1.6 GB of downloads.
+on:
+  pull_request:
+    paths: ['app/**', 'crates/models/**', 'crates/media/**', 'scripts/**', '.github/workflows/windows-install.yml', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: windows-install-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GGML_NATIVE: "OFF"
+      GGML_AVX: "ON"
+      GGML_AVX2: "ON"
+      GGML_FMA: "ON"
+      GGML_F16C: "ON"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ggml-avx2
+      - run: npm ci
+        working-directory: ui
+      - run: scripts/prepare-release.sh
+        shell: bash
+      - name: Build the installer
+        working-directory: app
+        run: ../ui/node_modules/.bin/tauri build --bundles nsis --config tauri.release.conf.json
+      - name: Install
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe
+          Start-Process $setup -ArgumentList "/S", "/D=$env:RUNNER_TEMP\Fukikae" -Wait
+          Get-ChildItem "$env:RUNNER_TEMP\Fukikae"
+      - name: Every DLL is shipped or part of Windows
+        run: |
+          pip install --quiet pefile
+          python scripts/check_dlls.py "$env:RUNNER_TEMP\Fukikae"
+      - name: The bundled ffmpeg converts HEVC
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:RUNNER_TEMP\Fukikae;$env:PATH"
+          curl.exe -fsSL -o hevc.h265 https://raw.githubusercontent.com/strukturag/libde265/master/testdata/girlshy.h265
+          ffmpeg -v error -y -i hevc.h265 -vf "scale=w=-2:h='trunc(min(1080,ih)/2)*2',format=yuv420p" -c:v libopenh264 -b:v 5M -maxrate 8M -bufsize 10M -movflags +faststart out.mp4
+          if ($LASTEXITCODE) { exit 1 }
+          $codec = ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 out.mp4
+          if ($codec.Trim() -ne "h264") { throw "got $codec" }
+      - name: Start the app, wait for its Models
+        shell: pwsh
+        run: |
+          $app = Start-Process "$env:RUNNER_TEMP\Fukikae\fukikae.exe" -PassThru
+          $data = "$env:APPDATA\app.fukikae.desktop"
+          $whole = @{ "speech\ggml-large-v3-turbo-q5_0.bin" = 574041195; "translation\decoder_model_quantized.onnx" = 470533055; "translation\encoder_model_quantized.onnx" = 419120483; "translation\tokenizer.json" = 17331224; "voice\0.vvm" = 58214379 }
+          $left = @()
+          foreach ($i in 1..120) {
+            Start-Sleep 10
+            if ($app.HasExited) { Get-Content "$data\logs\*" ; throw "the app closed with code $($app.ExitCode)" }
+            if ($i -eq 1) {
+              $own = $app.Modules | Where-Object ModuleName -match '^(msvcp|vcruntime)140' | ForEach-Object FileName
+              $own
+              if (-not ($own -match 'Fukikae\\msvcp140.dll')) { throw "MSVCP140.dll did not come from the app's folder" }
+            }
+            $left = $whole.Keys | Where-Object { (Get-Item "$data\models\$_" -ErrorAction SilentlyContinue).Length -ne $whole[$_] }
+            if (-not $left) { break }
+          }
+          Get-Content "$data\logs\*"
+          Get-ChildItem -Recurse "$data\models" -Depth 1
+          Stop-Process $app
+          if ($left) { throw "still missing: $left" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fukikae-setup-preview
+          path: target/release/bundle/nsis/*.exe
+          retention-days: 14

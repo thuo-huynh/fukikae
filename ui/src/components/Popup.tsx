@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, errorText } from "../api";
 import { Icon } from "../Icons";
 import type { Lookup, Word } from "../types";
-import { say } from "../voice";
+import { useVoice } from "./Voice";
 
 /** Lookup for one Word in a Line: dictionary entry, Hán Việt, the learner's meaning, Save, Reading correction. */
 export function Popup(props: {
@@ -16,7 +16,7 @@ export function Popup(props: {
   const [lemma, setLemma] = useState(word.lemma);
   const [look, setLook] = useState<Lookup | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [voice, setVoice] = useState<string | null>(null);
+  const voice = useVoice();
   const [meaning, setMeaning] = useState("");
   const [editLemma, setEditLemma] = useState(false);
   const [editReading, setEditReading] = useState(false);
@@ -59,7 +59,7 @@ export function Popup(props: {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [props.anchor, look, editLemma, editReading]);
+  }, [props.anchor, look, editLemma, editReading, voice.note]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
@@ -119,8 +119,8 @@ export function Popup(props: {
           className="icon-btn sm"
           type="button"
           aria-label="Nghe từ này"
-          title={voice ?? "Đọc bằng giọng offline"}
-          onClick={() => say(word.lemmaReading || lemma).then(setVoice, (e) => setError(errorText(e)))}
+          title={voice.credit ?? "Đọc bằng giọng offline"}
+          onClick={() => voice.speak(word.lemmaReading || lemma)}
         >
           <Icon name="speaker" className="" />
         </button>
@@ -154,7 +154,7 @@ export function Popup(props: {
       ) : (
         <p className="pop-en">{glosses ? `${glosses} · JMdict` : "…"}</p>
       )}
-      {voice && <p className="muted small voice-credit">Giọng đọc {voice}</p>}
+      {voice.note}
       <label className="pop-vi-label" htmlFor="pop-vi">
         Nghĩa tiếng Việt của bạn
       </label>

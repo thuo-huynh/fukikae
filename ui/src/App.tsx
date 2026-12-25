@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, errorText, inTauri } from "./api";
 import { Icon, IconSprite } from "./Icons";
+import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
 import type { Settings } from "./types";
 import { applyTheme, DEFAULT_SETTINGS, go, href, RELOAD_EVENT, SettingsCtx, ToastProvider, useRoute, useToast } from "./ui";
@@ -134,10 +135,13 @@ function Shell() {
         </a>
       </nav>
 
-      {route.name === "home" && <Home importer={importer} />}
-      {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
-      {route.name === "review" && <Review onDue={setDue} />}
-      {route.name === "settings" && <SettingsScreen />}
+      <div className="main">
+        <AutoDownloadBar />
+        {route.name === "home" && <Home importer={importer} />}
+        {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
+        {route.name === "review" && <Review onDue={setDue} />}
+        {route.name === "settings" && <SettingsScreen />}
+      </div>
 
       {crashed.length > 0 && (
         <div className="crash-note" role="alert">

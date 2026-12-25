@@ -25,6 +25,8 @@ pub struct ModelDto {
     /// Bytes already downloaded.
     pub done: u64,
     pub state: ModelState,
+    /// Removed or paused by the learner: not downloaded automatically.
+    pub held: bool,
 }
 
 fn purpose(id: &str) -> &'static str {
@@ -33,6 +35,41 @@ fn purpose(id: &str) -> &'static str {
         "translation" => "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.",
         "voice" => "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.",
         _ => "",
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AutoState {
+    /// Every Model is ready, or was removed or paused one by one.
+    Idle,
+    Downloading,
+    /// The network dropped; the download goes on by itself.
+    WaitingNetwork,
+    NoSpace,
+    Paused,
+    Failed,
+}
+
+/// The automatic download of the Models (ADR 0010), shown as one bar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoDto {
+    pub state: AutoState,
+    /// The Model being downloaded.
+    pub id: Option<String>,
+    pub done: u64,
+    pub total: u64,
+    /// With `NoSpace`: bytes to free.
+    pub short_by: u64,
+    /// With `Failed`: a sentence for the learner.
+    pub error: Option<String>,
+}
+
+impl AutoDto {
+    pub fn new(state: AutoState, models: &Models) -> Self {
+        let (done, total) = models.auto_bytes();
+        AutoDto { state, id: None, done, total, short_by: 0, error: None }
     }
 }
 
@@ -48,7 +85,7 @@ pub fn model_list(models: &Models) -> Vec<ModelDto> {
                 Ok(Status::Partial { done, .. }) => (ModelState::Partial, done),
                 _ => (ModelState::Missing, 0),
             };
-            ModelDto { id: m.id.clone(), name: m.name.clone(), purpose: purpose(&m.id).into(), size, done, state }
+            ModelDto { id: m.id.clone(), name: m.name.clone(), purpose: purpose(&m.id).into(), size, done, state, held: models.held(&m.id) }
         })
         .collect()
 }

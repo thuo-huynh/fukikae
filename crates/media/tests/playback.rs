@@ -11,5 +11,5 @@ fn what_each_common_file_needs_before_webview2_can_play_it() {
     assert_eq!(info("matroska,webm", "h264", "aac").playback(), Playback::Remux, "typical .mkv");
     assert_eq!(info("matroska,webm", "h264", "flac").playback(), Playback::TranscodeAudio);
     assert_eq!(info("mov,mp4,m4a,3gp,3g2,mj2", "h264", "ac3").playback(), Playback::TranscodeAudio);
-    assert_eq!(info("mov,mp4,m4a,3gp,3g2,mj2", "hevc", "aac").playback(), Playback::Unsupported, "copying HEVC would not help");
+    assert_eq!(info("mov,mp4,m4a,3gp,3g2,mj2", "hevc", "aac").playback(), Playback::Convert, "copying HEVC would not help");
 }

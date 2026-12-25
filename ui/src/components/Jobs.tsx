@@ -3,8 +3,9 @@ import { api, errorText, onEvent } from "../api";
 import { Icon } from "../Icons";
 import { fmtTime, formatBytes } from "../lib";
 import type { ModelInfo } from "../types";
+import { useAutoDownload } from "./Models";
 
-export type JobKind = "captions" | "translate";
+export type JobKind = "captions" | "translate" | "convert";
 
 export interface JobState {
   running: boolean;
@@ -62,7 +63,7 @@ export function useJob(kind: JobKind, sourceId: number, onLines: () => void) {
   const start = async () => {
     setJob({ running: true, done: 0, total: 0, error: null });
     try {
-      await (kind === "captions" ? api.makeCaptions(sourceId) : api.translateSource(sourceId));
+      await { captions: api.makeCaptions, translate: api.translateSource, convert: api.convertVideo }[kind](sourceId);
     } catch (e) {
       setJob({ running: false, done: 0, total: 0, error: errorText(e) });
     }
@@ -91,7 +92,9 @@ export function JobBar({ kind, job, onCancel }: { kind: JobKind; job: JobState; 
   if (!job.running) return null;
   const pct = job.total ? Math.min(100, (job.done / job.total) * 100) : 0;
   const text =
-    kind === "captions" && job.phase === "audio"
+    kind === "convert"
+      ? `Đang chuyển video sang định dạng phát được · ${Math.floor(pct)}%`
+      : kind === "captions" && job.phase === "audio"
       ? `Đang lấy âm thanh từ YouTube · ${Math.floor(pct)}%`
       : kind === "captions"
       ? job.total
@@ -124,6 +127,7 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
   const [extra, setExtra] = useState<ModelInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const auto = useAutoDownload();
   useEffect(() => {
     api.models().then((ms) => {
       setInfo(ms.find((m) => m.id === id) ?? null);
@@ -145,6 +149,9 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
     };
   }, [id, also]);
   if (!info) return null;
+  const downloading = busy || (auto?.state === "downloading" && auto.id === id);
+  // The app fetches it by itself after the Model it is on now; the button skips the queue.
+  const queued = !downloading && !info.held && auto?.state === "downloading";
   const pct = info.size ? Math.min(100, (info.done / info.size) * 100) : 0;
   const start = async () => {
     setBusy(true);
@@ -163,8 +170,9 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
       <p className="small">
         <Icon name="chip" /> Cần {what} ({formatBytes(info.size)})
         {extra ? ` và mô hình dịch máy (${formatBytes(extra.size)})` : ""}, tải một lần rồi dùng không cần mạng.
+        {queued ? " App đang tự tải, sắp tới lượt." : ""}
       </p>
-      {busy ? (
+      {downloading ? (
         <div className="job-text">
           <span className="small muted">
             Đang tải {formatBytes(info.done)} / {formatBytes(info.size)}. Xong sẽ tự chạy tiếp.
@@ -175,7 +183,7 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
         </div>
       ) : (
         <button className="btn btn-primary sm" type="button" onClick={start}>
-          {info.state === "partial" ? "Tải tiếp và chạy" : "Tải về và chạy"}
+          {queued ? "Tải ngay" : info.state === "partial" ? "Tải tiếp và chạy" : "Tải về và chạy"}
         </button>
       )}
       {error && <p className="field-err small">{error}</p>}

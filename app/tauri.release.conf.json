@@ -9,7 +9,11 @@
     "resources": {
       "resources/dict.sqlite": "dict.sqlite",
       "resources/pdfium.dll": "pdfium.dll",
-      "resources/onnxruntime.dll": "onnxruntime.dll"
+      "resources/onnxruntime.dll": "onnxruntime.dll",
+      "resources/msvcp140.dll": "msvcp140.dll",
+      "resources/msvcp140_1.dll": "msvcp140_1.dll",
+      "resources/vcruntime140.dll": "vcruntime140.dll",
+      "resources/vcruntime140_1.dll": "vcruntime140_1.dll"
     }
   }
 }

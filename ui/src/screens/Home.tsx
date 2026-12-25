@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { api, errorText, inTauri } from "../api";
+import { api, errorText, inTauri, onEvent } from "../api";
 import type { Importer } from "../App";
 import { PDF_EXTS, SUBTITLE_EXTS, VIDEO_EXTS } from "../exts";
 import { Icon, type IconName } from "../Icons";
@@ -209,6 +209,12 @@ function OpenBox({ importer, first }: { importer: Importer; first?: boolean }) {
 }
 
 function Welcome({ importer, hasDictionary }: { importer: Importer; hasDictionary: boolean }) {
+  const [modelsReady, setModelsReady] = useState(false);
+  useEffect(() => {
+    const check = () => api.models().then((ms) => setModelsReady(ms.length > 0 && ms.every((m) => m.state === "ready")), () => {});
+    check();
+    return onEvent("model-done", check);
+  }, []);
   return (
     <main className="screen screen-home">
       <div className="home">
@@ -249,7 +255,9 @@ function Welcome({ importer, hasDictionary }: { importer: Importer; hasDictionar
             <ul className="check-list">
               <li className={hasDictionary ? "done" : ""}>{hasDictionary ? "Từ điển JMdict và Hán Việt đã có sẵn" : "Chưa có từ điển: tra từ sẽ chỉ hiện cách đọc"}</li>
               <li className="done">Lưu từ và ôn tập dùng được ngay, không cần mạng</li>
-              <li>Tạo phụ đề cho video không có sẵn và dịch máy sang tiếng Việt: có ở bản sau</li>
+              <li className={modelsReady ? "done" : ""}>
+                {modelsReady ? "Tạo phụ đề, dịch sang tiếng Việt và giọng đọc đã sẵn sàng" : "Tạo phụ đề, dịch sang tiếng Việt và giọng đọc: app tự tải lần đầu, khoảng 1,6 GB. Bạn không phải cài gì thêm"}
+              </li>
             </ul>
           </article>
           <article className="panel empty-panel">
