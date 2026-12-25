@@ -209,6 +209,10 @@ print("REFERENCE"); [print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for s, e, t in re
 t0 = time.time()
 if what == "turbo":
     out, segs, wall = whisper("now", "/tmp/x.wav", ["-m", f"{D}/model.bin", "-bs", "1", "-bo", "1"]); shown = segs
+elif what.startswith("app"):
+    r = subprocess.run([*os.environ["HEAR"].split(), "/tmp/x.wav"], check=True, capture_output=True, text=True); wall = float(re.search(r"in ([0-9.]+) s", r.stderr)[1])
+    shown = [(t, int(x) / 1000, int(y) / 1000) for x, y, t in (l.split("\t") for l in r.stdout.splitlines())]
+    out = [(c, s + (e - s) * i / len(t), s + (e - s) * (i + 1) / len(t)) for t, s, e in shown for i, c in enumerate(t)]
 else:
     if what == "parakeet":
         import sherpa_onnx
@@ -223,5 +227,5 @@ else:
         p = [(w, x + s / SR, y + s / SR) for w, x, y in pieces(a[s:e])]; out += p; shown.append(("".join(w for w, _, _ in p), s / SR, e / SR))
     wall = time.time() - t0
 score(f"{what} {name} u8={PREC}", out, refs, gaps, secs, wall)
-[print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for t, s, e in shown[:40]]
+[print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for t, s, e in shown[:80]]
 import resource; print("peak MB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
