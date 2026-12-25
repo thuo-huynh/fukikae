@@ -252,6 +252,13 @@ test("bản máy dịch trước đây dịch lại được bằng một nút, 
   expect(screen.queryByRole("button", { name: "Dịch lại" })).toBeNull();
 });
 
+test("có bản tạo phụ đề chính xác nhất thì không cần bản nhẹ", async () => {
+  const best = { ...missing("speech")[0], id: "speech-best", state: "ready" };
+  await openApp("#/study/1", { study: () => fixtures.study({ jaOrigin: null }, []), models: () => [...missing("speech"), best] });
+  await waitFor(() => expect(screen.queryByText(/mô hình tạo phụ đề/)).toBeNull());
+  expect(await screen.findByRole("button", { name: /Tạo phụ đề|Dừng/ })).toBeTruthy();
+});
+
 test("có bản dịch hay nhất thì không cần bản nhẹ", async () => {
   const best = { ...missing("translation")[0], id: "translation-best", state: "ready" };
   const { calls } = await openApp("#/study/1", { study: () => fixtures.study({}, noVi), models: () => [...missing("translation"), best] });

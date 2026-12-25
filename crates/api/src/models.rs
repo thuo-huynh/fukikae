@@ -39,6 +39,7 @@ fn purpose(id: &str) -> &'static str {
         "pdf" => "Đọc chữ trong file PDF.",
         "ffmpeg" => "Mở và chuyển định dạng video trên máy, làm ảnh bìa.",
         "speech" => "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.",
+        "speech-best" => "Phụ đề chính xác hơn, nhất là khi người ta trò chuyện. Cần khoảng 3 GB RAM trống và chậm hơn khoảng 3 lần, vẫn nhanh hơn xem video. Có bản này thì app dùng nó thay bản nhẹ.",
         "translation" => "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.",
         "translation-best" => "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 6 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.",
         "voice" => "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.",

@@ -1,4 +1,4 @@
-//! Japanese captions from speech with Cohere Transcribe 2 Nano (ADR 0016).
+//! Japanese captions from speech with Cohere Transcribe 2, Nano or 2B (ADR 0016).
 //!
 //! Runs on the CPU through onnxruntime, language fixed to Japanese. A recording is cut
 //! into the stretches where someone speaks; each is written down, then every token gets its
@@ -9,6 +9,8 @@ mod align;
 mod cut;
 mod mel;
 mod runtime;
+
+pub use runtime::in_use;
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -45,7 +47,6 @@ pub enum Heard<'a> {
     Upto(u64),
 }
 
-const LAYERS: usize = 4;
 /// Self-attention heads and their size in the decoder's cache.
 const CACHE: [usize; 2] = [4, 128];
 /// One frame of the timestamp head.
@@ -63,6 +64,8 @@ pub struct Recognizer {
     voices: cut::Voices,
     encoder: Mutex<Session>,
     decoder: Mutex<Session>,
+    /// Decoder layers: 4 in Nano, 8 in the 2B.
+    layers: usize,
     text: Tokenizer,
     /// The timestamp head's own vocabulary.
     sounds: Tokenizer,
@@ -91,7 +94,11 @@ impl Recognizer {
             let p = dir.join(name);
             if p.exists() { Ok(p) } else { Err(Error::Missing(name.to_string())) }
         };
-        let (encoder, decoder) = (file("encoder_int8h.onnx")?, file("decoder_int8.onnx")?);
+        // The 2B comes at 4 bits, Nano at 8.
+        let (encoder, decoder) = match (file("encoder_q4.onnx"), file("decoder_q4.onnx")) {
+            (Ok(encoder), Ok(decoder)) => (encoder, decoder),
+            _ => (file("encoder_int8h.onnx")?, file("decoder_int8.onnx")?),
+        };
         let (text, sounds) = (file("tokenizer.json")?, file("alignment-tokenizer.json")?);
         let voices = file("silero_vad.onnx")?;
         let env = runtime::environment(&library(dir).ok_or_else(|| Error::Missing("onnxruntime".into()))?)?;
@@ -102,10 +109,12 @@ impl Recognizer {
         let text = Tokenizer::from_file(text).map_err(model)?;
         let sounds = Tokenizer::from_file(sounds).map_err(model)?;
         let id = |t: &Tokenizer, token: &str| t.token_to_id(token).ok_or_else(|| Error::Model(format!("token {token} not in tokenizer")));
+        let decoder = session(&decoder)?;
         Ok(Recognizer {
+            layers: decoder.inputs().iter().filter(|i| i.name().starts_with("past_k_")).count(),
             voices: cut::Voices::load(&voices, &env)?,
             encoder: Mutex::new(session(&encoder)?),
-            decoder: Mutex::new(session(&decoder)?),
+            decoder: Mutex::new(decoder),
             prompt: PROMPT.iter().map(|t| id(&text, t).map(i64::from)).collect::<Result<_>>()?,
             end: id(&text, END)?.into(),
             blank: id(&sounds, "▁")?,
@@ -177,7 +186,7 @@ impl Recognizer {
         let mut encoder = self.encoder.lock().unwrap_or_else(|p| p.into_inner());
         let input = Tensor::from_array(([1usize, frames, mel::BANDS], features)).map_err(model)?;
         let mut encoded = encoder.run(ort::inputs!["input_features" => input]).map_err(model)?;
-        let cross = cache_names("cross").map(|n| take(&mut encoded, &n).map(|v| (n, v))).collect::<Result<Vec<_>>>()?;
+        let cross = cache_names("cross", self.layers).map(|n| take(&mut encoded, &n).map(|v| (n, v))).collect::<Result<Vec<_>>>()?;
 
         let tokens = self.decode(&cross, samples.len() / 16_000 * TOKENS_PER_SECOND + 40, cancel)?;
         let words = self.words(&tokens)?;
@@ -189,7 +198,7 @@ impl Recognizer {
     fn decode(&self, cross: &[(String, DynValue)], most: usize, cancel: &AtomicBool) -> Result<Vec<u32>> {
         let mut decoder = self.decoder.lock().unwrap_or_else(|p| p.into_inner());
         let [heads, size] = CACHE;
-        let mut past = cache_names("past")
+        let mut past = cache_names("past", self.layers)
             .map(|n| Ok((n, Tensor::from_array(([1, heads, 0, size], Vec::<f32>::new())).map_err(model)?.into_dyn())))
             .collect::<Result<Vec<_>>>()?;
         let mut feed = self.prompt.clone();
@@ -211,7 +220,7 @@ impl Recognizer {
             }
             tokens.push(next as u32);
             feed = vec![next as i64];
-            past = cache_names("past").zip(cache_names("present")).map(|(n, new)| Ok((n, take(&mut output, &new)?))).collect::<Result<_>>()?;
+            past = cache_names("past", self.layers).zip(cache_names("present", self.layers)).map(|(n, new)| Ok((n, take(&mut output, &new)?))).collect::<Result<_>>()?;
         }
         Ok(tokens)
     }
@@ -286,8 +295,8 @@ fn round_out(pieces: &mut [Piece], length_ms: u64) {
     }
 }
 
-fn cache_names(kind: &'static str) -> impl Iterator<Item = String> {
-    (0..LAYERS).flat_map(move |i| ["k", "v"].map(|t| format!("{kind}_{t}_{i}")))
+fn cache_names(kind: &'static str, layers: usize) -> impl Iterator<Item = String> {
+    (0..layers).flat_map(move |i| ["k", "v"].map(|t| format!("{kind}_{t}_{i}")))
 }
 
 fn take(outputs: &mut ort::session::SessionOutputs, name: &str) -> Result<DynValue> {
