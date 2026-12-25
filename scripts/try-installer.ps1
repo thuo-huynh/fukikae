@@ -87,7 +87,14 @@ public static class Look {
   // As the mouse does, on the first of the big buttons.
   public static void Click(IntPtr cover) { PostMessageW(GetDlgItem(cover, 100), 0xF5, IntPtr.Zero, IntPtr.Zero); }
   [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr window, int id);
-  public static int Width(IntPtr cover) { Rect r; GetWindowRect(cover, out r); return r.Right - r.Left; }
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+  // In real pixels: PowerShell is told what it would be at 100%.
+  public static int Width(IntPtr cover) {
+    var before = SetThreadDpiAwarenessContext((IntPtr)(-4));
+    Rect r; GetWindowRect(cover, out r);
+    SetThreadDpiAwarenessContext(before);
+    return r.Right - r.Left;
+  }
   // Texts and buttons that lie over each other or reach out of the window.
   public static string[] Misplaced(IntPtr cover) {
     var wrong = new List<string>(); var pieces = Pieces(cover); Rect whole; GetWindowRect(cover, out whole);
@@ -347,7 +354,8 @@ foreach ($scale in 125, 150) {
   .\scripts\windows-screen.ps1 -Width 1920 -Height 1080 -Scale $scale
   $window = Start-Process $setup "/LANG=1066" -PassThru
   Reads "." "scale-$scale"
-  Check "drawn larger, at $scale%" ([Math]::Abs([Look]::Width([Look]::Cover()) - 540 * $scale / 100) -le 2)
+  $width = [Look]::Width([Look]::Cover())
+  Check "drawn larger, at $scale% ($width)" ([Math]::Abs($width - 540 * $scale / 100) -le 2)
   Press "{ESC}"
   Check "and closes" (Ended $window)
 }
