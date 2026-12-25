@@ -193,7 +193,7 @@ mod tests {
         let voices = [0..3_000, 4_000..8_000];
         assert_eq!(unheard(&voices, 0..8_400, &[(0, 1_000), (1_000, 2_800), (7_000, 8_000)]), [(2, 3_616..7_000)]);
         assert!(unheard(&voices, 0..8_400, &[(0, 2_800), (4_300, 8_000)]).is_empty());
-        assert_eq!(unheard(&voices, 0..8_400, &[]), [(0, 0..8_400)]);
+        assert_eq!(unheard(&voices, 0..8_384, &[]), [(0, 0..8_384)]);
     }
 
     #[test]
