@@ -6,6 +6,7 @@ import "./app.css";
 import "./fukikae.css";
 import "./base.css";
 import "./shell.css";
+import "./study.css";
 import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(

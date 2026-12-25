@@ -106,8 +106,8 @@ export function ShortcutListener() {
       const key = combo(e);
       const action = key && names.find((a) => keys.current[a] === key);
       if (!action || (typing(e) && !WHILE_TYPING.includes(action))) return;
-      // Space on a button presses that button; a dialog keeps the keyboard to itself.
-      if (key === "Space" && e.target instanceof Element && e.target.closest("button, a, summary, [role=option]")) return;
+      // Space on a button presses that button, unless that would change nothing; a dialog keeps the keyboard to itself.
+      if (key === "Space" && e.target instanceof Element && e.target.closest("button, a, summary, [role=option]") && !e.target.closest('[aria-selected="true"], [aria-checked="true"][role="radio"]')) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       const run = handlers.get(action)?.at(-1);
       if (!run) return;

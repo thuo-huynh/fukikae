@@ -3,11 +3,14 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { api, errorText, inTauri } from "../api";
 import { Head, Range, Row, Segmented, Select, Switch } from "../components/Controls";
 import { JaLine } from "../components/JaLine";
+import { type View, VIEWS } from "../components/Lines";
 import { ModelRows } from "../components/Models";
+import { StageLine } from "../components/Stage";
+import { Played } from "../components/Timeline";
 import { Icon } from "../Icons";
 import { SAMPLE } from "../sample";
 import { UI_FONTS, useSettings } from "../settings";
-import { ACTIONS, clash, combo, shown, useKeymap, type Action } from "../shortcuts";
+import { ACTIONS, clash, combo, Key, shown, useKeymap, type Action } from "../shortcuts";
 import { resolve, type Theme } from "../themes";
 import type { DataInfo, Settings } from "../types";
 import { Confirm, href, SETTINGS_TABS, useToast, type SettingsTab } from "../ui";
@@ -96,6 +99,9 @@ function Look() {
           <Row name="Bo góc">
             <Segmented label="Bo góc" value={settings.radius} onChange={(v) => set("radius", v)} options={[["square", "Vuông"], ["slight", "Nhẹ"], ["medium", "Vừa"], ["round", "Tròn"]]} />
           </Row>
+          <Row name="Thanh thời gian" hint={<span className="tl-sample"><Played share={0.45} /></span>}>
+            <Segmented label="Thanh thời gian" value={settings.timeline} onChange={(v) => set("timeline", v)} options={[["wave", "Sóng"], ["still", "Sóng yên"], ["line", "Thẳng"]]} />
+          </Row>
           <Row name="Cỡ giao diện">
             <Range label="Cỡ giao diện" value={Number(settings.ui_scale)} min={80} max={150} step={10} show={(v) => `${v}%`} onChange={(v) => set("ui_scale", String(v))} />
           </Row>
@@ -114,17 +120,79 @@ function Look() {
 function Subtitles() {
   const { settings, set } = useSettings();
   const onOff = useOnOff();
+  const words = settings.default_furigana === "on" ? SAMPLE.words : SAMPLE.words.map((w) => ({ ...w, ruby: [{ text: w.surface, reading: null }] }));
   return (
-    <section>
-      <Head title="Câu tiếng Nhật" />
-      <Row name="Cỡ chữ" hint="Áp dụng cho câu đang học và thẻ ôn.">
-        <Segmented label="Cỡ chữ" value={settings.ja_size} onChange={(v) => set("ja_size", v)} options={[["m", "Vừa"], ["l", "Lớn"], ["xl", "Rất lớn"]]} />
-      </Row>
-      <Row name="Hiện furigana khi mở bài">{onOff("default_furigana", "Hiện furigana khi mở bài")}</Row>
-      <Row name="Tô ngữ pháp khi mở bài" hint="Gạch chân chủ ngữ, động từ và cụm cố định.">
-        {onOff("default_roles", "Tô ngữ pháp khi mở bài")}
-      </Row>
-    </section>
+    <>
+      <div className="preview" role="group" aria-label="Xem trước phụ đề">
+        <span className="cap">Xem trước</span>
+        {settings.default_view !== "vi" && <StageLine line={{ ja: SAMPLE.words.map((w) => w.surface).join(""), words }} roles={settings.default_roles === "on"} isSaved={(w) => w.lemma === "お寺"} />}
+        {settings.default_view !== "jp" && (
+          <div className="vi-line">
+            <p>{SAMPLE.vi}</p>
+            <span className="mt-flag">Dịch máy</span>
+          </div>
+        )}
+      </div>
+      <div className="set-cols">
+        <section>
+          <Head title="Câu tiếng Nhật" />
+          <Row name="Cỡ chữ" hint="Áp dụng cho câu đang học và thẻ ôn.">
+            <Segmented label="Cỡ chữ" value={settings.ja_size} onChange={(v) => set("ja_size", v)} options={[["m", "Vừa"], ["l", "Lớn"], ["xl", "Rất lớn"]]} />
+          </Row>
+          <Row name="Font chữ Nhật">
+            <Segmented label="Font chữ Nhật" value={settings.ja_font} onChange={(v) => set("ja_font", v)} options={[["gothic", "Gothic"], ["mincho", "Mincho"]]} />
+          </Row>
+          <Row name="Hiện furigana khi mở bài">{onOff("default_furigana", "Hiện furigana khi mở bài")}</Row>
+          <Row name="Tô ngữ pháp khi mở bài" hint="Chủ ngữ, động từ và cụm cố định, có tên bên dưới.">
+            {onOff("default_roles", "Tô ngữ pháp khi mở bài")}
+          </Row>
+        </section>
+        <section>
+          <Head title="Phụ đề" />
+          <Row
+            name="Kiểu hiển thị khi mở bài"
+            hint={
+              <>
+                Trong bài đổi nhanh bằng phím <Key of="view" />.
+              </>
+            }
+          >
+            <Segmented label="Kiểu hiển thị khi mở bài" value={settings.default_view as View} onChange={(v) => set("default_view", v)} options={VIEWS} />
+          </Row>
+          <Row name="Tự dịch câu chưa có bản Việt" hint="Khi tắt, bạn vẫn dịch được bằng nút trong màn học. Câu do máy dịch luôn có nhãn Dịch máy.">
+            {onOff("auto_translate", "Tự dịch câu chưa có bản Việt")}
+          </Row>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Learning() {
+  const { settings, set } = useSettings();
+  const onOff = useOnOff();
+  return (
+    <div className="set-cols">
+      <section>
+        <Head title="Phát" />
+        <Row name="Tốc độ khi mở bài" hint="Giữ nguyên cao độ giọng nói.">
+          <Range label="Tốc độ khi mở bài" value={Number(settings.speed)} min={50} max={150} step={5} show={(v) => `${String(v / 100).replace(".", ",")}×`} onChange={(v) => set("speed", String(v))} />
+        </Row>
+        <Row name="Số lần lặp mỗi câu" hint="Dùng ở chế độ Lặp câu.">
+          <Range label="Số lần lặp mỗi câu" value={Number(settings.loops)} min={1} max={10} step={1} show={(v) => `${v} lần`} onChange={(v) => set("loops", String(v))} />
+        </Row>
+        <Row name="Dừng video khi tra từ" hint="Đóng ô tra từ thì phát tiếp.">
+          {onOff("pause_on_lookup", "Dừng video khi tra từ")}
+        </Row>
+      </section>
+      <section>
+        <Head title="Luyện nói và nghe" />
+        <Row name="Dừng sau mỗi câu khi Shadowing">{onOff("pause_after_line", "Dừng sau mỗi câu khi Shadowing")}</Row>
+        <Row name="Che các câu chưa nghe" hint="Dùng ở chế độ Luyện nghe.">
+          {onOff("hide_unheard", "Che các câu chưa nghe")}
+        </Row>
+      </section>
+    </div>
   );
 }
 
@@ -329,7 +397,7 @@ function Data({ info }: { info: DataInfo | null }) {
 }
 
 /** Tabs with something in them. A tab appears when its first choice does something. */
-const READY: SettingsTab[] = ["look", "subtitles", "models", "keys", "data"];
+const READY: SettingsTab[] = ["look", "subtitles", "learning", "models", "keys", "data"];
 
 export function SettingsScreen({ tab }: { tab: SettingsTab }) {
   const [info, setInfo] = useState<DataInfo | null>(null);
@@ -349,6 +417,7 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
       <div className="panels" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
         {tab === "look" && <Look />}
         {tab === "subtitles" && <Subtitles />}
+        {tab === "learning" && <Learning />}
         {tab === "models" && <ModelsTab info={info} />}
         {tab === "keys" && <Keys />}
         {tab === "data" && <Data info={info} />}

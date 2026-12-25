@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, mediaUrl } from "../api";
 import { JaLine } from "../components/JaLine";
-import { type MediaCtl, YouTubeFrame } from "../components/YouTube";
+import { YouTubeFrame } from "../components/YouTube";
+import type { MediaCtl } from "../playback";
 import { Icon } from "../Icons";
 import { fmtInterval, fmtTime } from "../lib";
 import type { Grade, ReviewCard } from "../types";

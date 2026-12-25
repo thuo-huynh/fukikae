@@ -1,7 +1,7 @@
 import type { Word } from "../types";
 
-const ROLE_NAME: Record<string, string> = { subject: "chủ ngữ", verb: "động từ", setPhrase: "cụm cố định", particle: "trợ từ" };
-const PUNCT = /^[\p{P}\p{S}\s]+$/u;
+export const ROLE_NAME: Record<string, string> = { subject: "chủ ngữ", verb: "động từ", setPhrase: "cụm cố định", particle: "trợ từ" };
+export const PUNCT = /^[\p{P}\p{S}\s]+$/u;
 
 export function Ruby({ w }: { w: Word }) {
   return (

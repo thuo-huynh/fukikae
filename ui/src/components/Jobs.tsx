@@ -87,6 +87,8 @@ export function useModelReady(id: ModelInfo["id"]): boolean | null {
   return ready;
 }
 
+const JOB: Record<JobKind, string> = { captions: "tạo phụ đề", translate: "dịch máy", convert: "chuyển video" };
+
 /** One line of progress with a cancel button, for the side panel. */
 export function JobBar({ kind, job, onCancel }: { kind: JobKind; job: JobState; onCancel: () => void }) {
   if (!job.running) return null;
@@ -111,7 +113,7 @@ export function JobBar({ kind, job, onCancel }: { kind: JobKind; job: JobState; 
           <span style={{ width: `${pct}%` }} />
         </span>
       </div>
-      <button className="btn btn-quiet sm" type="button" onClick={onCancel}>
+      <button className="btn btn-quiet sm" type="button" aria-label={`Dừng ${JOB[kind]}`} onClick={onCancel}>
         Dừng
       </button>
     </div>

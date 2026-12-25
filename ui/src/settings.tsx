@@ -85,7 +85,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     api.paintWindow(theme.bg).catch(() => {});
   }, [loaded, theme, colors]);
 
-  const { radius, ui_font, compact_list, ja_size, ui_scale } = settings;
+  const { radius, ui_font, compact_list, ja_size, ja_font, ui_scale } = settings;
   useLayoutEffect(() => {
     const root = document.documentElement;
     ["--r-s", "--r-m", "--r-l", "--r-full"].forEach((name, i) => root.style.setProperty(name, `${(RADIUS[radius] ?? RADIUS.medium)[i]}px`));
@@ -93,7 +93,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--row-h", compact_list === "on" ? "48px" : "64px");
     root.style.setProperty("--line-pad", compact_list === "on" ? "5px" : "11px");
     root.dataset.jaSize = ja_size;
-  }, [radius, ui_font, compact_list, ja_size]);
+    if (ja_font === "mincho") root.style.setProperty("--jp", '"BIZ UDPMincho", "Yu Mincho", "MS PMincho", serif');
+    else root.style.removeProperty("--jp");
+  }, [radius, ui_font, compact_list, ja_size, ja_font]);
   useEffect(() => {
     if (loaded) api.setZoom(Number(ui_scale)).catch(() => {});
   }, [loaded, ui_scale]);

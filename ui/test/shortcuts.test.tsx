@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { currentLine, openApp } from "./app";
 
@@ -12,13 +12,13 @@ test("đổi phím: có hiệu lực ngay, gợi ý trên nút đổi theo", asy
   expect(row("Câu sau").textContent).toBe("Ctrl→");
 
   await goTo("#/study/1");
-  const line = within(await currentLine());
-  expect(line.getByText("Câu 1 / 3")).toBeTruthy();
+  await currentLine();
+  expect(screen.getByText(/Câu 1 \/ 3/)).toBeTruthy();
   expect(screen.getByRole("button", { name: /Câu sau/ }).textContent).toContain("Ctrl →");
   await user.keyboard("d");
-  expect(line.getByText("Câu 1 / 3")).toBeTruthy();
+  expect(screen.getByText(/Câu 1 \/ 3/)).toBeTruthy();
   await user.keyboard("{Control>}{ArrowRight}{/Control}");
-  expect(line.getByText("Câu 2 / 3")).toBeTruthy();
+  expect(screen.getByText(/Câu 2 \/ 3/)).toBeTruthy();
 });
 
 test("phím đã có chủ thì nói tên thao tác đó và không lưu", async () => {
@@ -56,9 +56,9 @@ test("dữ liệu phím hỏng thì dùng phím mặc định", async () => {
 
 test("phím không chạy khi đang gõ chữ", async () => {
   const { user } = await openApp("#/study/1");
-  const line = within(await currentLine());
+  await currentLine();
   await user.type(screen.getByPlaceholderText("Tìm chữ trong phụ đề"), "ad");
-  expect(line.getByText("Câu 1 / 3")).toBeTruthy();
+  expect(screen.getByText(/Câu 1 \/ 3/)).toBeTruthy();
 });
 
 test("Ctrl+= và Ctrl+- đổi cỡ giao diện, không vượt 150%", async () => {
