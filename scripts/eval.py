@@ -101,12 +101,12 @@ def features(a):
     y = np.log((np.abs(np.fft.rfft(fr, axis=1)) ** 2) @ MF.T + 2 ** -24)
     return ((y - y.mean(0)) / (y.std(0, ddof=1) + 1e-5)).astype("float32")
 
-def chunks(a):
+def chunks(a, longest=28, gap=1.5, thr=0.5, pad=200, sil=300):
     from faster_whisper.vad import get_speech_timestamps, VadOptions
-    sp = get_speech_timestamps(a, VadOptions(min_silence_duration_ms=300, speech_pad_ms=200, max_speech_duration_s=28))
+    sp = get_speech_timestamps(a, VadOptions(threshold=thr, min_silence_duration_ms=sil, speech_pad_ms=pad, max_speech_duration_s=longest))
     out = []
     for s in sp:
-        if out and s["end"] - out[-1][0] <= 28 * SR and s["start"] - out[-1][1] < 1.5 * SR: out[-1][1] = s["end"]
+        if out and s["end"] - out[-1][0] <= longest * SR and s["start"] - out[-1][1] < gap * SR: out[-1][1] = s["end"]
         else: out.append([s["start"], s["end"]])
     return out
 
@@ -183,7 +183,9 @@ for name, a, refs, gaps in sets:
         print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
     if what.startswith("cohere"):
         eng = Cohere(what.split("-")[1]) if name == "tv" else eng
-        for tag, cs in ([("quiet35/5", quiet_chunks(a, 35, 5)), ("quiet30/10", quiet_chunks(a, 30, 10)), ("quiet20/8", quiet_chunks(a, 20, 8))] if what == "cohere-nano" else []):
+        V = [("28/1.5", {}), ("20/1.0", dict(longest=20, gap=1.0)), ("15/0.7", dict(longest=15, gap=.7)), ("10/0.5", dict(longest=10, gap=.5)), ("alone", dict(longest=20, gap=0)),
+             ("15/0.7 thr.3", dict(longest=15, gap=.7, thr=.3)), ("15/0.7 pad400", dict(longest=15, gap=.7, pad=400)), ("10/0.5 thr.3 pad400", dict(longest=10, gap=.5, thr=.3, pad=400))]
+        for tag, cs in [(t, chunks(a, **k)) for t, k in V] if what == "cohere-nano" else []:
             t0 = time.time(); out = []
             for s, e in cs: out += [(w, x + s / SR, y + s / SR) for w, x, y in eng.pieces(a[s:e])]
             score(f"{what} {name} {tag}", out, refs, gaps, secs, time.time() - t0)
