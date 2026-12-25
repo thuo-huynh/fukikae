@@ -7,7 +7,6 @@ what_long = sys.argv[3] == "pod"
 
 def norm(s):
     s = re.sub(r"\([FD] ?([^)]*)\)", "", s); s = re.sub(r"\(\? ?([^)]*)\)", r"\1", s)
-    s = re.sub(r"(えーっと|えーと|えっと|あのー|あのう|あの(?=[、。ーねー]|$)|うーん|んー)", "", s)
     s = unicodedata.normalize("NFKC", s).casefold()
     return "".join(c for c in s if unicodedata.category(c)[0] in "LN" or c in "ー々")
 
@@ -52,9 +51,18 @@ def build(name, parquet, n):
     return name, np.concatenate(parts), refs, gaps
 
 # ---------- scoring; pieces = [(text, start, end)]
+FILL = re.compile("えーっと|えーと|えっと|あのー|あのう|あの|うーん|んー|うん|えー|まあ|まー")
+def plain(chars):  # fillers go from the whole text, on both sides alike
+    text = "".join(c for c, _, _ in chars); keep = [True] * len(text)
+    for m in FILL.finditer(text): keep[m.start():m.end()] = [False] * (m.end() - m.start())
+    return [c for c, k in zip(chars, keep) if k]
 def score(tag, pieces, refs, gaps, secs, wall):
-    hyp = [(c, s, e) for t, s, e in pieces for c in norm(t)]
-    H = [c for c, _, _ in hyp]; R = [c for _, _, t in refs for c in norm(t)]
+    raw = [(c, s, e) for t, s, e in pieces for c in norm(t)]
+    print("HYP", name, "".join(c for c, _, _ in raw)); print("REF", name, "".join(norm(t) for _, _, t in refs))
+    score_(tag + " raw", raw, [c for _, _, t in refs for c in norm(t)], refs, gaps, secs, wall)
+    score_(tag + " nofill", plain(raw), [c for c, _, _ in plain([(c, 0, 0) for _, _, t in refs for c in norm(t)])], refs, gaps, secs, wall)
+def score_(tag, hyp, R, refs, gaps, secs, wall):
+    H = [c for c, _, _ in hyp]
     n, m = len(R), len(H)
     d = np.zeros((n + 1, m + 1), np.int32); d[0] = np.arange(m + 1); d[:, 0] = np.arange(n + 1)
     Ha = np.array([ord(c) for c in H]); idx = np.arange(m + 1)
