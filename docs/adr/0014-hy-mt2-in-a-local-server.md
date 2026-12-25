@@ -14,6 +14,8 @@ The same 21 podcast Lines on a 4-core GitHub runner, processor only:
 | Hy-MT2 1.8B Q4 | 1.1 GB | 12 to 23 s | Natural on most Lines, some slips |
 | Hy-MT2 7B Q4 | 4.6 GB | 81 to 190 s | The most natural |
 
+With the final prompt the 1.8B took 30 s and the 7B 190 s for 21 Lines, loading included.
+
 The 1.8B is downloaded for everybody. The 7B is a separate Model the learner may add in Settings, and is used instead when present. Both are Apache 2.0.
 
 ## How it works

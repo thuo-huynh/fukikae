@@ -174,7 +174,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
         part("ffmpeg", "ffmpeg 8.1 (LGPL)", "Mở và chuyển định dạng video trên máy, làm ảnh bìa.", 81589449),
         { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing", part: false, held: false },
         { id: "translation", name: "Hy-MT2 1.8B (Q4_K_M)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 1164272431, done: 312000000, state: "partial", part: false, held: false },
-        { id: "translation-best", name: "Hy-MT2 7B (Q4_K_M)", purpose: "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 4 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.", size: 4655841999, done: 0, state: "missing", part: false, held: false },
+        { id: "translation-best", name: "Hy-MT2 7B (Q4_K_M)", purpose: "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 6 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.", size: 4655841999, done: 0, state: "missing", part: false, held: false },
         { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready", part: false, held: false },
       ]);
     case "dictation": {
