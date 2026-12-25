@@ -10,3 +10,4 @@ pub mod review;
 pub mod search;
 pub mod sentence;
 pub mod subtitle;
+pub mod lines;

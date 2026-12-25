@@ -20,7 +20,7 @@
 
 ## Tính năng
 
-- **Link YouTube**: video phát bằng trình phát của YouTube ngay trong app, câu chạy theo video. Phụ đề Nhật lấy từ YouTube (ưu tiên phụ đề do người đăng làm, không có thì dùng phụ đề tự động), có phụ đề Việt thì lấy luôn. Video không có phụ đề Nhật thì app tự làm: chỉ lấy phần âm thanh (không tải video), Whisper nghe và viết câu ngay trên máy, Hy-MT2 dịch sang tiếng Việt, xong thì xoá âm thanh. Lần đầu app hỏi một lần để tải hai mô hình.
+- **Link YouTube**: video phát bằng trình phát của YouTube ngay trong app, câu chạy theo video. Phụ đề Nhật lấy từ YouTube (ưu tiên phụ đề do người đăng làm, không có thì dùng phụ đề tự động), có phụ đề Việt thì lấy luôn. Video không có phụ đề Nhật thì app tự làm: chỉ lấy phần âm thanh (không tải video), mô hình tạo phụ đề nghe và viết câu ngay trên máy, Hy-MT2 dịch sang tiếng Việt, xong thì xoá âm thanh. Lần đầu app hỏi một lần để tải hai mô hình.
 - **PDF chữ ngang**: trang gốc bên trái, câu bên phải. PDF chữ dọc và PDF ảnh scan chưa hỗ trợ, app sẽ báo rõ.
 - **Văn bản dán vào**: dán đoạn văn tiếng Nhật bất kỳ, app tách câu và mở trong màn đọc.
 - **Học từng câu**: câu chạy theo video, bấm câu để nhảy tới, lặp câu, chỉnh tốc độ, chỉnh lệch phụ đề từng 0,1 giây.
@@ -30,7 +30,7 @@
 - **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
 - **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.
 - **Bộ cài nhẹ, phần còn lại app tự tải ngầm**: lần mở đầu app tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF (khoảng 170 MB) trước, rồi tới các mô hình bên dưới. Mở thứ gì mà phần của nó chưa tải xong thì app báo và tự chạy tiếp khi xong.
-- **Mô hình offline (app tự tải ở lần mở đầu, khoảng 1,8 GB, không phải cài gì thêm)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), Hy-MT2 dịch máy trọn câu sang tiếng Việt cho câu chưa có bản dịch (khoảng 1,2 GB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên; muốn dịch hay nhất thì tải thêm bản 4,7 GB trong Cài đặt), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
+- **Mô hình offline (app tự tải ở lần mở đầu, khoảng 2,7 GB, không phải cài gì thêm)**: Cohere Transcribe 2 2B tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 1,4 GB; máy yếu thì có bản Nano nhẹ 450 MB trong Cài đặt), Hy-MT2 dịch máy trọn câu sang tiếng Việt cho câu chưa có bản dịch (khoảng 1,2 GB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên; muốn dịch hay nhất thì tải thêm bản 4,7 GB trong Cài đặt), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
 - **Ôn tập**: mặt trước là câu gốc, nghe lại đoạn video, rồi chấm Lại / Khó / Được / Dễ. Bạn chọn số thẻ mỗi ngày.
 - **Từ đã lưu**: tìm, lọc, sửa nghĩa, mở lại đúng câu bạn đã gặp từ đó.
 - **Tìm nhanh** (`Ctrl+K`): tìm cùng lúc trong nguồn học, câu và từ đã lưu, gõ không dấu hoặc romaji đều được.
@@ -58,7 +58,7 @@ File hỗ trợ: video `.mp4 .mkv .webm .mov`, phụ đề `.srt .ass .ssa .vtt`
 
 ## Sắp có
 
-- PDF chữ dọc, trang web, tăng tốc Whisper bằng GPU.
+- PDF chữ dọc, trang web, tăng tốc tạo phụ đề bằng GPU.
 
 ## Tự build
 

@@ -1,0 +1,68 @@
+name: Try the app
+
+# Builds the app, installs it and uses it on Windows: the small window at three scales, the open
+# dropdown in every theme, the tray, starting with Windows and the reminder. Keeps pictures.
+on:
+  pull_request:
+    paths: ['app/src/**', 'app/tauri*.conf.json', 'app/capabilities/**', 'scripts/try-app.mjs', 'scripts/windows-screen.ps1', '.github/workflows/try-app.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: try-app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+        working-directory: ui
+      - run: scripts/prepare-release.sh
+        shell: bash
+      - name: Build the installer
+        working-directory: app
+        run: ../ui/node_modules/.bin/tauri build --bundles nsis --config tauri.release.conf.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: target/release/bundle/nsis/*-setup.exe
+          retention-days: 3
+
+  # Apart from the build, so that a failure here can be tried again in minutes.
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - name: Install
+        shell: pwsh
+        run: Start-Process (Get-Item *-setup.exe) -ArgumentList "/S" -Wait
+      - run: node scripts/try-app.mjs "$env:LOCALAPPDATA\Fukikae"
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-pictures
+          path: app-pictures/*.png
+          retention-days: 14

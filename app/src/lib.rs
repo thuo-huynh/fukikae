@@ -12,11 +12,13 @@ use serde::Serialize;
 use fukikae_api::models::{model_list, AutoDto, AutoState, ModelDto};
 use fukikae_api::{parts, CaptionMedia};
 use fukikae_models::{Models, Plan, Registry};
+use fukikae_speech::Heard;
 use fukikae_translate::{Error as TranslateError, Tone};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 mod desktop;
+mod installer_look;
 mod log;
 use log::Step;
 
@@ -74,15 +76,21 @@ type JobKey = (String, i64);
 
 #[derive(Default)]
 struct Engines {
-    speech: Mutex<Option<Arc<fukikae_speech::Whisper>>>,
+    /// Only while a Job makes captions: it takes one to three GB of memory.
+    speech: Mutex<Weak<fukikae_speech::Recognizer>>,
     /// Only while a Job translates: its server takes more than a GB of memory.
     translator: Mutex<Weak<fukikae_translate::Translator>>,
     voice: Mutex<Option<Arc<fukikae_voice::Voice>>>,
 }
 
-const SPEECH_NAME: &str = "mô hình tạo phụ đề (Whisper, khoảng 570 MB)";
+const SPEECH_NAME: &str = "mô hình tạo phụ đề (Cohere Transcribe, khoảng 1,4 GB)";
 const TRANSLATION_NAME: &str = "mô hình dịch máy (Hy-MT2, khoảng 1,1 GB)";
 const VOICE_NAME: &str = "giọng đọc (VOICEVOX, khoảng 90 MB)";
+
+/// The most accurate speech Model on this computer.
+fn speech_folder(models: &Models) -> Option<PathBuf> {
+    models.ready("speech").or_else(|| models.ready("speech-light"))
+}
 
 /// The best translation Model on this computer.
 fn translation_folder(models: &Models) -> Option<PathBuf> {
@@ -101,11 +109,15 @@ impl Engines {
         Ok(e)
     }
 
-    fn speech(&self, models: &Models) -> Res<Arc<fukikae_speech::Whisper>> {
-        Self::get(&self.speech, || {
-            let dir = models.ready("speech").ok_or_else(|| ApiError::ModelMissing(SPEECH_NAME.into()))?;
-            fukikae_speech::Whisper::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))
-        })
+    fn speech(&self, models: &Models) -> Res<Arc<fukikae_speech::Recognizer>> {
+        let mut slot = self.speech.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(r) = slot.upgrade() {
+            return Ok(r);
+        }
+        let dir = speech_folder(models).ok_or_else(|| ApiError::ModelMissing(SPEECH_NAME.into()))?;
+        let r = Arc::new(fukikae_speech::Recognizer::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))?);
+        *slot = Arc::downgrade(&r);
+        Ok(r)
     }
 
     fn translator(&self, models: &Models) -> Res<Arc<fukikae_translate::Translator>> {
@@ -126,12 +138,6 @@ impl Engines {
         })
     }
 
-    /// Forgets a removed Model's engine so its files can be deleted.
-    fn drop_model(&self, id: &str) {
-        if id == "speech" {
-            *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None;
-        }
-    }
 }
 
 impl App {
@@ -366,6 +372,17 @@ fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) ->
     }
     Ok(())
 }
+
+/// The colours the next setup.exe wears.
+#[tauri::command(async)]
+fn save_installer_look(app: State<App>, look: installer_look::InstallerLook) -> Res<()> {
+    if let Some(text) = look.ini() {
+        // Losing it costs the installer its colours, nothing else.
+        let _ = std::fs::write(app.paths.data.join(installer_look::FILE), text);
+    }
+    Ok(())
+}
+
 /// The size of everything in the window. The window itself keeps its size.
 #[tauri::command(async)]
 fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
@@ -805,21 +822,23 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
         return Err(ApiError::Busy("Fukikae cần phần này để chạy nên không xoá được.".into()));
     }
     let job = match id.as_str() {
-        "speech" => Some("captions"),
+        "speech" | "speech-light" => Some("captions"),
         "translation" | "translation-best" => Some("translate"),
         _ => None,
     };
     if job.is_some_and(|k| app.jobs.lock().unwrap_or_else(|p| p.into_inner()).keys().any(|(kind, _)| kind == k)) {
         return Err(ApiError::Busy("Mô hình này đang được dùng. Dừng việc đang chạy trước khi xoá.".into()));
     }
-    // VOICEVOX libraries stay loaded until the app closes (unloading them is unsafe, and
-    // Windows will not delete a loaded DLL).
+    // The libraries of VOICEVOX and of the captions stay loaded until the app closes
+    // (unloading them is unsafe, and Windows will not delete a loaded DLL).
+    if app.models.ready(&id).is_some_and(|dir| fukikae_speech::in_use(&dir)) {
+        return Err(ApiError::Busy("Phần tạo phụ đề đã được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
+    }
     if id == "voice" && app.engines.voice.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
         return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
     }
     // Held first, so the automatic queue does not fetch it again.
     app.models.hold(&id)?;
-    app.engines.drop_model(&id);
     app.models.remove(&id)?;
     let _ = app.wake.send(());
     Ok(())
@@ -883,10 +902,10 @@ fn with_api<T>(handle: &AppHandle, f: impl FnOnce(&Api) -> Res<T>) -> Res<T> {
     handle.state::<App>().with(f)
 }
 
-/// Whisper captions for a local video without Japanese subtitles (spec 5.7).
+/// Captions from speech for a video without Japanese subtitles (spec 5.7).
 #[tauri::command(async)]
 fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
-    if app.models.ready("speech").is_none() {
+    if speech_folder(&app.models).is_none() {
         return Err(ApiError::ModelMissing(SPEECH_NAME.into()));
     }
     let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), parts::ffmpeg(&app.models)?);
@@ -924,29 +943,32 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
             }
         };
         let total = audio.len() as u64 * 1000 / 16_000;
-        step.set(&format!("nạp mô hình Whisper ({} giây âm thanh)", total / 1000));
-        let whisper = engines.speech(&models)?;
-        step.set("Whisper đang nghe");
+        step.set(&format!("nạp mô hình tạo phụ đề ({} giây âm thanh)", total / 1000));
+        let recognizer = engines.speech(&models)?;
+        step.set("đang nghe");
         let job = with_api(h, |a| a.begin_captions(source_id))?;
         let mut failed: Option<ApiError> = None;
         let stop = cancel.clone();
-        let res = whisper.transcribe(
+        let phrases = |text: &str| with_api(h, |a| Ok(a.phrase_starts(text))).unwrap_or_default();
+        let mut done = 0;
+        let res = recognizer.transcribe(
             &audio,
-            |seg| {
-                if failed.is_some() {
-                    return;
-                }
-                match with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text)) {
-                    Ok(()) => {
-                        let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "work", source_id, done: seg.end_ms.min(total), total });
+            &phrases,
+            |heard| {
+                match heard {
+                    Heard::Line(_) if failed.is_some() => return,
+                    Heard::Line(l) => {
+                        if let Err(e) = with_api(h, |a| a.add_caption(job.track_id, l.start_ms, l.end_ms, &l.text)) {
+                            failed = Some(e);
+                            stop.store(true, Ordering::SeqCst);
+                            return;
+                        }
                     }
-                    Err(e) => {
-                        failed = Some(e);
-                        stop.store(true, Ordering::SeqCst);
-                    }
+                    Heard::Upto(ms) => done = ms.min(total),
                 }
+                let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "work", source_id, done, total });
             },
-            cancel,
+            &cancel,
         );
         let ended = with_api(h, |a| a.end_captions(source_id, job.track_id));
         if let Some(e) = failed {
@@ -1177,6 +1199,7 @@ pub fn run() {
             settings,
             set_setting,
             paint_window,
+            save_installer_look,
             set_zoom,
             mini_window,
             full_window,

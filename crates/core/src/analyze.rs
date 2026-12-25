@@ -79,6 +79,21 @@ impl Analyzer {
         group(&morphs)
     }
 
+    /// Byte positions where a phrase (文節) starts: a content word and everything that leans
+    /// on it, so that text can be broken there without tearing a word or its particle off.
+    pub fn phrase_starts(&self, text: &str) -> Vec<usize> {
+        let morphs = self.morphs(text);
+        let mut out = Vec::new();
+        let mut at = 0;
+        for (i, m) in morphs.iter().enumerate() {
+            if i > 0 && starts_phrase(&morphs[i - 1], m) {
+                out.push(at);
+            }
+            at += m.surface.len();
+        }
+        out
+    }
+
     fn morphs(&self, text: &str) -> Vec<Morph> {
         let Ok(mut tokens) = self.segmenter.segment(Cow::Borrowed(text)) else { return Vec::new() };
         tokens
@@ -104,6 +119,24 @@ impl Analyzer {
             })
             .collect()
     }
+}
+
+fn starts_phrase(before: &Morph, m: &Morph) -> bool {
+    let opens = |x: &Morph| x.pos[1] == "括弧開";
+    if opens(before) || before.is("接頭辞") {
+        return false;
+    }
+    if opens(m) {
+        return true;
+    }
+    let leans = ["助詞", "助動詞", "接尾辞", "補助記号", "空白"].iter().any(|p| m.is(p));
+    // いる, こと, もの, つく: helpers that finish the phrase before them.
+    let helper = m.pos[1] == "非自立可能" && m.is("動詞") && !before.is("補助記号");
+    let formal_noun = matches!(m.surface.as_str(), "こと" | "もの" | "ところ" | "わけ" | "はず" | "ため" | "よう" | "とき") && !before.is("補助記号");
+    // について, によって, にとって: a particle made of a verb.
+    let compound_particle = before.surface == "に" && matches!(m.surface.as_str(), "つい" | "よっ" | "より" | "とっ" | "対し" | "関し" | "おい" | "かけ");
+    let compound = m.is("名詞") && (before.is("名詞") || before.is("接尾辞"));
+    !(leans || helper || formal_noun || compound_particle || compound)
 }
 
 fn is_all_kana(s: &str) -> bool {

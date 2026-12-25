@@ -26,7 +26,7 @@
 
 ## Four kinds of source
 
-- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. A video without Japanese captions gets them by itself: Fukikae fetches only its audio (never the video), Whisper writes the lines on your computer, Hy-MT2 adds the Vietnamese side, and the audio is deleted afterwards. The first time, it asks once to download the two models.
+- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. A video without Japanese captions gets them by itself: Fukikae fetches only its audio (never the video), a speech model writes the lines on your computer, Hy-MT2 adds the Vietnamese side, and the audio is deleted afterwards. The first time, it asks once to download the two models.
 - **Video on your computer** with `.srt .ass .vtt` subtitles, or subtitles inside an `.mkv`.
 - **PDF** with horizontal Japanese text: the page shows on the left, its sentences on the right. Vertical (tategaki) and scanned image-only PDFs are not supported yet, and the app says so.
 - **Pasted text**: paste any Japanese text, and it opens as sentences in the same reading view.
@@ -49,11 +49,12 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 
 ## What the app fetches by itself
 
-The installer is small because it brings only the app. The first time it starts, it downloads the rest in the background, once; after that everything except YouTube runs on your computer with no internet. There is nothing else to install. First come the parts the app itself needs (about 170 MB): the UniDic and JMdict dictionaries, yt-dlp, PDFium and ffmpeg. If you open something whose part is still on its way, the app says so and carries on when it arrives. Then come the offline models (about 1.8 GB). **Settings → Từ điển và mô hình** lists everything and lets you remove a model. Every file is checked against a pinned sha256 and downloads resume where they stopped.
+The installer is small because it brings only the app. The first time it starts, it downloads the rest in the background, once; after that everything except YouTube runs on your computer with no internet. There is nothing else to install. First come the parts the app itself needs (about 170 MB): the UniDic and JMdict dictionaries, yt-dlp, PDFium and ffmpeg. If you open something whose part is still on its way, the app says so and carries on when it arrives. Then come the offline models (about 2.7 GB). **Settings → Từ điển và mô hình** lists everything and lets you remove a model. Every file is checked against a pinned sha256 and downloads resume where they stopped.
 
 | Model | What it adds | Size |
 |---|---|---|
-| Whisper large-v3-turbo (q5_0) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written | about 570 MB |
+| Cohere Transcribe 2 2B (4-bit) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written. Needs about 3 GB of free memory | about 1.4 GB |
+| Cohere Transcribe 2 Nano (int8), optional | The same for a weak computer: faster and lighter, with more mistakes. Not fetched automatically: download it in Settings | about 450 MB |
 | Hy-MT2 1.8B (Q4) | Machine translation for lines with no Vietnamese, a whole sentence at a time, labelled *Dịch máy*; your own edits always win | about 1.2 GB |
 | Hy-MT2 7B (Q4), optional | The most natural translation, for a computer with about 6 GB of free memory. Not fetched automatically: download it in Settings | about 4.7 GB |
 | VOICEVOX CORE 0.16 | Japanese voice for words, PDF and text lines and review cards, credited by the voice's name, such as *VOICEVOX:四国めたん* | about 90 MB |
@@ -92,7 +93,7 @@ Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (
 
 | Milestone | Adds |
 |---|---|
-| Later | Vertical PDF, web pages, GPU speed-up for Whisper |
+| Later | Vertical PDF, web pages, GPU speed-up for subtitles |
 
 ## Build from source
 
@@ -153,7 +154,7 @@ If a step fails, nothing is published: use **Re-run failed jobs** in the Actions
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) to read YouTube captions and fetch audio; the app keeps its copy up to date.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
-- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, for Whisper, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
+- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, to write the subtitles, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
 - Fonts: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic and BIZ UDPMincho, SIL Open Font License.
 - The look borrows ideas from [Kumo](https://github.com/thuo-huynh/kumo), a music player by the same author.
 

@@ -2,6 +2,7 @@
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
 import type { AutoDownload, DataInfo, ModelInfo, Dictation, Found, Recording, Grade, Home, LibraryItem, Lookup, MiniStyle, ReviewCard, SavedWord, Settings, Study, VoiceStyle } from "./types";
 import { mockInvoke } from "./mock";
+import type { InstallerColors } from "./themes";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -54,6 +55,8 @@ export const api = {
   grade: (id: number, grade: Grade) => invoke<void>("grade", { id, grade }),
   settings: async () => Object.fromEntries(await invoke<[string, string][]>("settings")) as Settings,
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
+  /** What setup.exe wears the next time it is opened. */
+  saveInstallerLook: (look: { mode: string; dark: InstallerColors; light: InstallerColors }) => invoke<void>("save_installer_look", { look }),
   /** The colour of the window before the page is drawn, also next time the app opens. */
   paintWindow: (color: string) => invoke<void>("paint_window", { color }),
   /** The size of everything in the window, in percent. */
