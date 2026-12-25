@@ -93,7 +93,14 @@ export interface ReviewCard {
 export interface DataInfo { dataDir: string; hasDictionary: boolean; version: string }
 
 /** Keys and valid values: crates/api/src/settings.rs. */
-export type Settings = Record<"theme" | "theme_night" | "theme_day" | "ja_size" | "default_furigana" | "default_roles", string>;
+export type Settings = Record<
+  | "theme" | "theme_night" | "theme_day" | "own_themes" | "accent" | "accent_color"
+  | "glow" | "glow_motion" | "glow_lap" | "edge_light" | "radius" | "timeline" | "ui_scale" | "ui_font" | "compact_list" | "sidebar" | "shortcuts"
+  | "ja_size" | "ja_font" | "default_furigana" | "default_roles" | "default_view" | "auto_translate"
+  | "speed" | "loops" | "pause_on_lookup" | "pause_after_line" | "hide_unheard" | "voice" | "daily_cards" | "autoplay_example"
+  | "reminder" | "reminder_time" | "tray" | "autostart" | "mini_on_top" | "mini_style",
+  string
+>;
 
 export interface Dictation { chunks: { surface: string; reading: string; ok: boolean }[]; correct: number; total: number }
 

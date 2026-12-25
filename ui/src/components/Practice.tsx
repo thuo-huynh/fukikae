@@ -1,9 +1,10 @@
 // Shadowing and Dictation panels under the current Line (spec 5.9, 5.10).
+import { useShortcut } from "../shortcuts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { Icon } from "../Icons";
 import type { Dictation as Result, Line, Recording } from "../types";
-import { typing, useToast } from "../ui";
+import { useToast } from "../ui";
 
 /** Peaks of an audio blob, for a small waveform. */
 async function peaks(blob: Blob, n = 120): Promise<number[]> {
@@ -94,16 +95,7 @@ export function ShadowPanel({ line, onPlayOriginal, canPlayOriginal }: { line: L
     }
   }, [line.id, toast]);
 
-  // S starts and stops recording.
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "s") return;
-      e.preventDefault();
-      toggle();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [toggle]);
+  useShortcut("record", toggle);
   useEffect(() => () => rec.current?.stop(), []);
 
   return (

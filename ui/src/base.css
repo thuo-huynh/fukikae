@@ -1,11 +1,8 @@
 /* The look of Fukikae: type, controls and shared pieces. Colours come only from the theme
    variables that src/themes.ts sets on the page (docs/DESIGN.md). */
 :root{
-  --ui:"Bricolage Grotesque","Segoe UI",sans-serif;
   --mono:"JetBrains Mono",Consolas,monospace;
   --jp:"BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;
-  /* corner sizes, scaled by the learner's choice */
-  --r-s:8px;--r-m:14px;--r-l:20px;--r-full:999px;
   --wash:color-mix(in srgb,var(--ink) 9%,transparent);
   --wash-accent:color-mix(in srgb,var(--accent) 14%,transparent);
   --panel:color-mix(in srgb,var(--surface) 72%,transparent);
@@ -14,7 +11,8 @@
 }
 *{box-sizing:border-box}
 html,body,#root{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
 [lang="ja"]{font-family:var(--jp)}
 h1,h2,h3,p{margin:0}
 h1{font-size:64px;font-weight:800;letter-spacing:-.045em;line-height:1.08}
@@ -37,6 +35,27 @@ input,textarea,select{font:inherit;color:inherit}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ico.big{width:30px;height:30px;color:var(--accent-text)}
 kbd{font:500 12px/1 var(--mono);display:inline-grid;place-items:center;min-width:22px;padding:4px 7px;border:1px solid var(--edge);border-radius:var(--r-s);color:inherit}
+
+/* ---------- behind and around the app ---------- */
+.glow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.glow i{position:absolute;will-change:transform;animation:drift-1 var(--glow-lap) ease-in-out infinite var(--motion)}
+.glow i:first-child{right:-24%;top:-62%;width:90%;height:130%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow-1) var(--glow-1-a),transparent),transparent)}
+.glow i:last-child{left:-34%;bottom:-66%;width:84%;height:124%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow-2) var(--glow-2-a),transparent),transparent);animation-name:drift-2}
+.glow-still i{animation:none}
+.glow canvas{display:block;width:100%;height:100%}
+@keyframes drift-1{0%,100%{transform:none}33%{transform:translate(-26%,16%) scale(1.12)}66%{transform:translate(-8%,34%) scale(.94)}}
+@keyframes drift-2{0%,100%{transform:none}33%{transform:translate(24%,-20%) scale(1.1)}66%{transform:translate(36%,-6%) scale(.95)}}
+.edge-light{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s}
+.edge-light.on{opacity:1}
+.edge-light i{position:absolute;opacity:0;will-change:transform;animation:edge-x var(--glow-lap) linear infinite var(--motion)}
+.edge-light i:nth-child(odd){left:0;width:50%;height:3px;background:linear-gradient(90deg,transparent,var(--accent))}
+.edge-light i:nth-child(even){top:0;width:3px;height:50%;background:linear-gradient(transparent,var(--accent));animation-name:edge-y}
+.edge-light i:nth-child(1){top:0}
+.edge-light i:nth-child(2){right:0;animation-delay:calc(var(--glow-lap)*-.75)}
+.edge-light i:nth-child(3){bottom:0;rotate:180deg;left:50%;animation-delay:calc(var(--glow-lap)*-.5)}
+.edge-light i:nth-child(4){left:0;rotate:180deg;top:50%;animation-delay:calc(var(--glow-lap)*-.25)}
+@keyframes edge-x{0%{transform:translateX(-100%);opacity:1}37.5%{transform:translateX(200%);opacity:1}37.6%,100%{transform:translateX(200%);opacity:0}}
+@keyframes edge-y{0%{transform:translateY(-100%);opacity:1}37.5%{transform:translateY(200%);opacity:1}37.6%,100%{transform:translateY(200%);opacity:0}}
 
 /* ---------- controls ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:var(--r-full);background:none;font-weight:600;font-size:15px;line-height:1.2;text-decoration:none;white-space:nowrap;transition:background .15s,transform .1s}
@@ -144,9 +163,16 @@ textarea.field{line-height:1.8;resize:vertical}
 .ready{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 .credits-block{padding-top:36px}
 .settings .panels{margin-top:-2px}
+.more-keys{padding-top:36px}
 .credits{margin:0;padding-left:20px;color:var(--mute);line-height:1.7}
 .credits b{color:var(--ink)}
 .path{font-family:var(--mono);font-size:13px!important;word-break:break-all}
+.key-pick{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:var(--r-full);background:none}
+.key-pick:hover{background:var(--wash)}
+.key-pick kbd{min-width:34px;height:32px;font-size:13px}
+.key-pick em{font-style:normal;font-weight:600;color:var(--accent-text)}
+.note{padding-top:16px;color:var(--mute)}
+.note.bad{color:var(--danger)}
 .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px;margin:0;padding:0;list-style:none}
 
 @media (max-width:1100px){

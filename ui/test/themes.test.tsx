@@ -67,12 +67,21 @@ test("Rust từ chối thì trả lại lựa chọn cũ và nói lý do", async
   expect(screen.getByRole("radio", { name: "Tối" }).getAttribute("aria-checked")).toBe("true");
 });
 
-describe("chữ đọc được trên nền và bề mặt", () => {
+/** `share` of `a` painted over `b`, as the browser does it. */
+function over(a: string, b: string, share: number) {
+  const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(at(a, i) * share + at(b, i) * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+describe.each(["off", "soft", "medium", "strong"])("chữ đọc được khi ánh nền là %s", (glow) => {
   test.each(THEMES)("%s", async (name) => {
-    const { user } = await openApp("#/settings/look");
+    const { user } = await openApp("#/settings/look", { settings: [["glow", glow]] });
     await user.click(tile(name));
+    const [bg, surface] = [onPage("--bg"), onPage("--surface")];
+    const [one, two] = [1, 2].map((n) => [onPage(`--glow-${n}`), parseFloat(onPage(`--glow-${n}-a`)) / 100] as const);
+    const under = { nền: bg, "bề mặt": surface, "ánh 1": over(one[0], bg, one[1]), "ánh 2": over(two[0], bg, two[1]), "hai ánh chồng nhau": over(two[0], over(one[0], bg, one[1]), two[1]) };
     for (const text of ["--ink", "--mute", "--accent-text", "--subject", "--verb", "--phrase", "--danger"])
-      for (const under of ["--bg", "--surface"]) expect(contrast(onPage(text), onPage(under)), `${text} trên ${under}`).toBeGreaterThanOrEqual(4.5);
+      for (const [where, color] of Object.entries(under)) expect(contrast(onPage(text), color), `${text} trên ${where}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(onPage("--on-accent"), onPage("--accent"))).toBeGreaterThanOrEqual(4.5);
   });
 });

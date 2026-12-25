@@ -52,6 +52,8 @@ export const api = {
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
   /** The colour of the window before the page is drawn, also next time the app opens. */
   paintWindow: (color: string) => invoke<void>("paint_window", { color }),
+  /** The size of everything in the window, in percent. */
+  setZoom: (percent: number) => invoke<void>("set_zoom", { percent }),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

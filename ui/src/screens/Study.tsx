@@ -10,8 +10,10 @@ import { SUBTITLE_EXTS } from "../exts";
 import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, lineAt, savedKey } from "../lib";
 import type { Line, SavedWord, Study as StudyData, Word } from "../types";
-import { href, RELOAD_EVENT, typing, useToast } from "../ui";
+import { href, RELOAD_EVENT, useToast } from "../ui";
+import { setNowPlaying } from "../playing";
 import { useSettings } from "../settings";
+import { Key, useShortcut } from "../shortcuts";
 import { useVoice } from "../components/Voice";
 import { KIND, subsLabel } from "./Home";
 
@@ -254,26 +256,17 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     api.setOffset(id, offsetMs).catch((e) => toast(errorText(e)));
   };
 
-  // Keyboard shortcuts (spec 5.2).
+  const goOn = playing || mode === "shadow" || mode === "listen";
+  useShortcut("prev", () => seekTo(cur - 1, goOn));
+  useShortcut("next", () => seekTo(cur + 1, goOn));
+  useShortcut("replay", () => seekTo(cur, true));
+  useShortcut("furigana", () => setFuri((f) => !f));
+  useShortcut("view", () => setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % 3]));
+  useShortcut("play", doc ? null : toggle);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      const practice = mode === "shadow" || mode === "listen";
-      if (k === "a") seekTo(cur - 1, playing || practice);
-      else if (k === "d") seekTo(cur + 1, playing || practice);
-      else if (k === "r") seekTo(cur, true);
-      else if (k === "f") setFuri((f) => !f);
-      else if (k === "v") setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % 3]);
-      else if (k === " " && !doc) {
-        if (e.target instanceof HTMLButtonElement) return;
-        e.preventDefault();
-        toggle();
-      } else return;
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [cur, playing, seekTo, toggle, doc, mode]);
+    setNowPlaying(playing);
+    return () => setNowPlaying(false);
+  }, [playing]);
 
   if (error)
     return (
@@ -500,14 +493,14 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
             </span>
             <div className="stage-tools">
               <button className="chip-toggle" type="button" aria-pressed={furi} onClick={() => setFuri(!furi)}>
-                Furigana <kbd>F</kbd>
+                Furigana <Key of="furigana" />
               </button>
               <button className="chip-toggle" type="button" aria-pressed={roles} onClick={() => setRoles(!roles)}>
                 Tô ngữ pháp
               </button>
               {doc && (
                 <button className="chip-toggle" type="button" onClick={() => speakLine(line.ja)} title={credit ?? "Giọng đọc offline"}>
-                  <Icon name="speaker" /> Nghe <kbd>R</kbd>
+                  <Icon name="speaker" /> Nghe <Key of="replay" />
                 </button>
               )}
             </div>
@@ -583,16 +576,16 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         <div className="transport">
           <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur - 1, playing)} disabled={cur === 0}>
             <Icon name="prev" />
-            Câu trước <kbd>A</kbd>
+            Câu trước <Key of="prev" />
           </button>
           {!doc && (
             <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur, true)}>
               <Icon name="replay" />
-              Nghe lại <kbd>R</kbd>
+              Nghe lại <Key of="replay" />
             </button>
           )}
           <button className="btn btn-quiet" type="button" onClick={() => seekTo(cur + 1, playing)} disabled={cur === lines.length - 1}>
-            Câu sau <kbd>D</kbd>
+            Câu sau <Key of="next" />
             <Icon name="next" />
           </button>
           <span className="grow" />
@@ -649,7 +642,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 ).map(([v, label]) => (
                   <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}>
                     {label}
-                    {v === "both" && <kbd>V</kbd>}
+                    {v === "both" && <Key of="view" />}
                   </button>
                 ))}
               </div>

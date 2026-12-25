@@ -1,26 +1,16 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri } from "../api";
-import { Head, Row, Segmented, Switch } from "../components/Controls";
+import { Head, Range, Row, Segmented, Select, Switch } from "../components/Controls";
 import { JaLine } from "../components/JaLine";
 import { ModelRows } from "../components/Models";
 import { Icon } from "../Icons";
 import { SAMPLE } from "../sample";
-import { useSettings } from "../settings";
+import { UI_FONTS, useSettings } from "../settings";
+import { ACTIONS, clash, combo, shown, useKeymap, type Action } from "../shortcuts";
 import { resolve, type Theme } from "../themes";
 import type { DataInfo, Settings } from "../types";
 import { Confirm, href, SETTINGS_TABS, useToast, type SettingsTab } from "../ui";
-
-const KEYS: [string[], string][] = [
-  [["Space"], "Phát, dừng"],
-  [["A", "D"], "Câu trước, câu sau"],
-  [["R"], "Nghe lại câu"],
-  [["F"], "Bật tắt furigana"],
-  [["V"], "Đổi kiểu phụ đề"],
-  [["S"], "Ghi âm khi Shadowing"],
-  [["1", "2", "3", "4"], "Chấm thẻ khi ôn tập"],
-  [["Esc"], "Đóng cửa sổ tra từ"],
-];
 
 /** A setting that is only on or off. */
 function useOnOff() {
@@ -58,6 +48,7 @@ function ThemeTile({ theme, picked, onPick }: { theme: Theme; picked: boolean; o
 
 function Look() {
   const { settings, set, theme, themes } = useSettings();
+  const onOff = useOnOff();
   const name = (id: string) => themes.find((t) => t.id === id)?.name ?? "";
   const pick = (t: Theme) => {
     set(t.kind === "dark" ? "theme_night" : "theme_day", t.id);
@@ -85,6 +76,36 @@ function Look() {
           <p>{SAMPLE.vi}</p>
         </div>
         <span className="mt-flag">Dịch máy</span>
+      </div>
+      <div className="set-cols">
+        <section>
+          <Head title="Màu" />
+          <Row name="Ánh màu nền">
+            <Segmented label="Ánh màu nền" value={settings.glow} onChange={(v) => set("glow", v)} options={[["off", "Tắt"], ["soft", "Nhẹ"], ["medium", "Vừa"], ["strong", "Đậm"]]} />
+          </Row>
+          <Row name="Chuyển động" hint="Chỉ chạy khi đang phát.">
+            <Segmented label="Chuyển động" value={settings.glow_motion} onChange={(v) => set("glow_motion", v)} options={[["clouds", "Mây mềm"], ["lava", "Giọt lava"], ["still", "Đứng yên"]]} />
+          </Row>
+          <Row name="Ánh màu đi một vòng">
+            <Range label="Ánh màu đi một vòng" value={Number(settings.glow_lap)} min={10} max={90} step={5} show={(v) => `${v} giây`} onChange={(v) => set("glow_lap", String(v))} />
+          </Row>
+          <Row name="Viền sáng quanh cửa sổ khi phát">{onOff("edge_light", "Viền sáng quanh cửa sổ khi phát")}</Row>
+        </section>
+        <section>
+          <Head title="Bố cục" />
+          <Row name="Bo góc">
+            <Segmented label="Bo góc" value={settings.radius} onChange={(v) => set("radius", v)} options={[["square", "Vuông"], ["slight", "Nhẹ"], ["medium", "Vừa"], ["round", "Tròn"]]} />
+          </Row>
+          <Row name="Cỡ giao diện">
+            <Range label="Cỡ giao diện" value={Number(settings.ui_scale)} min={80} max={150} step={10} show={(v) => `${v}%`} onChange={(v) => set("ui_scale", String(v))} />
+          </Row>
+          <Row name="Font giao diện" hint="Chữ Nhật giữ font riêng.">
+            <Select label="Font giao diện" value={settings.ui_font} onChange={(v) => set("ui_font", v)} options={Object.entries(UI_FONTS)} />
+          </Row>
+          <Row name="Danh sách gọn" hint="Dòng thấp hơn ở phụ đề và thư viện.">
+            {onOff("compact_list", "Danh sách gọn")}
+          </Row>
+        </section>
       </div>
     </section>
   );
@@ -130,21 +151,82 @@ function ModelsTab({ info }: { info: DataInfo | null }) {
 }
 
 function Keys() {
+  const { set } = useSettings();
+  const keys = useKeymap();
+  const [recording, setRecording] = useState<Action | null>(null);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+
+  const press = (action: Action, e: ReactKeyboardEvent) => {
+    if (recording !== action) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const key = combo(e.nativeEvent);
+    if (!key) return;
+    setRecording(null);
+    if (key === "Escape") return;
+    const wrong = clash(keys, action, key);
+    if (wrong) return setNote({ text: wrong, bad: true });
+    const own = Object.fromEntries(Object.entries({ ...keys, [action]: key }).filter(([a, k]) => ACTIONS[a as Action][1] !== k));
+    set("shortcuts", JSON.stringify(own));
+    setNote({ text: `Đã đổi phím cho “${ACTIONS[action][0]}”.` });
+  };
+
   return (
     <section>
-      <Head title="Phím tắt" />
-      <ul className="keys">
-        {KEYS.map(([keys, what]) => (
-          <li className="row" key={what}>
-            <b className="what">{what}</b>
+      <Head
+        title="Phím tắt"
+        end={
+          <button
+            className="btn btn-quiet sm"
+            type="button"
+            onClick={() => {
+              set("shortcuts", "{}");
+              setNote({ text: "Đã khôi phục phím mặc định." });
+            }}
+          >
+            <Icon name="replay" />
+            Khôi phục mặc định
+          </button>
+        }
+      />
+      <p className={`note${note?.bad ? " bad" : ""}`} role="status">
+        {recording ? `Nhấn phím mới cho “${ACTIONS[recording][0]}”. Esc để huỷ.` : (note?.text ?? "Bấm vào một phím rồi nhấn phím mới.")}
+      </p>
+      <ul className="keys" aria-label="Phím đổi được">
+        {(Object.keys(ACTIONS) as Action[]).map((a) => (
+          <li className="row" key={a}>
+            <b className="what">{ACTIONS[a][0]}</b>
+            <button
+              className="key-pick"
+              type="button"
+              aria-label={`Đổi phím cho ${ACTIONS[a][0]}, đang là ${shown(keys[a]).join(" ")}`}
+              onClick={() => setRecording(recording === a ? null : a)}
+              onKeyDown={(e) => press(a, e)}
+              onKeyUp={(e) => e.preventDefault()}
+              onBlur={() => setRecording((r) => (r === a ? null : r))}
+            >
+              {recording === a ? <em>Nhấn phím mới</em> : shown(keys[a]).map((k) => <kbd key={k}>{k}</kbd>)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="more-keys">
+        <Head title="Phím cố định" note="Không đổi được." />
+        <ul className="keys">
+          <li className="row">
+            <b className="what">Chấm thẻ khi ôn tập</b>
             <span className="acts">
-              {keys.map((k) => (
+              {[1, 2, 3, 4].map((k) => (
                 <kbd key={k}>{k}</kbd>
               ))}
             </span>
           </li>
-        ))}
-      </ul>
+          <li className="row">
+            <b className="what">Đóng ô tra từ, hộp thoại</b>
+            <kbd>Esc</kbd>
+          </li>
+        </ul>
+      </div>
     </section>
   );
 }

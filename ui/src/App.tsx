@@ -4,7 +4,9 @@ import { api, errorText, inTauri } from "./api";
 import { Icon, IconSprite } from "./Icons";
 import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
-import { SettingsProvider } from "./settings";
+import { SettingsProvider, useSettings } from "./settings";
+import { ShortcutListener, useShortcut } from "./shortcuts";
+import { Backdrop } from "./components/Backdrop";
 import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast } from "./ui";
 import { Home } from "./screens/Home";
 import { Study } from "./screens/Study";
@@ -107,9 +109,16 @@ function Shell() {
     if (importer.error && route.name !== "home") toast(importer.error);
   }, [importer.error, route.name, toast]);
 
+  const { settings, set } = useSettings();
+  const scale = (by: number) => set("ui_scale", String(Math.min(150, Math.max(80, Number(settings.ui_scale) + by))));
+  useShortcut("bigger", () => scale(10));
+  useShortcut("smaller", () => scale(-10));
+
   const nav = route.name;
   return (
     <div className="app">
+      <ShortcutListener />
+      <Backdrop />
       <nav className="rail" aria-label="Điều hướng chính">
         <a className="brand" href={href({ name: "home" })} aria-label="Fukikae, trang chủ">
           <span lang="ja">吹替</span>

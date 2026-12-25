@@ -130,6 +130,10 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       return r(undefined);
     case "settings":
       return r(Object.entries(settings));
+    case "set_zoom":
+      // The app zooms its window; a browser tab can only zoom the page.
+      document.documentElement.style.zoom = String((a.percent as number) / 100);
+      return r(undefined);
     case "set_setting":
       settings[a.key as string] = a.value as string;
       return r(undefined);

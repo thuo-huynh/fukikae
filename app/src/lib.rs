@@ -354,6 +354,12 @@ fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) ->
     }
     Ok(())
 }
+/// The size of everything in the window. The window itself keeps its size.
+#[tauri::command(async)]
+fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
+    window.set_zoom(f64::from(percent.clamp(80, 150)) / 100.0).map_err(|e| e.to_string())
+}
+
 const WINDOW_COLOR: &str = "window-color.txt";
 
 #[derive(Serialize)]
@@ -959,6 +965,7 @@ pub fn run() {
             settings,
             set_setting,
             paint_window,
+            set_zoom,
             data_info,
             open_data_dir,
             export_backup,
