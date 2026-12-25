@@ -367,15 +367,21 @@ $webview2 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-F
 $tool = Get-Item "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" | Select-Object -First 1
 $ended = Quietly $tool.FullName "--uninstall --msedgewebview --system-level --verbose-logging --force-uninstall"
 Write-Host "WebView2 uninstall ended with $ended"
-Remove-ItemProperty $webview2 pv -ErrorAction SilentlyContinue
+$own = "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+foreach ($place in $webview2, $own) {
+  Write-Host "$place said: $((Get-ItemProperty $place -ErrorAction SilentlyContinue).pv)"
+  Remove-ItemProperty $place pv -ErrorAction SilentlyContinue
+}
 $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
 $before = [IO.File]::ReadAllText($hosts)
 [IO.File]::WriteAllText($hosts, "$before`r`n127.0.0.1 go.microsoft.com`r`n")
 ipconfig /flushdns | Out-Null
+Write-Host "go.microsoft.com is now $([Net.Dns]::GetHostAddresses('go.microsoft.com'))"
 $window = Start-Process $setup "/LANG=1033" -PassThru
 Reads "Install" "webview-start"
 Press "{ENTER}"
-Reads "WebView2 could not be downloaded" "webview-offline" 120
+foreach ($i in 1..20) { Write-Host ([Look]::Reads([Look]::Cover())); Start-Sleep -Milliseconds 500 }
+Reads "WebView2 could not be downloaded" "webview-offline" 60
 [IO.File]::WriteAllText($hosts, $before)
 ipconfig /flushdns | Out-Null
 Press "{ENTER}"
@@ -384,4 +390,4 @@ Reads "Install" "webview-again"
 Press "{ENTER}"
 Reads "Fukikae is ready" "webview-done" 300
 Press "{ESC}"
-Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv)
+Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty $own -ErrorAction SilentlyContinue).pv)
