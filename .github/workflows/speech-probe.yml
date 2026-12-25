@@ -8,7 +8,11 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 170
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [turbo, large, cohere-nano, cohere-2b]
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/speech_probe.sh
+      - run: bash scripts/speech_probe.sh ${{ matrix.what }}
