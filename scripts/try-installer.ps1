@@ -166,6 +166,7 @@ Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -e
 Check "updates it" ((Quietly $setup "/S") -eq 0)
 Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))
 Check "in the folder it was in" ((Test-Path "$oldApp\msvcp140.dll") -and (Gone $app) -and (Get-Item "$oldApp\fukikae.exe").Length -eq $size)
+if (-not (Test-Path $run)) { New-Item -Force $run | Out-Null }
 Set-ItemProperty $run "Fukikae" "`"$oldApp\fukikae.exe`" --hidden"
 Quietly "$oldApp\uninstall.exe" "/S _?=$oldApp" | Out-Null
 Check "and uninstalls: $(Names), $(Links)" (((Names) -eq "") -and ((Links) -eq "") -and (Gone "$oldApp\fukikae.exe"))
