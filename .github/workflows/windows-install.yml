@@ -1,7 +1,7 @@
 name: Windows install
 
 # Builds the real installer, checks that it leaves nothing to install, installs it, starts the
-# app and waits until it has fetched its Parts and Models by itself (ADR 0010, 0015). About 1.8 GB.
+# app and waits until it has fetched its Parts and Models by itself (ADR 0010, 0015). About 1.7 GB.
 on:
   pull_request:
     paths: ['app/**', 'crates/models/**', 'crates/media/**', 'crates/core/src/analyze.rs', 'crates/api/src/parts.rs', 'crates/dict/**', 'Cargo.toml', 'scripts/**', '.github/workflows/windows-install.yml', '.github/workflows/release.yml']
@@ -20,11 +20,6 @@ jobs:
     timeout-minutes: 90
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GGML_NATIVE: "OFF"
-      GGML_AVX: "ON"
-      GGML_AVX2: "ON"
-      GGML_FMA: "ON"
-      GGML_F16C: "ON"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,8 +29,6 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: ggml-avx2
       - run: npm ci
         working-directory: ui
       - run: scripts/prepare-release.sh
@@ -61,7 +54,7 @@ jobs:
         run: |
           $app = Start-Process "$env:RUNNER_TEMP\Fukikae\fukikae.exe" -PassThru
           $data = "$env:APPDATA\app.fukikae.desktop"
-          $whole = @{ "speech\ggml-large-v3-turbo-q5_0.bin" = 574041195; "translation\Hy-MT2-1.8B-Q4_K_M.gguf" = 1133080448; "voice\0.vvm" = 58214379 }
+          $whole = @{ "speech\encoder_int8h.onnx" = 340897245; "translation\Hy-MT2-1.8B-Q4_K_M.gguf" = 1133080448; "voice\0.vvm" = 58214379 }
           $left = @()
           foreach ($i in 1..120) {
             Start-Sleep 10
@@ -98,6 +91,14 @@ jobs:
           $models = "$env:APPDATA\app.fukikae.desktop\models"
           python scripts/check_dlls.py (Get-Item "$models\ffmpeg\*\bin").FullName "$models\ytdlp" "$models\pdf\bin"
           & "$models\ytdlp\yt-dlp.exe" --version
+          if ($LASTEXITCODE) { exit 1 }
+      - name: The downloaded Model writes captions
+        shell: pwsh
+        run: |
+          $env:FUKIKAE_MODELS = "$env:APPDATA\app.fukikae.desktop\models"
+          $env:PATH = "$((Get-Item "$env:FUKIKAE_MODELS\ffmpeg\*\bin").FullName);$env:PATH"
+          python scripts/check_dlls.py "$env:RUNNER_TEMP\Fukikae" "$env:FUKIKAE_MODELS\speech\onnxruntime\capi"
+          cargo test --release -p fukikae-speech -- --ignored --nocapture
           if ($LASTEXITCODE) { exit 1 }
       - name: The downloaded Model translates
         shell: pwsh

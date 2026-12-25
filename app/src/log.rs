@@ -105,7 +105,7 @@ impl Step {
         step
     }
 
-    /// Logs and records the phase now running, e.g. "tạo phụ đề: nạp Whisper".
+    /// Logs and records the phase now running, e.g. "tạo phụ đề: đang nghe".
     pub fn set(&self, phase: &str) {
         let label = format!("{}: {phase}", self.name);
         info(&label);

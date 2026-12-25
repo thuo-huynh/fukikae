@@ -53,7 +53,7 @@ The installer is small because it brings only the app. The first time it starts,
 
 | Model | What it adds | Size |
 |---|---|---|
-| Whisper large-v3-turbo (q5_0) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written | about 570 MB |
+| Cohere Transcribe 2 Nano (int8) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written | about 450 MB |
 | Hy-MT2 1.8B (Q4) | Machine translation for lines with no Vietnamese, a whole sentence at a time, labelled *Dịch máy*; your own edits always win | about 1.2 GB |
 | Hy-MT2 7B (Q4), optional | The most natural translation, for a computer with about 6 GB of free memory. Not fetched automatically: download it in Settings | about 4.7 GB |
 | VOICEVOX CORE 0.16 | Japanese voice for words, PDF and text lines and review cards, credited by the voice's name, such as *VOICEVOX:四国めたん* | about 90 MB |
@@ -92,7 +92,7 @@ Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (
 
 | Milestone | Adds |
 |---|---|
-| Later | Vertical PDF, web pages, GPU speed-up for Whisper |
+| Later | Vertical PDF, web pages, GPU speed-up for subtitles |
 
 ## Build from source
 
@@ -153,7 +153,7 @@ If a step fails, nothing is published: use **Re-run failed jobs** in the Actions
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) to read YouTube captions and fetch audio; the app keeps its copy up to date.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
-- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, for Whisper, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
+- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, to write the subtitles, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
 - Fonts: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic and BIZ UDPMincho, SIL Open Font License.
 - The look borrows ideas from [Kumo](https://github.com/thuo-huynh/kumo), a music player by the same author.
 

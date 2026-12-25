@@ -45,7 +45,7 @@ export function NoLines({ src, back, player, onAdded, captions }: { src: Source;
       <aside className="side no-lines" aria-label="Thêm phụ đề">
         <h2>Video này chưa có phụ đề tiếng Nhật</h2>
         <p className="muted">
-          {src.kind === "youtube" ? "Fukikae lấy riêng phần âm thanh (không tải video), nghe và tự tạo phụ đề ngay trên máy." : "Fukikae nghe video và tự tạo phụ đề ngay trên máy."} Câu nào xong là học được câu đó. Video 10 phút mất khoảng 5 đến 10 phút.
+          {src.kind === "youtube" ? "Fukikae lấy riêng phần âm thanh (không tải video), nghe và tự tạo phụ đề ngay trên máy." : "Fukikae nghe video và tự tạo phụ đề ngay trên máy."} Câu nào xong là học được câu đó. Video 10 phút mất khoảng một phút.
         </p>
         {captions.job.running ? (
           <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
@@ -54,10 +54,10 @@ export function NoLines({ src, back, player, onAdded, captions }: { src: Source;
         ) : speechReady ? (
           <button className="btn btn-primary" type="button" onClick={captions.start}>
             <Icon name="wave" />
-            Tạo phụ đề bằng Whisper
+            Tạo phụ đề
           </button>
         ) : (
-          speechReady === false && <ModelOffer id="speech" also="translation" what="mô hình tạo phụ đề Whisper" />
+          speechReady === false && <ModelOffer id="speech" also="translation" what="mô hình tạo phụ đề" />
         )}
         {captions.job.error && (
           <p className="field-err" role="alert">

@@ -248,7 +248,7 @@ impl Api {
         Ok(())
     }
 
-    /// Starts a Whisper Track for a local video. Lines are added with [`Api::add_caption`]
+    /// Starts a Track of captions made from speech. Lines are added with [`Api::add_caption`]
     /// as they finish, and are studied from the first one.
     pub fn begin_captions(&self, source_id: i64) -> Result<CaptionJob> {
         let media = self.caption_media(source_id)?;
@@ -256,7 +256,7 @@ impl Api {
         Ok(CaptionJob { track_id, media })
     }
 
-    /// What Whisper listens to: a local file, or a YouTube video's audio stream.
+    /// What captions are made from: a local file, or a YouTube video's audio stream.
     pub fn caption_media(&self, source_id: i64) -> Result<CaptionMedia> {
         let src = self.store.source(source_id)?;
         match (src.kind, src.media_path) {
@@ -271,7 +271,16 @@ impl Api {
         Ok(())
     }
 
-    /// Ends a Whisper run (finished, cancelled or failed): a Track that got no Lines is
+    /// Where a long caption may be broken: at UniDic's phrases, or by the script alone
+    /// while UniDic is still downloading.
+    pub fn phrase_starts(&self, text: &str) -> Vec<usize> {
+        match &self.analyzer {
+            Some(a) => a.phrase_starts(text),
+            None => fukikae_core::lines::rough_phrases(text),
+        }
+    }
+
+    /// Ends a captions run (finished, cancelled or failed): a Track that got no Lines is
     /// removed, otherwise it is paired with the Source's Vietnamese Track, if it has one.
     pub fn end_captions(&self, source_id: i64, track_id: i64) -> Result<()> {
         if self.store.delete_track_if_empty(track_id)? {
@@ -675,7 +684,7 @@ pub fn fetch_youtube(video_id: &str, ytdlp: Option<&YtDlp>, work: &Path) -> Resu
     }
 }
 
-/// Downloads only the audio of a YouTube video into `dir` for Whisper (ADR 0008), through
+/// Downloads only the audio of a YouTube video into `dir` to make captions from (ADR 0008), through
 /// yt-dlp when the app has it (ADR 0009). Returns the file, which the caller deletes.
 pub fn youtube_audio(video_id: &str, ytdlp: Option<&YtDlp>, dir: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &std::sync::atomic::AtomicBool) -> Result<PathBuf> {
     use fukikae_youtube::YtError;

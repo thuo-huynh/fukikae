@@ -27,5 +27,6 @@ One file per ticket. Work top to bottom inside a milestone; a ticket starts only
 | 021 | M3 | Models smoke workflow | 014 |
 | 022 | 0.5.0 | Ready after install | 014 |
 | 023 | 0.8.0 | Natural translation | 016 |
+| 024 | 0.9.0 | Better captions from speech | 015 |
 
 Order chosen 2026-12-15: M4 (018, 019) first, then M3 (014, 021, 015, 016, 017).

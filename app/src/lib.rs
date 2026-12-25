@@ -12,6 +12,7 @@ use serde::Serialize;
 use fukikae_api::models::{model_list, AutoDto, AutoState, ModelDto};
 use fukikae_api::{parts, CaptionMedia};
 use fukikae_models::{Models, Plan, Registry};
+use fukikae_speech::Heard;
 use fukikae_translate::{Error as TranslateError, Tone};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
@@ -74,13 +75,13 @@ type JobKey = (String, i64);
 
 #[derive(Default)]
 struct Engines {
-    speech: Mutex<Option<Arc<fukikae_speech::Whisper>>>,
+    speech: Mutex<Option<Arc<fukikae_speech::Recognizer>>>,
     /// Only while a Job translates: its server takes more than a GB of memory.
     translator: Mutex<Weak<fukikae_translate::Translator>>,
     voice: Mutex<Option<Arc<fukikae_voice::Voice>>>,
 }
 
-const SPEECH_NAME: &str = "mô hình tạo phụ đề (Whisper, khoảng 570 MB)";
+const SPEECH_NAME: &str = "mô hình tạo phụ đề (Cohere Transcribe, khoảng 450 MB)";
 const TRANSLATION_NAME: &str = "mô hình dịch máy (Hy-MT2, khoảng 1,1 GB)";
 const VOICE_NAME: &str = "giọng đọc (VOICEVOX, khoảng 90 MB)";
 
@@ -101,10 +102,10 @@ impl Engines {
         Ok(e)
     }
 
-    fn speech(&self, models: &Models) -> Res<Arc<fukikae_speech::Whisper>> {
+    fn speech(&self, models: &Models) -> Res<Arc<fukikae_speech::Recognizer>> {
         Self::get(&self.speech, || {
             let dir = models.ready("speech").ok_or_else(|| ApiError::ModelMissing(SPEECH_NAME.into()))?;
-            fukikae_speech::Whisper::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))
+            fukikae_speech::Recognizer::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))
         })
     }
 
@@ -126,12 +127,6 @@ impl Engines {
         })
     }
 
-    /// Forgets a removed Model's engine so its files can be deleted.
-    fn drop_model(&self, id: &str) {
-        if id == "speech" {
-            *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None;
-        }
-    }
 }
 
 impl App {
@@ -811,14 +806,16 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
     if job.is_some_and(|k| app.jobs.lock().unwrap_or_else(|p| p.into_inner()).keys().any(|(kind, _)| kind == k)) {
         return Err(ApiError::Busy("Mô hình này đang được dùng. Dừng việc đang chạy trước khi xoá.".into()));
     }
-    // VOICEVOX libraries stay loaded until the app closes (unloading them is unsafe, and
-    // Windows will not delete a loaded DLL).
+    // The libraries of VOICEVOX and of the captions stay loaded until the app closes
+    // (unloading them is unsafe, and Windows will not delete a loaded DLL).
+    if id == "speech" && app.engines.speech.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+        return Err(ApiError::Busy("Phần tạo phụ đề đã được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
+    }
     if id == "voice" && app.engines.voice.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
         return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
     }
     // Held first, so the automatic queue does not fetch it again.
     app.models.hold(&id)?;
-    app.engines.drop_model(&id);
     app.models.remove(&id)?;
     let _ = app.wake.send(());
     Ok(())
@@ -882,7 +879,7 @@ fn with_api<T>(handle: &AppHandle, f: impl FnOnce(&Api) -> Res<T>) -> Res<T> {
     handle.state::<App>().with(f)
 }
 
-/// Whisper captions for a local video without Japanese subtitles (spec 5.7).
+/// Captions from speech for a video without Japanese subtitles (spec 5.7).
 #[tauri::command(async)]
 fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
     if app.models.ready("speech").is_none() {
@@ -923,29 +920,32 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
             }
         };
         let total = audio.len() as u64 * 1000 / 16_000;
-        step.set(&format!("nạp mô hình Whisper ({} giây âm thanh)", total / 1000));
-        let whisper = engines.speech(&models)?;
-        step.set("Whisper đang nghe");
+        step.set(&format!("nạp mô hình tạo phụ đề ({} giây âm thanh)", total / 1000));
+        let recognizer = engines.speech(&models)?;
+        step.set("đang nghe");
         let job = with_api(h, |a| a.begin_captions(source_id))?;
         let mut failed: Option<ApiError> = None;
         let stop = cancel.clone();
-        let res = whisper.transcribe(
+        let phrases = |text: &str| with_api(h, |a| Ok(a.phrase_starts(text))).unwrap_or_default();
+        let mut done = 0;
+        let res = recognizer.transcribe(
             &audio,
-            |seg| {
-                if failed.is_some() {
-                    return;
-                }
-                match with_api(h, |a| a.add_caption(job.track_id, seg.start_ms, seg.end_ms, &seg.text)) {
-                    Ok(()) => {
-                        let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "work", source_id, done: seg.end_ms.min(total), total });
+            &phrases,
+            |heard| {
+                match heard {
+                    Heard::Line(_) if failed.is_some() => return,
+                    Heard::Line(l) => {
+                        if let Err(e) = with_api(h, |a| a.add_caption(job.track_id, l.start_ms, l.end_ms, &l.text)) {
+                            failed = Some(e);
+                            stop.store(true, Ordering::SeqCst);
+                            return;
+                        }
                     }
-                    Err(e) => {
-                        failed = Some(e);
-                        stop.store(true, Ordering::SeqCst);
-                    }
+                    Heard::Upto(ms) => done = ms.min(total),
                 }
+                let _ = h.emit("job-progress", JobProgress { kind: "captions", phase: "work", source_id, done, total });
             },
-            cancel,
+            &cancel,
         );
         let ended = with_api(h, |a| a.end_captions(source_id, job.track_id));
         if let Some(e) = failed {
