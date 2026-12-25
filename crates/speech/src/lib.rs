@@ -11,6 +11,7 @@ mod mel;
 mod runtime;
 
 use std::borrow::Cow;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -121,12 +122,10 @@ impl Recognizer {
     pub fn transcribe(&self, samples: &[f32], phrases: &dyn Fn(&str) -> Vec<usize>, mut on: impl FnMut(Heard), cancel: &AtomicBool) -> Result<Vec<Cue>> {
         let mut out = Vec::new();
         let mut lines = LineBuilder::default();
-        for stretch in self.voices.stretches(samples, &|| cancel.load(Ordering::SeqCst))? {
-            let offset = stretch.start as u64 / 16;
+        let speech = self.voices.find(samples, &|| cancel.load(Ordering::SeqCst))?;
+        for stretch in speech.stretches {
             let upto = stretch.end as u64 / 16;
-            for mut piece in self.pieces(&samples[stretch], cancel)? {
-                piece.start_ms += offset;
-                piece.end_ms = (piece.end_ms + offset).min(upto);
+            for piece in self.all_pieces(samples, stretch, &speech.voices, cancel)? {
                 for line in lines.push(piece, phrases) {
                     on(Heard::Line(&line));
                     out.push(line);
@@ -140,6 +139,32 @@ impl Recognizer {
         }
         on(Heard::Upto(samples.len() as u64 / 16));
         Ok(out)
+    }
+
+    /// The pieces of one stretch, timed from the start of the recording. Where the Model
+    /// passed over someone speaking, it listens once more to just that.
+    fn all_pieces(&self, samples: &[f32], stretch: Range<usize>, voices: &[Range<u64>], cancel: &AtomicBool) -> Result<Vec<Piece>> {
+        let at = |range: Range<usize>| -> Result<Vec<Piece>> {
+            let (offset, end) = (range.start as u64 / 16, range.end as u64 / 16);
+            let mut pieces = self.pieces(&samples[range], cancel)?;
+            for p in &mut pieces {
+                p.start_ms += offset;
+                p.end_ms = (p.end_ms + offset).min(end);
+            }
+            Ok(pieces)
+        };
+        let mut pieces = at(stretch.clone())?;
+        let texts: Vec<_> = pieces.iter().map(|p| (p.start_ms, p.end_ms)).collect();
+        let within = stretch.start as u64 / 16..stretch.end as u64 / 16;
+        // From the last to the first, so that the positions stay right.
+        for (i, missed) in cut::unheard(voices, within.clone(), &texts).into_iter().rev() {
+            // The same sound again would only give the same answer.
+            if missed != within {
+                let found = at(missed.start as usize * 16..missed.end as usize * 16)?;
+                pieces.splice(i..i, found);
+            }
+        }
+        Ok(pieces)
     }
 
     /// The text of up to 35 seconds in pieces of a few characters, each with its time.

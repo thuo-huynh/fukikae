@@ -35,16 +35,26 @@ pub struct Voices {
     session: Mutex<Session>,
 }
 
+pub struct Speech {
+    /// What to write down, in samples, in order.
+    pub stretches: Vec<Range<usize>>,
+    /// Where the voices are, in milliseconds.
+    pub voices: Vec<Range<u64>>,
+}
+
 impl Voices {
     pub fn load(file: &Path, env: &Environment) -> Result<Voices> {
         let session = Session::builder(env).map_err(model)?.with_intra_threads(1).map_err(model)?.commit_from_file(file).map_err(model)?;
         Ok(Voices { session: Mutex::new(session) })
     }
 
-    /// The stretches of `samples` to write down, in order. `stop` is asked now and then.
-    pub fn stretches(&self, samples: &[f32], stop: &dyn Fn() -> bool) -> Result<Vec<Range<usize>>> {
+    /// Where someone speaks in `samples`. `stop` is asked now and then.
+    pub fn find(&self, samples: &[f32], stop: &dyn Fn() -> bool) -> Result<Speech> {
         let speech = self.likelihoods(samples, stop)?;
-        Ok(stretches(&speech).into_iter().map(|r| r.start * STEP..(r.end * STEP).min(samples.len())).collect())
+        Ok(Speech {
+            stretches: stretches(&speech).into_iter().map(|r| r.start * STEP..(r.end * STEP).min(samples.len())).collect(),
+            voices: voices(&speech).into_iter().map(|r| (r.start * STEP_MS) as u64..(r.end * STEP_MS) as u64).collect(),
+        })
     }
 
     fn likelihoods(&self, samples: &[f32], stop: &dyn Fn() -> bool) -> Result<Vec<f32>> {
@@ -107,6 +117,28 @@ fn voices(speech: &[f32]) -> Vec<Range<usize>> {
     out
 }
 
+/// Stretches of speech, in milliseconds, that none of the `texts` (start, end) covers, each
+/// with the number of texts before it. The Model sometimes passes over a whole sentence.
+pub fn unheard(voices: &[Range<u64>], within: Range<u64>, texts: &[(u64, u64)]) -> Vec<(usize, Range<u64>)> {
+    const LEAST_MS: u64 = 1_000;
+    let margin = (MARGIN * STEP_MS) as u64;
+    let mut out = Vec::new();
+    let mut from = within.start;
+    for i in 0..=texts.len() {
+        let gap = from..texts.get(i).map_or(within.end, |t| t.0);
+        let missed: Vec<_> = voices
+            .iter()
+            .map(|v| v.start.max(gap.start)..v.end.min(gap.end))
+            .filter(|v| v.end >= v.start + LEAST_MS)
+            .collect();
+        if let (Some(first), Some(last)) = (missed.first(), missed.last()) {
+            out.push((i, first.start.saturating_sub(margin).max(gap.start)..(last.end + margin).min(gap.end)));
+        }
+        from = texts.get(i).map_or(from, |t| t.1.max(from));
+    }
+    out
+}
+
 /// Someone who speaks on without a pause is cut where it sounds least like speech.
 fn shorten(voice: Range<usize>, speech: &[f32], out: &mut Vec<Range<usize>>) {
     let mut from = voice.start;
@@ -153,6 +185,15 @@ mod tests {
         assert!(got.iter().all(|r| r.len() <= LONGEST), "{got:?}");
         assert!(got.windows(2).all(|w| w[0].end <= w[1].start), "{got:?}");
         assert_eq!(got.len(), 4);
+    }
+
+    #[test]
+    fn speech_that_left_no_text_is_found_again() {
+        // Speech at 0-3 s and 4-8 s, but text only for 0-2.8 s and 7-8 s.
+        let voices = [0..3_000, 4_000..8_000];
+        assert_eq!(unheard(&voices, 0..8_400, &[(0, 1_000), (1_000, 2_800), (7_000, 8_000)]), [(2, 3_616..7_000)]);
+        assert!(unheard(&voices, 0..8_400, &[(0, 2_800), (4_300, 8_000)]).is_empty());
+        assert_eq!(unheard(&voices, 0..8_400, &[]), [(0, 0..8_400)]);
     }
 
     #[test]

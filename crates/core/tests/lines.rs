@@ -56,6 +56,20 @@ fn a_long_pause_ends_a_line_without_punctuation() {
 }
 
 #[test]
+fn a_pause_inside_a_word_does_not_tear_it() {
+    let mut p = speak("家にあったトウ", 0);
+    p.extend(speak("モロコシで猛特訓", 1_800));
+    assert_eq!(texts(&build(p)), ["家にあったトウモロコシで猛特訓"]);
+}
+
+#[test]
+fn a_long_sentence_is_not_broken_between_no_and_its_noun() {
+    let lines = build(speak("きのうの夜ごろに駅前の店で警察官の制服を着た男がもう一人に大声でどなって", 0));
+    assert!(lines.len() > 1);
+    assert!(lines.iter().all(|l| !l.text.ends_with('の')), "{:?}", texts(&lines));
+}
+
+#[test]
 fn a_long_sentence_breaks_after_a_comma_near_its_middle() {
     let lines = build(speak("昨日は友達と一緒に新しくできた店に行ったので、今日は家でゆっくり本を読むつもりです。", 0));
     assert_eq!(texts(&lines), ["昨日は友達と一緒に新しくできた店に行ったので、", "今日は家でゆっくり本を読むつもりです。"]);

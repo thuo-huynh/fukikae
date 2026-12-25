@@ -7,8 +7,11 @@ use crate::subtitle::Cue;
 pub const MAX_CHARS: usize = 30;
 /// No Line made by breaking a sentence is shorter than this.
 const MIN_CHARS: usize = 8;
-/// A pause this long ends a Line even without punctuation.
+/// A pause this long ends a Line even without punctuation, if a phrase ends there too:
+/// people also stop to think inside a word.
 const PAUSE_MS: u64 = 700;
+/// Nobody pauses this long inside a word.
+const LONG_PAUSE_MS: u64 = 3_000;
 
 /// Some recognized text, from part of a word to a few words, with when it is said.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,7 +59,12 @@ impl LineBuilder {
         // Phrase starts as character positions.
         let cuts: Vec<usize> = text.char_indices().enumerate().filter(|(_, (byte, _))| starts.contains(byte)).map(|(i, _)| i).collect();
         let mut out = Vec::new();
-        split(&sentence, 0, &cuts, &mut out);
+        let mut from = 0;
+        for &cut in cuts.iter().filter(|&&c| c > 0 && pause(&sentence, c) >= PAUSE_MS) {
+            split(&sentence[from..cut], from, &cuts, &mut out);
+            from = cut;
+        }
+        split(&sentence[from..], from, &cuts, &mut out);
         out
     }
 
@@ -65,13 +73,18 @@ impl LineBuilder {
         if is_closing(next.c) || is_sentence_end(next.c) {
             return false;
         }
-        if next.start_ms.saturating_sub(last.end_ms) >= PAUSE_MS {
+        if next.start_ms.saturating_sub(last.end_ms) >= LONG_PAUSE_MS {
             return true;
         }
         let before_brackets = self.chars.iter().rev().find(|t| !is_closing(t.c));
         let quoted = is_closing(last.c) && matches!(next.c, 'と' | 'っ' | 'て');
         before_brackets.is_some_and(|t| is_sentence_end(t.c)) && !quoted
     }
+}
+
+/// The silence before the character at `at`.
+fn pause(part: &[TimedChar], at: usize) -> u64 {
+    part[at].start_ms.saturating_sub(part[at - 1].end_ms)
 }
 
 fn is_sentence_end(c: char) -> bool {
@@ -91,9 +104,13 @@ fn split(part: &[TimedChar], from: usize, cuts: &[usize], out: &mut Vec<Cue>) {
             .filter_map(|&c| c.checked_sub(from))
             .filter(|&c| c >= MIN_CHARS && c + MIN_CHARS <= part.len())
             .min_by_key(|&c| {
-                let after_comma = part[c - 1].c == '、';
-                let pause = part[c].start_ms.saturating_sub(part[c - 1].end_ms).min(500) as i64;
-                (c as i64 - middle).abs() * 100 - if after_comma { 1_000 } else { 0 } - pause * 2
+                let ending = match part[c - 1].c {
+                    '、' => -1_000,
+                    // What follows の belongs to it.
+                    'の' => 400,
+                    _ => 0,
+                };
+                (c as i64 - middle).abs() * 100 + ending - pause(part, c).min(500) as i64 * 2
             });
         if let Some(cut) = best {
             split(&part[..cut], from, cuts, out);
