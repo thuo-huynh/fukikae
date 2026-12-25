@@ -1,4 +1,4 @@
-//! The colours of the learner's themes, left where setup.exe finds them (ADR 0016). The page works
+//! The colours of the learner's themes, left where setup.exe finds them (ADR 0018). The page works
 //! them out; `app/installer/ui/src/look.rs` reads them.
 use serde::Deserialize;
 

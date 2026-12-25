@@ -1,10 +1,10 @@
 name: Installer window
 
 # Installs, updates and uninstalls a pretend Fukikae with the real installer script, and keeps
-# pictures of every screen (ADR 0016). Minutes, where windows-install.yml builds the real app.
+# pictures of every screen (ADR 0018). Minutes, where windows-install.yml builds the real app.
 on:
   pull_request:
-    paths: ['app/installer/**', 'app/icons/**', 'app/tauri*.conf.json', 'ui/package-lock.json', 'scripts/prepare-release.sh', 'scripts/try-installer.ps1', '.github/workflows/installer.yml']
+    paths: ['app/installer/**', 'app/icons/**', 'app/tauri*.conf.json', 'ui/package-lock.json', 'scripts/prepare-release.sh', 'scripts/try-installer.ps1', 'scripts/windows-screen.ps1', '.github/workflows/installer.yml']
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,7 @@ permissions:
 jobs:
   try:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -55,8 +55,9 @@ export const api = {
   grade: (id: number, grade: Grade) => invoke<void>("grade", { id, grade }),
   settings: async () => Object.fromEntries(await invoke<[string, string][]>("settings")) as Settings,
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
-  /** The colour of the window before the page is drawn, also next time the app opens. */
+  /** What setup.exe wears the next time it is opened. */
   saveInstallerLook: (look: { mode: string; dark: InstallerColors; light: InstallerColors }) => invoke<void>("save_installer_look", { look }),
+  /** The colour of the window before the page is drawn, also next time the app opens. */
   paintWindow: (color: string) => invoke<void>("paint_window", { color }),
   /** The size of everything in the window, in percent. */
   setZoom: (percent: number) => invoke<void>("set_zoom", { percent }),

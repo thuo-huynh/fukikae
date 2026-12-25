@@ -1,4 +1,4 @@
-# The window of Fukikae's installer, as an NSIS plugin (ADR 0016). 32-bit, as the installer is.
+# The window of Fukikae's installer, as an NSIS plugin (ADR 0018). 32-bit, as the installer is.
 # Taken over from Kumo (github.com/thuo-huynh/kumo, MIT, same author).
 [package]
 name = "fukikae-setup"

@@ -180,7 +180,7 @@ export function resolve(t: Theme, look: Look): Resolved {
 
 /** What setup.exe draws itself with, `#RRGGBB` each. Its glows are already mixed with the background. */
 export type InstallerColors = Record<"background" | "surface" | "text" | "muted" | "accent" | "onAccent" | "glow1" | "glow2", string>;
-/** A theme as the installer wears it (ADR 0016): worked out here, so that it needs to know nothing of themes. */
+/** A theme as the installer wears it (ADR 0018): worked out here, so that it needs to know nothing of themes. */
 export function installerColors(t: Theme, look: Look): InstallerColors {
   const { vars } = resolve(t, look);
   const { alpha } = peaks(t, look.glow);
