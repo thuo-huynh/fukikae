@@ -75,7 +75,7 @@ def ask(url, prompt):
 
 def tidy(text, glosses):
     """One line, each meaning once, or "" when it is not Vietnamese a learner can use."""
-    text = " ".join(text.replace("…", "...").split())
+    text = " ".join(text.replace("…", "...").replace("；", "; ").split())
     if len(text) > 60 + 4 * len("; ".join(glosses)) or re.search(r"[\u3040-\u30ff\u3400-\u9fff*\[\]|]", text):
         return ""
     # A full stop at the end goes, "..." stays.

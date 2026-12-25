@@ -7,9 +7,6 @@ name: Vietnamese meanings
 
 on:
   workflow_dispatch:
-  push: # Only to make the first file; taken out before the merge.
-    branches: [vietnamese-meanings]
-    paths: [scripts/meanings.py, .github/workflows/meanings.yml]
 
 permissions:
   contents: read
