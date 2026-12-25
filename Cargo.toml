@@ -5,7 +5,7 @@ members = ["crates/core", "crates/store", "crates/dict", "crates/media", "crates
 
 [workspace.package]
 edition = "2024"
-version = "0.6.0"
+version = "0.6.1"
 license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
 
 [workspace.dependencies]

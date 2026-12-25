@@ -9,6 +9,7 @@ import { SettingsProvider, useSettings } from "./settings";
 import { Key, ShortcutListener, shown, useKeymap, useShortcut } from "./shortcuts";
 import { chooseFiles } from "./components/AddSource";
 import { type Command, QuickFind } from "./components/QuickFind";
+import { WindowBar } from "./components/WindowBar";
 import { Backdrop } from "./components/Backdrop";
 import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast, type Route } from "./ui";
 import { Home } from "./screens/Home";
@@ -136,7 +137,7 @@ function Sidebar({ at, open, onToggle }: { at: Route["name"]; open: boolean; onT
 
 function Topbar({ onFind }: { onFind: () => void }) {
   return (
-    <header className="frame-bar">
+    <header className="frame-bar" data-tauri-drag-region="deep">
       <a className="brand" href={href({ name: "home" })}>
         <span lang="ja" aria-hidden="true">
           吹
@@ -262,6 +263,7 @@ function Shell({ route }: { route: Route }) {
     <div className={`app${studying ? " app-study" : open ? "" : " app-narrow"}`}>
       <ShortcutListener />
       <Backdrop />
+      <WindowBar />
       {!studying && <Topbar onFind={() => setFinding(true)} />}
       {!studying && <Sidebar at={route.name === "theme" ? "settings" : route.name} open={open} onToggle={toggleSidebar} />}
       {/* A new screen starts at its top. */}
