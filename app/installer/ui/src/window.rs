@@ -77,6 +77,8 @@ const TICK: usize = 1;
 const APPLY: u32 = WM_APP + 1;
 /// To a window of NSIS that it has just shown.
 const HIDE: u32 = WM_APP + 2;
+/// To NSIS's dialog: close, now that NSIS gave up. Only its own procedure can hand that on to NSIS.
+const LEAVE: u32 = WM_APP + 3;
 /// NSIS's own, to the page with the progress bar: the work is over (exehead/Main.h).
 const NSIS_DONE: u32 = WM_USER + 4;
 
@@ -540,6 +542,7 @@ unsafe extern "system" fn parent_proc(
             press("close");
             return 0;
         }
+        LEAVE => return DefSubclassProc(window, WM_COMMAND, IDCANCEL as usize, 0),
         // Enter and Esc arrive here, whichever loop is running.
         WM_COMMAND => {
             command(w & 0xffff);
@@ -636,7 +639,7 @@ fn press(id: &str) {
         if id == "retry" {
             run_again();
         }
-        unsafe { DefSubclassProc(parent, WM_COMMAND, IDCANCEL as usize, 0) };
+        unsafe { PostMessageW(parent, LEAVE, 0, 0) };
     }
     unsafe { PostMessageW(parent, WM_NULL, 0, 0) };
 }

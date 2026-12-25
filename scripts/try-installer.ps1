@@ -83,6 +83,10 @@ public static class Look {
   }
   static string Text(IntPtr window) { var text = new StringBuilder(1024); GetWindowTextW(window, text, 1024); return text.ToString(); }
   public static string Reads(IntPtr cover) { return string.Join(" | ", Pieces(cover).ConvertAll(Text).ToArray()); }
+  [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
+  // As the mouse does, on the first of the big buttons.
+  public static void Click(IntPtr cover) { PostMessageW(GetDlgItem(cover, 100), 0xF5, IntPtr.Zero, IntPtr.Zero); }
+  [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr window, int id);
   public static int Width(IntPtr cover) { Rect r; GetWindowRect(cover, out r); return r.Right - r.Left; }
   // Texts and buttons that lie over each other or reach out of the window.
   public static string[] Misplaced(IntPtr cover) {
@@ -254,7 +258,7 @@ foreach ($language in 1033, 1066) {
   Press "{ENTER}"
   Reads "Could not write|Kh.ng ghi" "$language-failed"
   $held.Close()
-  Press "{ENTER}"
+  if ($language -eq 1033) { Press "{ENTER}" } else { [Look]::Click([Look]::Cover()) }
   Check "the one that failed ends" (Ended $window)
   Reads "already has|..y n.y .. c" "$language-again"
   Press "{ENTER}"
