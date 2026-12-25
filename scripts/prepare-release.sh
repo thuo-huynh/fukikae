@@ -2,7 +2,7 @@
 # Fetches what the Windows installer bundles and the repo does not keep. That is only what the app
 # cannot start or work without; the rest is downloaded by the app itself (ADR 0015).
 #   app/resources/{msvcp140,vcruntime140,...}.dll      (Visual C++ runtime, from this machine's Visual Studio)
-#   app/installer/ui/target/.../fukikae_setup.dll       (the window of the installer, ADR 0016)
+#   app/installer/ui/target/.../fukikae_setup.dll       (the window of the installer, ADR 0018)
 # Run from the repository root (Git Bash on Windows, or CI).
 set -euo pipefail
 
@@ -15,7 +15,7 @@ vcrt="$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Redist/MSVC/*/x6
 echo "from $vcrt"
 for f in msvcp140 msvcp140_1 vcruntime140 vcruntime140_1; do cp "$vcrt/$f.dll" "app/resources/$f.dll"; done
 
-# Tags before 0.10 have no window of their own; release.yml can still build them again.
+# Tags before 0.9 have no window of their own; release.yml can still build them again.
 if [ -d app/installer/ui ]; then
   echo "== The installer's window, 32-bit like NSIS"
   rustup target add i686-pc-windows-msvc

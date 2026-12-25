@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { api, errorText } from "./api";
 import { useMedia } from "./media";
 import { useVideoColor } from "./playing";
-import { BUILT_IN, findTheme, ownThemes, resolve, type GlowLevel, type Kind, type Theme } from "./themes";
+import { BUILT_IN, findTheme, installerColors, ownThemes, resolve, type GlowLevel, type Kind, type Theme } from "./themes";
 import type { Settings } from "./types";
 import { useToast } from "./ui";
 
@@ -104,6 +104,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("fukikae:first-paint", JSON.stringify({ bg: theme.bg, scheme: theme.kind }));
     api.paintWindow(theme.bg).catch(() => {});
   }, [loaded, theme, colors, draft]);
+
+  // For the next setup.exe, which starts while the app is closed. Written only when a colour changes.
+  const forInstaller = useMemo(() => {
+    const colorsOf = (kind: Kind, id: string) => installerColors(findTheme(themes, id, kind), { glow: settings.glow as GlowLevel, accent });
+    return JSON.stringify({ mode: settings.theme, dark: colorsOf("dark", settings.theme_night), light: colorsOf("light", settings.theme_day) });
+  }, [themes, settings.theme, settings.theme_night, settings.theme_day, settings.glow, accent]);
+  useEffect(() => {
+    // Losing it costs the installer its colours, nothing else.
+    if (loaded && !draft) api.saveInstallerLook(JSON.parse(forInstaller)).catch(() => {});
+  }, [loaded, draft, forInstaller]);
 
   const { radius, ui_font, compact_list, ja_size, ja_font, ui_scale } = settings;
   useLayoutEffect(() => {

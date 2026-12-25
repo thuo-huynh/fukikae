@@ -1,10 +1,10 @@
 ; Fukikae's installer and uninstaller. Tauri fills in its own values and runs makensis on it.
 ;
 ; Copied from `installer.nsi` and `includes\` of tauri-bundler 2.11.1 (tauri-cli 2.13.1), with
-; its pages replaced by our own screens (`ui\`, ADR 0016) and what Fukikae does not use left
+; its pages replaced by our own screens (`ui\`, ADR 0018) and what Fukikae does not use left
 ; out: all-users installs, other architectures, licence page, start menu folder, file
 ; associations, deep links, extra binaries. Taken over from Kumo (github.com/thuo-huynh/kumo,
-; same author). ADR 0016 says how to compare again when Tauri is updated.
+; same author). ADR 0018 says how to compare again when Tauri is updated.
 
 Unicode true
 ManifestDPIAware true
@@ -644,10 +644,13 @@ Section Install
   !endif
 
   Call StartMenuShortcut
-  ; The last screen, which asks, is not shown then.
-  ${If} $PassiveMode = 1
-  ${OrIf} ${Silent}
-    Call DesktopShortcut
+  ; The last screen, which asks, is not shown then. Someone who has Fukikae without the shortcut may
+  ; have deleted it on purpose.
+  ${If} $ExistingVersion == ""
+    ${If} $PassiveMode = 1
+    ${OrIf} ${Silent}
+      Call DesktopShortcut
+    ${EndIf}
   ${EndIf}
 SectionEnd
 
