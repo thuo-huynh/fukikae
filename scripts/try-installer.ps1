@@ -163,7 +163,8 @@ function Links {
 }
 Check "the old setup.exe installs" ((Quietly $oldSetup "/S") -eq 0)
 Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -eq "Fukikae,Fukikae"))
-Check "updates it" ((Quietly $setup "/S") -eq 0)
+$ended = Quietly $setup "/S"
+Check "updates it, ending with $ended" ($ended -eq 0)
 Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))
 Check "in the folder it was in" ((Test-Path "$oldApp\msvcp140.dll") -and (Gone $app) -and (Get-Item "$oldApp\fukikae.exe").Length -eq $size)
 if (-not (Test-Path $run)) { New-Item -Force $run | Out-Null }

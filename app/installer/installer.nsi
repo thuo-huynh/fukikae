@@ -638,6 +638,8 @@ Section Install
 
   ; A file that cannot be written is told on Torii's own screen, not in a box of NSIS's.
   SetOverwrite try
+  StrCpy $R0 0
+  again:
   ClearErrors
   SetOutPath $INSTDIR
   File "${MAINBINARYSRCPATH}"
@@ -649,6 +651,12 @@ Section Install
   {{/each}}
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ${If} ${Errors}
+    ; A virus scanner may hold a file for a moment.
+    IntOp $R0 $R0 + 1
+    ${If} $R0 < 5
+      Sleep 1000
+      Goto again
+    ${EndIf}
     Push "$(failedFiles)"
     Call Fail
   ${EndIf}
