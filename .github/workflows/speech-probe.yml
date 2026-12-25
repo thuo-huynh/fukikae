@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [turbo, large, cohere-nano, cohere-2b]
+        what: [cohere-nano]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/speech_probe.sh ${{ matrix.what }}

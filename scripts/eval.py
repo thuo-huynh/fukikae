@@ -110,6 +110,15 @@ def chunks(a):
         else: out.append([s["start"], s["end"]])
     return out
 
+def quiet_chunks(a, longest, search):
+    out, i, W = [], 0, 1600
+    while i < len(a):
+        if i + longest * SR >= len(a): out.append([i, len(a)]); break
+        lo, hi = i + int((longest - search) * SR), i + int(longest * SR)
+        cut = lo + W * int(np.argmin([np.square(a[k:k+W]).mean() for k in range(lo, hi - W, W)])) + W // 2
+        out.append([i, cut]); i = cut
+    return out
+
 class Cohere:
     def __init__(self, kind):
         import onnxruntime as ort; from tokenizers import Tokenizer
@@ -174,6 +183,10 @@ for name, a, refs, gaps in sets:
         print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
     if what.startswith("cohere"):
         eng = Cohere(what.split("-")[1]) if name == "tv" else eng
+        for tag, cs in ([("quiet35/5", quiet_chunks(a, 35, 5)), ("quiet30/10", quiet_chunks(a, 30, 10)), ("quiet20/8", quiet_chunks(a, 20, 8))] if what == "cohere-nano" else []):
+            t0 = time.time(); out = []
+            for s, e in cs: out += [(w, x + s / SR, y + s / SR) for w, x, y in eng.pieces(a[s:e])]
+            score(f"{what} {name} {tag}", out, refs, gaps, secs, time.time() - t0)
         t0 = time.time(); out = []
         for s, e in chunks(a): out += [(w, x + s / SR, y + s / SR) for w, x, y in eng.pieces(a[s:e])]
         score(f"{what} {name}", out, refs, gaps, secs, time.time() - t0)
