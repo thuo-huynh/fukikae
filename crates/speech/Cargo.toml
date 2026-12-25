@@ -1,13 +1,16 @@
 [package]
 name = "fukikae-speech"
-description = "Japanese captions from speech with whisper.cpp, compiled in, CPU (ADR 0007)."
+description = "Japanese captions from speech: Cohere Transcribe 2 Nano through onnxruntime, CPU (ADR 0016)."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
 [dependencies]
 fukikae-core = { path = "../core" }
-whisper-rs = "0.16.0"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+realfft = "3.5"
+unicode-normalization = "0.1.26"
 thiserror.workspace = true
 
 [dev-dependencies]

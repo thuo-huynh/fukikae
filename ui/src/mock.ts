@@ -151,7 +151,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       settings[a.key as string] = a.value as string;
       return r(undefined);
     case "interrupted":
-      return r(location.search.includes("crash") ? ["tạo phụ đề, bài 3: nạp mô hình Whisper (1520 giây âm thanh) (2026-12-16 21:01)"] : []);
+      return r(location.search.includes("crash") ? ["tạo phụ đề, bài 3: nạp mô hình tạo phụ đề (1520 giây âm thanh) (2026-12-16 21:01)"] : []);
     case "data_info": {
       const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", version: "0.1.0" };
       return r(d);
@@ -160,7 +160,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       return r([]);
     case "model_auto": {
       const state = (location.search.match(/auto=(\w+)/)?.[1] ?? "idle") as AutoDownload["state"];
-      const d: AutoDownload = { state, id: state === "downloading" ? (((location.search.match(/parts=(\w+)/)?.[1] as PartId | undefined) ?? "speech")) : null, done: 402_000_000, total: 1_828_000_000, shortBy: 734_000_000, error: state === "failed" ? "Không ghi được mô hình ra ổ đĩa: Access is denied. Kiểm tra dung lượng trống." : null };
+      const d: AutoDownload = { state, id: state === "downloading" ? (((location.search.match(/parts=(\w+)/)?.[1] as PartId | undefined) ?? "speech")) : null, done: 402_000_000, total: 2_812_000_000, shortBy: 734_000_000, error: state === "failed" ? "Không ghi được mô hình ra ổ đĩa: Access is denied. Kiểm tra dung lượng trống." : null };
       return r(d);
     }
     case "needs_conversion":
@@ -172,7 +172,8 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
         part("ytdlp", "yt-dlp", "Lấy phụ đề và âm thanh của video YouTube.", 23676803),
         part("pdf", "PDFium", "Đọc chữ trong file PDF.", 4169186),
         part("ffmpeg", "ffmpeg 8.1 (LGPL)", "Mở và chuyển định dạng video trên máy, làm ảnh bìa.", 81589449),
-        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing", part: false, held: false },
+        { id: "speech", name: "Cohere Transcribe 2 2B (4-bit)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề. Cần khoảng 3 GB RAM trống khi chạy.", size: 1435765295, done: 0, state: "missing", part: false, held: false },
+        { id: "speech-light", name: "Cohere Transcribe 2 Nano (int8)", purpose: "Bản nhẹ cho máy yếu: chỉ cần khoảng 1,5 GB RAM trống và nhanh hơn khoảng 4 lần, nhưng nghe sai nhiều hơn. App chỉ dùng nó khi không có bản chính, nên muốn dùng thì xoá bản chính.", size: 451691674, done: 0, state: "missing", part: false, held: false },
         { id: "translation", name: "Hy-MT2 1.8B (Q4_K_M)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 1164272431, done: 312000000, state: "partial", part: false, held: false },
         { id: "translation-best", name: "Hy-MT2 7B (Q4_K_M)", purpose: "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 6 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.", size: 4655841999, done: 0, state: "missing", part: false, held: false },
         { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready", part: false, held: false },

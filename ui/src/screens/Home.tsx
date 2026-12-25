@@ -34,7 +34,7 @@ function Welcome({ importer }: { importer: Importer }) {
           <span className="muted">Mỗi thẻ ôn mở lại đúng câu bạn đã gặp từ đó.</span>
         </li>
       </ul>
-      <p className="muted small">Lần đầu mở app, Fukikae tự tải ngầm những phần còn lại: từ điển, bộ xử lý video và YouTube trước (khoảng 170 MB), rồi tới phần tạo phụ đề, dịch và giọng đọc (khoảng 1,8 GB). Phần nào chưa xong app sẽ báo. Bạn không phải cài gì thêm.</p>
+      <p className="muted small">Lần đầu mở app, Fukikae tự tải ngầm những phần còn lại: từ điển, bộ xử lý video và YouTube trước (khoảng 170 MB), rồi tới phần tạo phụ đề, dịch và giọng đọc (khoảng 2,7 GB). Phần nào chưa xong app sẽ báo. Bạn không phải cài gì thêm.</p>
     </main>
   );
 }

@@ -1,4 +1,4 @@
-//! Whisper captions appended as they finish, and Machine translation filling missing VI (spec 5.6, 5.7).
+//! Captions from speech appended as they finish, and Machine translation filling missing VI (spec 5.6, 5.7).
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -25,8 +25,8 @@ fn video_without_japanese(api: &Api, dir: &Path) -> i64 {
 }
 
 #[test]
-fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
-    let dir = workdir("whisper");
+fn captions_can_be_studied_while_the_rest_is_still_running() {
+    let dir = workdir("captions");
     let api = Api::open(&dir.join("data")).unwrap();
     let id = video_without_japanese(&api, &dir);
 
