@@ -34,7 +34,7 @@ async function until(what, f, seconds = 20) {
 class App {
   static async start(...args) {
     const app = new App();
-    app.process = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` }, stdio: "ignore" });
+    app.process = spawn(exe, args, { stdio: "ignore" });
     let seen;
     const page = await until("the page of the app", async () => {
       const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json(), (e) => ((seen = String(e.cause ?? e)), []));
@@ -114,6 +114,8 @@ const OUTSIDE = `[...document.querySelectorAll("button, video, .timeline, .ja")]
 const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 
 screen(100);
+// The variable for this in the environment is ignored for an administrator, which GitHub's account is.
+powershell(`$at = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'; New-Item -Force $at | Out-Null; Set-ItemProperty $at 'fukikae.exe' '--remote-debugging-port=${PORT} --remote-allow-origins=*'`);
 let app = await App.start();
 const settings = Object.fromEntries(await app.call("settings"));
 check("tray, start with Windows and reminder are off at first", ["tray", "autostart", "reminder"].every((k) => settings[k] === "off"));
