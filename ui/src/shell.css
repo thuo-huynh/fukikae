@@ -16,7 +16,7 @@
 .app-study .win-btn{height:60px}
 .app-study:not(:has(.study-bar)) .win-btn{height:32px}
 .brand{display:inline-flex;align-items:center;gap:12px;margin-right:14px;font-weight:700;font-size:16px;text-decoration:none}
-.brand [lang]{font-size:18px;color:var(--accent-text)}
+.logo{width:28px;height:22px;flex:none;fill:var(--accent-text)}
 .sample-tag{padding:3px 10px;border:1px dashed var(--mute);border-radius:var(--r-full);color:var(--mute);font-size:13px;font-weight:600}
 .main{min-width:0;min-height:0;overflow:auto;position:relative}
 .app-study .main{display:flex;flex-direction:column}

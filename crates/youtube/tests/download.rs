@@ -79,3 +79,35 @@ fn live_audio_of_a_video() {
     assert!(len > 50_000);
     assert_eq!(last.0, last.1);
 }
+
+/// Answers every request with `status` and no body.
+fn refuse(status: &'static str) -> String {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}/videoplayback?itag=140", l.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let mut s = s.unwrap();
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            loop {
+                let mut h = String::new();
+                if r.read_line(&mut h).unwrap() == 0 || h == "\r\n" {
+                    break;
+                }
+            }
+            let _ = s.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes());
+        }
+    });
+    base
+}
+
+#[test]
+fn an_error_status_is_youtube_refusing_not_the_network_failing() {
+    let dir = tempfile::tempdir().unwrap();
+    let get = |url: &str| download_stream(url, 100, 100, &dir.path().join("a.m4a"), &mut |_, _| {}, &AtomicBool::new(false)).unwrap_err();
+
+    let refused = get(&refuse("429 Too Many Requests"));
+    let offline = get("http://127.0.0.1:1/videoplayback?itag=140");
+
+    assert!(matches!(&refused, YtError::Unplayable(m) if m.contains("429")), "{refused:?}");
+    assert!(matches!(offline, YtError::Network(_)), "{offline:?}");
+}

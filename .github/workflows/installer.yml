@@ -1,0 +1,50 @@
+name: Installer window
+
+# Installs, updates and uninstalls a pretend Fukikae with the real installer script, and keeps
+# pictures of every screen (ADR 0018). Minutes, where windows-install.yml builds the real app.
+on:
+  pull_request:
+    paths: ['app/installer/**', 'app/icons/**', 'app/tauri*.conf.json', 'ui/package-lock.json', 'scripts/prepare-release.sh', 'scripts/try-installer.ps1', 'scripts/windows-screen.ps1', '.github/workflows/installer.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: i686-pc-windows-msvc
+      - name: The window itself
+        shell: bash
+        working-directory: app/installer/ui
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets --target i686-pc-windows-msvc -- -D warnings
+          cargo test --locked --target i686-pc-windows-msvc
+      - run: npm ci
+        working-directory: ui
+      - run: scripts/prepare-release.sh
+        shell: bash
+      - run: scripts\try-installer.ps1
+        shell: powershell
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installer-pictures
+          path: installer-pictures
+          retention-days: 14

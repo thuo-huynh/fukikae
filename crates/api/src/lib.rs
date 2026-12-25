@@ -75,6 +75,8 @@ pub enum ApiError {
     Cancelled,
     #[error("YouTube không cho lấy âm thanh của video này ({0}). Bạn vẫn dùng file phụ đề được.")]
     YoutubeAudio(String),
+    #[error("YouTube đang tạm giới hạn mạng của bạn nên chưa lấy được phụ đề và âm thanh. Chờ một lúc rồi dán lại link, hoặc chọn file phụ đề.")]
+    YoutubeLimited,
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
     #[error("Windows không cho phép {0}. Lựa chọn của bạn vẫn được lưu.")]
@@ -634,6 +636,14 @@ fn short_title(line: &str) -> String {
     t
 }
 
+impl ApiError {
+    /// Why a YouTube video's audio was refused. "Too many requests" and the bot check are about
+    /// the learner's network, not the video, and pass with time.
+    pub fn youtube_audio(reason: String) -> Self {
+        if reason.contains("not a bot") || reason.contains("429") { ApiError::YoutubeLimited } else { ApiError::YoutubeAudio(reason) }
+    }
+}
+
 fn youtube_tracks(ja: Option<Vec<fukikae_core::subtitle::Cue>>, vi: Option<Vec<fukikae_core::subtitle::Cue>>) -> Vec<import::PreparedTrack> {
     [(Lang::Ja, ja), (Lang::Vi, vi)]
         .into_iter()
@@ -660,27 +670,31 @@ fn with_fresh_ytdlp<T>(y: &YtDlp, mut f: impl FnMut(&YtDlp) -> std::result::Resu
     }
 }
 
-fn no_captions() -> fukikae_youtube::Captions {
-    fukikae_youtube::Captions { title: String::new(), duration_ms: None, ja: None, vi: None }
+fn no_captions(video_id: &str) -> fukikae_youtube::Captions {
+    fukikae_youtube::Captions { title: fukikae_youtube::title(video_id).unwrap_or_default(), duration_ms: None, ja: None, vi: None }
 }
 
 /// Fetches a video's captions, through yt-dlp when the app has it (ADR 0009), else through
 /// the built-in adapter. Only a network failure is an error: when YouTube refuses the request
 /// or its response is not understood, the video is still added without captions (ADR 0006),
 /// and the audio route or a subtitle file can fill it. `work` holds yt-dlp's caption files briefly.
-pub fn fetch_youtube(video_id: &str, ytdlp: Option<&YtDlp>, work: &Path) -> Result<fukikae_youtube::Captions> {
+/// `refused` hears why each way failed, for the log: the learner never sees it here.
+pub fn fetch_youtube(video_id: &str, ytdlp: Option<&YtDlp>, work: &Path, refused: &mut dyn FnMut(&str)) -> Result<fukikae_youtube::Captions> {
     use fukikae_youtube::YtError;
     if let Some(y) = ytdlp {
         match with_fresh_ytdlp(y, |y| y.captions(video_id, work)) {
             Ok(c) => return Ok(c),
             Err(YtError::Network(e)) => return Err(ApiError::YoutubeNetwork(e)),
-            Err(_) => {}
+            Err(e) => refused(&format!("yt-dlp: {e}")),
         }
     }
     match fukikae_youtube::fetch(video_id) {
         Ok(c) => Ok(c),
         Err(YtError::Network(e) | YtError::Disk(e)) => Err(ApiError::YoutubeNetwork(e)),
-        Err(YtError::Unplayable(_) | YtError::Changed(_) | YtError::Cancelled) => Ok(no_captions()),
+        Err(e @ (YtError::Unplayable(_) | YtError::Changed(_) | YtError::Cancelled)) => {
+            refused(&format!("the built-in reader: {e}"));
+            Ok(no_captions(video_id))
+        }
     }
 }
 
@@ -701,6 +715,6 @@ pub fn youtube_audio(video_id: &str, ytdlp: Option<&YtDlp>, dir: &Path, progress
     res.map_err(|e| match e {
         YtError::Cancelled => ApiError::Cancelled,
         YtError::Network(m) | YtError::Disk(m) => ApiError::YoutubeNetwork(m),
-        YtError::Unplayable(m) | YtError::Changed(m) => ApiError::YoutubeAudio(m),
+        YtError::Unplayable(m) | YtError::Changed(m) => ApiError::youtube_audio(m),
     })
 }

@@ -217,8 +217,13 @@ const CLIENT_VERSION: &str = "1.62.27";
 const USER_AGENT: &str = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
 const BROWSER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
+/// An error status (429, 403…) is an answer: YouTube was reached and refused. Only a request
+/// that got no answer is a network failure.
 fn net(e: ureq::Error) -> YtError {
-    YtError::Network(e.to_string())
+    match e {
+        ureq::Error::StatusCode(_) => YtError::Unplayable(e.to_string()),
+        e => YtError::Network(e.to_string()),
+    }
 }
 
 /// The player response for a video, as the ANDROID_VR client gets it.
@@ -256,7 +261,21 @@ fn player(agent: &ureq::Agent, video_id: &str) -> Result<Player, YtError> {
     parse_player(&body)
 }
 
-/// Fetches the player response and captions over the network.
+/// The title in an oEmbed answer.
+pub fn parse_title(body: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    v["title"].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string)
+}
+
+/// A video's title from YouTube's public oEmbed address, which still answers when the player
+/// request is refused.
+pub fn title(video_id: &str) -> Option<String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).build().into();
+    let url = format!("https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={video_id}");
+    let body = agent.get(&url).call().ok()?.body_mut().read_to_string().ok()?;
+    parse_title(&body)
+}
+
 /// YouTube's own picture of a video, as JPEG bytes: the wide one, or the small one every video has.
 pub fn thumbnail(video_id: &str) -> Result<Vec<u8>, YtError> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
@@ -264,6 +283,7 @@ pub fn thumbnail(video_id: &str) -> Result<Vec<u8>, YtError> {
     get("hq720").or_else(|_| get("mqdefault")).map_err(net)
 }
 
+/// Fetches the player response and captions over the network.
 pub fn fetch(video_id: &str) -> Result<Captions, YtError> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
     let p = player(&agent, video_id)?;

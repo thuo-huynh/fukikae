@@ -7,5 +7,6 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5173, strictPort: true },
   // The whole app runs in a simulated window; test/setup.ts stands in for the Tauri bridge.
-  test: { environment: "jsdom", setupFiles: ["test/setup.ts"], include: ["src/**/*.test.ts", "test/**/*.test.{ts,tsx}"] },
+  // Stylesheets are left out of the tests, except where one asks for the text (`?raw`).
+  test: { environment: "jsdom", css: { include: [/\.css\?raw$/] }, setupFiles: ["test/setup.ts"], include: ["src/**/*.test.ts", "test/**/*.test.{ts,tsx}"] },
 });
