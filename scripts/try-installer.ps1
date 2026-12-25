@@ -161,7 +161,22 @@ function Links {
   $places = "Desktop", "Programs", "CommonDesktopDirectory", "CommonPrograms" | ForEach-Object { [Environment]::GetFolderPath($_) }
   (@($places | ForEach-Object { Get-ChildItem -Recurse $_ -Include "Fukikae.lnk", "Torii.lnk" } | ForEach-Object BaseName) | Sort-Object) -join ","
 }
-Check "the old setup.exe installs" ((Quietly $oldSetup "/S") -eq 0)
+foreach ($i in 1..20) {
+  $a = Quietly $oldSetup "/S"
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $b = Quietly $setup "/S"
+  Write-Host "try ${i}: old $a, new $b after $($clock.ElapsedMilliseconds) ms"
+  if ($b) {
+    Get-Content "$env:TEMP\torii-fail.txt" -Encoding Default | Out-Host
+    Get-ChildItem $oldApp | ForEach-Object { "$($_.Name) $($_.Length) $($_.LastWriteTime)" } | Out-Host
+    foreach ($f in Get-ChildItem $oldApp) { try { $h = [IO.File]::Open($f.FullName, "Open", "Write", "None"); $h.Close() } catch { Write-Host "held: $f $_" } }
+    Get-Process | Where-Object { try { $_.Modules.FileName -like "$oldApp*" } catch {} } | Out-Host
+    Remove-Item "$env:TEMP\torii-fail.txt"
+  }
+  Quietly "$oldApp\uninstall.exe" "/S _?=$oldApp" | Out-Null
+  Remove-Item -Recurse $oldApp -ErrorAction SilentlyContinue
+}
+throw "that is all"
 Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -eq "Fukikae,Fukikae"))
 Check "updates it" ((Quietly $setup "/S") -eq 0)
 Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))

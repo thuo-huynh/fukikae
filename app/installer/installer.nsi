@@ -295,6 +295,10 @@ UninstPage custom un.PageDone
   ; Gives up with the text on the stack: on the screen, or in the console without one.
   Function ${un}Fail
     Pop $1
+    FileOpen $2 "$TEMP\torii-fail.txt" a
+    FileSeek $2 0 END
+    FileWrite $2 "running=$Running: $1$\r$\n"
+    FileClose $2
     ${If} ${Silent}
       System::Call 'kernel32::AttachConsole(i -1) i .r0'
       ${If} $0 <> 0
