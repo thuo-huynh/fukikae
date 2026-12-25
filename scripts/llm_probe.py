@@ -1,35 +1,84 @@
-"""Manual probe for TranslateGemma under llama-server (used by .github/workflows/llm-probe.yml)."""
-import json, time, urllib.request
+"""Manual probe of translation models under llama-server (used by .github/workflows/llm-probe.yml).
 
+usage: llm_probe.py <model name>; the server listens on localhost:8099.
+Prints one block per prompt strategy, for a person to compare."""
+import json, re, sys, time, urllib.request
+
+# Lines as YouTube cuts them: one sentence often spans several Lines.
 LINES = [
-    "皆さん、こんにちは。",
+    "Bite size Japaneseのレイラです。",
+    "元気ですか？",
+    "今日のエピソードでは、",
+    "「自然な日本語って何？」ということについて",
+    "みなさんと一緒に、考えてみたいなと思っています。",
+    "私も今、英語の勉強、頑張ってるんだけど",
+    "なかなかうまくならなくて、",
+    "ちょっと落ち込むこともあるんですよね。",
     "「不自然な日本語は恥ずかしい」って",
     "みなさんも、絶対思ってますよね？",
     "「早く自然な日本語を話せるようになりたい！」",
+    "でもね、",
+    "間違えても全然大丈夫です。",
+    "この間、友達とカフェに行ったんですけど、",
+    "隣の人がすごく大きい声で電話してて、",
+    "うるさいなあって思っちゃいました。",
+    "そしたら友達が「まあまあ、落ち着いて」って。",
+    "お疲れ様でした。",
+    "それでは、また次のエピソードでお会いしましょう。",
     "今日は京都の古いお寺に行きました。",
     "庭がとても静かできれいでした。",
 ]
+END = re.compile(r"[。！？!?」]$")
+STYLE = "natural spoken Vietnamese, the way a friendly host talks to viewers"
 
-def post(path, body):
-    req = urllib.request.Request("http://localhost:8099" + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    t = time.time()
-    out = json.load(urllib.request.urlopen(req, timeout=600))
-    return out, time.time() - t
+def groups():
+    out, cur = [], []
+    for l in LINES:
+        cur.append(l)
+        if END.search(l) or len(cur) == 4:
+            out.append(cur); cur = []
+    return out + ([cur] if cur else [])
 
-# 1. The official structured message through the model's own template.
-for line in LINES[:3]:
-    out, dt = post("/v1/chat/completions", {"messages": [{"role": "user", "content": [{"type": "text", "source_lang_code": "ja", "target_lang_code": "vi", "text": line}]}], "temperature": 0, "max_tokens": 200})
-    print("structured", round(dt, 1), "s |", line, "->", out["choices"][0]["message"]["content"])
+def ask(prompt, n=300):
+    body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "max_tokens": n, "cache_prompt": True}
+    req = urllib.request.Request("http://localhost:8099/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=600))["choices"][0]["message"]["content"].strip()
 
-# 2. Plain prompt with context of earlier lines.
-for i, line in enumerate(LINES):
-    ctx = "\n".join(LINES[max(0, i - 3):i])
-    prompt = (
-        "You are a professional Japanese (ja) to Vietnamese (vi) translator. Your goal is to accurately convey the meaning and nuances "
-        "of the original Japanese text while adhering to Vietnamese grammar, vocabulary, and cultural sensitivities. "
-        "These are subtitle lines of a spoken video. Earlier lines, for context only:\n" + (ctx or "(none)") + "\n"
-        "Produce only the Vietnamese translation of the line below, natural as Vietnamese speech, without any additional explanations or commentary. "
-        "Please translate the following Japanese text into Vietnamese:\n\n\n" + line
-    )
-    out, dt = post("/v1/chat/completions", {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "max_tokens": 200})
-    print("context", round(dt, 1), "s |", line, "->", out["choices"][0]["message"]["content"], "| usage", out.get("usage"))
+def show(title, items, f):
+    t = time.time(); print(f"\n== {name} | {title}", flush=True)
+    for it in items:
+        try: out = f(it)
+        except Exception as e: out = f"ERROR {e}"
+        print(json.dumps(it, ensure_ascii=False), "->", json.dumps(out, ensure_ascii=False), flush=True)
+    print(f"-- {time.time() - t:.1f} s for {len(LINES)} lines", flush=True)
+
+name = sys.argv[1]
+plain = "Translate the following text into Vietnamese. Note that you should only output the translated result without any additional explanation:\n\n"
+ask(plain + "こんにちは")  # warm up
+
+show("alone", LINES, lambda l: ask(plain + l))
+
+done = []
+def background(l):
+    ctx = "\n".join(LINES[max(0, len(done) - 4):len(done)])
+    done.append(l)
+    return ask((f"[Background information]\n{ctx}\n\n" if ctx else "") + "Please translate the following text into Vietnamese, taking the provided background information into consideration. "
+               f"Style: {STYLE}. Only output the translated result without any additional explanation:\n\n" + l)
+show("previous lines as background", LINES, background)
+
+hist = []
+def sentence(g):
+    ctx = "\n".join(f"{a} => {b}" for a, b in hist[-3:])
+    out = ask((f"[Background information: earlier subtitles, already translated]\n{ctx}\n\n" if ctx else "") +
+              f"Translate the following text into Vietnamese. Style: {STYLE}. Only output the translated result without any additional explanation:\n\n" + "".join(g))
+    hist.append(("".join(g), out)); return out
+show("whole sentences, earlier pairs as background", groups(), sentence)
+
+show("whole sentences, delimiters", groups(), lambda g: ask(
+    f"Translate the following text into Vietnamese. Style: {STYLE}. You must retain the exact same number of delimiters ‖ in the translation, in matching places. "
+    "Only output the translated result without any additional explanation:\n\n" + " ‖ ".join(g)))
+
+def block(ls):
+    return ask(f"These are consecutive subtitle lines of one Japanese video. Translate each into Vietnamese. Style: {STYLE}. Keep the numbers, one translated line for each numbered line, no explanation:\n\n"
+               + "\n".join(f"{i+1}. {l}" for i, l in enumerate(ls)), 900)
+show("numbered blocks of 7", [LINES[i:i + 7] for i in range(0, len(LINES), 7)], block)
