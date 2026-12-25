@@ -372,22 +372,19 @@ foreach ($place in $webview2, $own) {
   Write-Host "$place said: $((Get-ItemProperty $place -ErrorAction SilentlyContinue).pv)"
   Remove-ItemProperty $place pv -ErrorAction SilentlyContinue
 }
-$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
-$before = [IO.File]::ReadAllText($hosts)
-[IO.File]::WriteAllText($hosts, "$before`r`n127.0.0.1 go.microsoft.com`r`n")
-ipconfig /flushdns | Out-Null
-Write-Host "go.microsoft.com is now $([Net.Dns]::GetHostAddresses('go.microsoft.com'))"
+# Not through the file `hosts`: Windows does not look there for Microsoft's own addresses.
+Set-NetFirewallProfile -All -Enabled True
+New-NetFirewallRule -DisplayName "No network for the installer" -Direction Outbound -Program $setup -Action Block | Out-Null
 $window = Start-Process $setup "/LANG=1033" -PassThru
 Reads "Install" "webview-start"
 Press "{ENTER}"
-foreach ($i in 1..20) { Write-Host ([Look]::Reads([Look]::Cover())); Start-Sleep -Milliseconds 500 }
 Reads "WebView2 could not be downloaded" "webview-offline" 60
-[IO.File]::WriteAllText($hosts, $before)
-ipconfig /flushdns | Out-Null
+Remove-NetFirewallRule -DisplayName "No network for the installer"
 Press "{ENTER}"
 Check "the one without a network ends" (Ended $window)
 Reads "Install" "webview-again"
 Press "{ENTER}"
+Reads "Installing WebView2" "webview-installing"
 Reads "Fukikae is ready" "webview-done" 300
 Press "{ESC}"
 Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty $own -ErrorAction SilentlyContinue).pv)
