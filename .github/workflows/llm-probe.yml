@@ -15,9 +15,7 @@ jobs:
       matrix:
         include:
           - { name: hy-mt2-1.8b-q4, repo: tencent/Hy-MT2-1.8B-GGUF, pick: "q4_k_m" }
-          - { name: hy-mt2-1.8b-q8, repo: tencent/Hy-MT2-1.8B-GGUF, pick: "q8_0" }
-          - { name: hy-mt2-7b-q4, repo: unsloth/Hy-MT2-7B-GGUF, pick: "q4_k_m" }
-          - { name: translategemma-4b-q4, repo: mradermacher/translategemma-4b-it-GGUF, pick: "q4_k_m" }
+          - { name: hy-mt2-1.8b-q6, repo: tencent/Hy-MT2-1.8B-GGUF, pick: "q6_k" }
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

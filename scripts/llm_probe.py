@@ -27,9 +27,18 @@ LINES = [
     "それでは、また次のエピソードでお会いしましょう。",
     "今日は京都の古いお寺に行きました。",
     "庭がとても静かできれいでした。",
+    "ていうか、昨日のドラマ見た？",
+    "見た見た！めっちゃ泣いた。",
+    "え、マジで？私まだ見てないからネタバレしないでね。",
+    "部長、こちらの資料をご確認いただけますでしょうか。",
+    "すみません、ちょっとお時間よろしいですか？",
+    "やっぱり日本の夏は蒸し暑くて、",
+    "外に出るだけで汗だくになっちゃうんですよ。",
+    "頑張ってください！応援しています。",
 ]
 END = re.compile(r"[。！？!?」]$")
-STYLE = "natural spoken Vietnamese, the way a friendly host talks to viewers"
+TITLE = "自然な日本語ってなに？ Japanese Listening Practice"
+name = sys.argv[1]
 
 def groups():
     out, cur = [], []
@@ -39,46 +48,36 @@ def groups():
             out.append(cur); cur = []
     return out + ([cur] if cur else [])
 
-def ask(prompt, n=300):
-    body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "max_tokens": n, "cache_prompt": True}
+def ask(prompt, n=300, penalty=1.0):
+    body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "repeat_penalty": penalty, "max_tokens": n, "cache_prompt": True}
     req = urllib.request.Request("http://localhost:8099/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req, timeout=600))["choices"][0]["message"]["content"].strip()
 
-def show(title, items, f):
+CASUAL = "natural everyday spoken Vietnamese, like subtitles of a friendly video"
+MINH = "văn nói tiếng Việt tự nhiên, thân thiện như phụ đề video; người nói xưng \"mình\", gọi người xem là \"các bạn\""
+KEEP = "You must **retain the exact same number of delimiters in the translation. Strictly do not omit, escape, or translate these symbols, and pay close attention to their placement**."
+
+def run(title, sep, style, pairs, with_title, penalty=1.0):
     t = time.time(); print(f"\n== {name} | {title}", flush=True)
-    for it in items:
-        try: out = f(it)
-        except Exception as e: out = f"ERROR {e}"
-        print(json.dumps(it, ensure_ascii=False), "->", json.dumps(out, ensure_ascii=False), flush=True)
-    print(f"-- {time.time() - t:.1f} s for {len(LINES)} lines", flush=True)
+    hist, bad = [], 0
+    for g in groups():
+        bg = ([f"Video: {TITLE}"] if with_title else []) + [f"{a} => {b}" for a, b in hist[-pairs:] if pairs]
+        p = ("*[Background Information]*\n" + "\n".join(bg) + "\n\n") if bg else ""
+        p += "Please translate the following text into Vietnamese" + (", taking the provided background information into consideration" if bg else "") + "."
+        if style: p += f" Note that the translation style must strictly conform to [**{style}**]."
+        if len(g) > 1: p += "\n" + KEEP
+        p += " Only output the translated result without any additional explanation.\n\n" + ("*[Source Text]*\n" if bg else "") + sep.join(g)
+        out = ask(p, penalty=penalty)
+        got = [x.strip() for x in out.split(sep.strip() or sep) if x.strip()]
+        ok = len(got) == len(g); bad += not ok
+        hist.append(("".join(g), " ".join(got)))
+        print("  " if ok else "X ", " / ".join(g), "->", " / ".join(got), flush=True)
+    print(f"-- {time.time() - t:.1f} s for {len(LINES)} lines, {bad} groups misaligned", flush=True)
 
-name = sys.argv[1]
-plain = "Translate the following text into Vietnamese. Note that you should only output the translated result without any additional explanation:\n\n"
-ask(plain + "こんにちは")  # warm up
-
-show("alone", LINES, lambda l: ask(plain + l))
-
-done = []
-def background(l):
-    ctx = "\n".join(LINES[max(0, len(done) - 4):len(done)])
-    done.append(l)
-    return ask((f"[Background information]\n{ctx}\n\n" if ctx else "") + "Please translate the following text into Vietnamese, taking the provided background information into consideration. "
-               f"Style: {STYLE}. Only output the translated result without any additional explanation:\n\n" + l)
-show("previous lines as background", LINES, background)
-
-hist = []
-def sentence(g):
-    ctx = "\n".join(f"{a} => {b}" for a, b in hist[-3:])
-    out = ask((f"[Background information: earlier subtitles, already translated]\n{ctx}\n\n" if ctx else "") +
-              f"Translate the following text into Vietnamese. Style: {STYLE}. Only output the translated result without any additional explanation:\n\n" + "".join(g))
-    hist.append(("".join(g), out)); return out
-show("whole sentences, earlier pairs as background", groups(), sentence)
-
-show("whole sentences, delimiters", groups(), lambda g: ask(
-    f"Translate the following text into Vietnamese. Style: {STYLE}. You must retain the exact same number of delimiters ‖ in the translation, in matching places. "
-    "Only output the translated result without any additional explanation:\n\n" + " ‖ ".join(g)))
-
-def block(ls):
-    return ask(f"These are consecutive subtitle lines of one Japanese video. Translate each into Vietnamese. Style: {STYLE}. Keep the numbers, one translated line for each numbered line, no explanation:\n\n"
-               + "\n".join(f"{i+1}. {l}" for i, l in enumerate(ls)), 900)
-show("numbered blocks of 7", [LINES[i:i + 7] for i in range(0, len(LINES), 7)], block)
+ask("Translate the following text into Vietnamese:\n\nこんにちは")
+run("bar, casual, no background", " ‖ ", CASUAL, 0, False)
+run("bar, casual, title + 2 pairs", " ‖ ", CASUAL, 2, True)
+run("newline, casual, title + 2 pairs", "\n", CASUAL, 2, True)
+run("bar, mình, title + 2 pairs", " ‖ ", MINH, 2, True)
+run("bar, mình, no background", " ‖ ", MINH, 0, False)
+run("pipe, mình, 1 pair", " | ", MINH, 1, False)
