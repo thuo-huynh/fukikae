@@ -53,6 +53,7 @@ The fonts ship with the app. The learner can also pick Be Vietnam Pro, or one th
 
 ## Layout
 
+- **Window.** The app draws the minimize, maximize and close buttons itself, because Windows' title bar cannot follow a theme. They sit over the right end of the bar, which leaves `--win` for them, and every bar drags the window. A screen without a bar gets a 32px strip.
 - **Frame.** A 52px bar on top (name, back, forward, quick find), a 240px sidebar that folds to 76px, and the page.
 - **Study.** No frame. Picture and current Line on the left; a column on the right with the Lines, the Lookup of a chosen word, and the words saved here; controls and the timeline below. Focus mode hides the column, and the small window keeps the picture, the Line or both.
 - **Pages** have 56px of space at the sides, 32px when narrow. Settings use two columns that become one below 1100px.

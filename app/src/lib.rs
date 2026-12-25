@@ -393,12 +393,13 @@ struct FullPlace {
 }
 
 /// Size and smallest size of each style of the small window, at 100 %. The smallest square and wide
-/// ones still give a 16:9 player 200 px of height, the least YouTube allows.
+/// ones still give a 16:9 player 200 px of height, the least YouTube allows. 32 px of each height
+/// is the strip with the window's buttons.
 fn mini_size(style: &str) -> Option<([f64; 2], [f64; 2])> {
     match style {
-        "strip" => Some(([760.0, 128.0], [600.0, 104.0])),
-        "square" => Some(([400.0, 470.0], [360.0, 400.0])),
-        "wide" => Some(([800.0, 330.0], [660.0, 300.0])),
+        "strip" => Some(([760.0, 160.0], [600.0, 136.0])),
+        "square" => Some(([400.0, 502.0], [360.0, 432.0])),
+        "wide" => Some(([800.0, 362.0], [660.0, 332.0])),
         _ => None,
     }
 }

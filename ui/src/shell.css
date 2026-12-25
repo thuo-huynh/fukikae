@@ -2,7 +2,19 @@
 .app{display:grid;grid-template:52px minmax(0,1fr) / 240px minmax(0,1fr);height:100%}
 .app-narrow{grid-template-columns:76px minmax(0,1fr)}
 .app-study{grid-template:minmax(0,1fr) / minmax(0,1fr)}
-.frame-bar{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 16px 0 22px}
+.frame-bar{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 calc(var(--win) + 10px) 0 22px}
+/* The window's buttons are over the right end of every bar; bars leave --win for them. */
+.window-buttons{position:fixed;top:0;right:0;z-index:90;display:flex}
+.win-btn{width:46px;height:52px;display:grid;place-items:center;padding:0;border:0;border-radius:0;background:none;color:var(--ink)}
+.win-btn:hover{background:var(--wash)}
+.win-btn:focus-visible{outline-offset:-3px}
+.win-btn svg{width:10px;height:10px;fill:none;stroke:currentColor}
+.win-close:hover{background:var(--danger);color:var(--bg)}
+.window-strip{position:fixed;inset:0 0 auto;z-index:1;height:32px;display:none;align-items:center;padding:0 14px;color:var(--mute);font-size:13px;font-weight:600;user-select:none}
+.app-study:not(:has(.study-bar)){padding-top:32px}
+.app-study:not(:has(.study-bar)) .window-strip{display:flex}
+.app-study .win-btn{height:60px}
+.app-study:not(:has(.study-bar)) .win-btn{height:32px}
 .brand{display:inline-flex;align-items:center;gap:12px;margin-right:14px;font-weight:700;font-size:16px;text-decoration:none}
 .brand [lang]{font-size:18px;color:var(--accent-text)}
 .sample-tag{padding:3px 10px;border:1px dashed var(--mute);border-radius:var(--r-full);color:var(--mute);font-size:13px;font-weight:600}
