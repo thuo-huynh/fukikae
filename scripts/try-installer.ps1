@@ -87,7 +87,14 @@ public static class Look {
   // As the mouse does, on the first of the big buttons.
   public static void Click(IntPtr cover) { PostMessageW(GetDlgItem(cover, 100), 0xF5, IntPtr.Zero, IntPtr.Zero); }
   [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr window, int id);
-  public static int Width(IntPtr cover) { Rect r; GetWindowRect(cover, out r); return r.Right - r.Left; }
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+  // In real pixels: PowerShell is told what it would be at 100%.
+  public static int Width(IntPtr cover) {
+    var before = SetThreadDpiAwarenessContext((IntPtr)(-4));
+    Rect r; GetWindowRect(cover, out r);
+    SetThreadDpiAwarenessContext(before);
+    return r.Right - r.Left;
+  }
   // Texts and buttons that lie over each other or reach out of the window.
   public static string[] Misplaced(IntPtr cover) {
     var wrong = new List<string>(); var pieces = Pieces(cover); Rect whole; GetWindowRect(cover, out whole);
@@ -347,7 +354,8 @@ foreach ($scale in 125, 150) {
   .\scripts\windows-screen.ps1 -Width 1920 -Height 1080 -Scale $scale
   $window = Start-Process $setup "/LANG=1066" -PassThru
   Reads "." "scale-$scale"
-  Check "drawn larger, at $scale%" ([Math]::Abs([Look]::Width([Look]::Cover()) - 540 * $scale / 100) -le 2)
+  $width = [Look]::Width([Look]::Cover())
+  Check "drawn larger, at $scale% ($width)" ([Math]::Abs($width - 540 * $scale / 100) -le 2)
   Press "{ESC}"
   Check "and closes" (Ended $window)
 }
@@ -359,21 +367,24 @@ $webview2 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-F
 $tool = Get-Item "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" | Select-Object -First 1
 $ended = Quietly $tool.FullName "--uninstall --msedgewebview --system-level --verbose-logging --force-uninstall"
 Write-Host "WebView2 uninstall ended with $ended"
-Remove-ItemProperty $webview2 pv -ErrorAction SilentlyContinue
-$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
-$before = [IO.File]::ReadAllText($hosts)
-[IO.File]::WriteAllText($hosts, "$before`r`n127.0.0.1 go.microsoft.com`r`n")
-ipconfig /flushdns | Out-Null
+$own = "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+foreach ($place in $webview2, $own) {
+  Write-Host "$place said: $((Get-ItemProperty $place -ErrorAction SilentlyContinue).pv)"
+  Remove-ItemProperty $place pv -ErrorAction SilentlyContinue
+}
+# Not through the file `hosts`: Windows does not look there for Microsoft's own addresses.
+Set-NetFirewallProfile -All -Enabled True
+New-NetFirewallRule -DisplayName "No network for the installer" -Direction Outbound -Program $setup -Action Block | Out-Null
 $window = Start-Process $setup "/LANG=1033" -PassThru
 Reads "Install" "webview-start"
 Press "{ENTER}"
-Reads "WebView2 could not be downloaded" "webview-offline" 120
-[IO.File]::WriteAllText($hosts, $before)
-ipconfig /flushdns | Out-Null
+Reads "WebView2 could not be downloaded" "webview-offline" 60
+Remove-NetFirewallRule -DisplayName "No network for the installer"
 Press "{ENTER}"
 Check "the one without a network ends" (Ended $window)
 Reads "Install" "webview-again"
 Press "{ENTER}"
+Reads "Installing WebView2" "webview-installing"
 Reads "Fukikae is ready" "webview-done" 300
 Press "{ESC}"
-Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv)
+Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty $own -ErrorAction SilentlyContinue).pv)
