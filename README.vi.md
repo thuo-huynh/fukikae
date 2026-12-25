@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/brand/logo-256.png" width="96" alt="Logo Fukikae">
+  <img src="docs/brand/logo-256.png" width="96" alt="Logo Torii">
 </p>
 
-<h1 align="center">Fukikae <sup>吹替</sup></h1>
+<h1 align="center">Torii <sup>鳥居</sup></h1>
 
 <p align="center">
   <b>Học tiếng Nhật từ chính những video và bài đọc bạn thích.</b><br>
@@ -14,9 +14,9 @@
   <a href="README.md">English</a>
 </p>
 
-![Fukikae: video, câu tiếng Nhật có furigana, màu ngữ pháp và phần tra từ bên cạnh](docs/images/hero.jpg)
+![Torii: video, câu tiếng Nhật có furigana, màu ngữ pháp và phần tra từ bên cạnh](docs/images/hero.jpg)
 
-*Fukikae* (吹替) nghĩa là lồng tiếng. Bạn dán link YouTube, đưa vào video kèm phụ đề tiếng Nhật (thêm phụ đề tiếng Việt nếu có), mở PDF hoặc dán một đoạn văn tiếng Nhật. App tách câu, thêm furigana, đánh dấu chủ ngữ, động từ, cụm cố định bằng màu, và cho bạn bấm vào bất kỳ từ nào để tra, lưu từ kèm đúng câu bạn gặp nó. Từ đã lưu thành thẻ ôn, xếp lịch bằng FSRS. Thư viện và từ đã lưu nằm trên máy bạn; chỉ video YouTube và phụ đề của nó là lấy từ mạng.
+*Torii* (鳥居) là chiếc cổng ở lối vào đền Nhật, cũng là hình trên biểu tượng. Đến bản 0.8, app có tên Fukikae. Bạn dán link YouTube, đưa vào video kèm phụ đề tiếng Nhật (thêm phụ đề tiếng Việt nếu có), mở PDF hoặc dán một đoạn văn tiếng Nhật. App tách câu, thêm furigana, đánh dấu chủ ngữ, động từ, cụm cố định bằng màu, và cho bạn bấm vào bất kỳ từ nào để tra, lưu từ kèm đúng câu bạn gặp nó. Từ đã lưu thành thẻ ôn, xếp lịch bằng FSRS. Thư viện và từ đã lưu nằm trên máy bạn; chỉ video YouTube và phụ đề của nó là lấy từ mạng.
 
 ## Tính năng
 
@@ -50,7 +50,7 @@
 
 ## Cài đặt
 
-Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
+Tải `Torii_x.y.z_x64_en-US.msi` hoặc `Torii_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Torii_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 
@@ -66,4 +66,4 @@ Xem phần *Build from source* trong [README.md](README.md).
 
 ## Giấy phép
 
-Fukikae là phần mềm **mở mã nguồn để xem** theo giấy phép [PolyForm Noncommercial 1.0.0](LICENSE.md): bạn được dùng, sửa và chia sẻ cho mọi mục đích phi thương mại (tự học, nghiên cứu, dự án cá nhân, tổ chức phi lợi nhuận). Không được dùng cho mục đích thương mại. Dữ liệu đi kèm (JMdict, Unihan, UniDic, FFmpeg, PDFium, phông chữ) giữ giấy phép riêng của chúng.
+Torii là phần mềm **mở mã nguồn để xem** theo giấy phép [PolyForm Noncommercial 1.0.0](LICENSE.md): bạn được dùng, sửa và chia sẻ cho mọi mục đích phi thương mại (tự học, nghiên cứu, dự án cá nhân, tổ chức phi lợi nhuận). Không được dùng cho mục đích thương mại. Dữ liệu đi kèm (JMdict, Unihan, UniDic, FFmpeg, PDFium, phông chữ) giữ giấy phép riêng của chúng.

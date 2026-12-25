@@ -1,5 +1,5 @@
 # Published files, the way a learner meets them: an upgrade over an older version, with their data in
-# place, and the portable zip on a computer that never had Fukikae.
+# place, and the portable zip on a computer that never had Torii.
 name: Release check
 
 on:

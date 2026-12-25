@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the .msi. Up to 0.8 the app was called Fukikae (ADR 0019). An update takes that one away but
+     leaves its shortcuts, for Tauri's script expects them under the same name. They go here, and the
+     desktop one comes back as Torii where it was there. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <Property Id="OLDDESKTOPSHORTCUT" Secure="yes">
+      <DirectorySearch Id="OldDesktopShortcutSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="OldDesktopShortcutFile" Name="Fukikae.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="DESKTOPSHORTCUTEXISTS" Value="[OLDDESKTOPSHORTCUT]" After="AppSearch" Sequence="first">OLDDESKTOPSHORTCUT</SetProperty>
+
+    <!-- Where it was installed, for "Uninstall Fukikae" in there. -->
+    <Property Id="OLDINSTALLDIR" Secure="yes">
+      <RegistrySearch Id="OldInstallDirSearch" Root="HKLM" Key="Software\fukikae\Fukikae" Name="InstallDir" Type="raw" />
+    </Property>
+
+    <DirectoryRef Id="PerMachineProgramMenuFolder">
+      <Directory Id="OldProgramsFolder" Name="Fukikae" />
+    </DirectoryRef>
+    <!-- Named in tauri.release.conf.json, which is what brings this file in. -->
+    <ComponentGroup Id="OldName">
+      <Component Id="OldNameShortcuts" Directory="INSTALLDIR" Guid="*">
+        <RegistryValue Root="HKLM" Key="Software\thuo-huynh\Torii" Name="Old Name" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFile Id="OldDesktopShortcut" Directory="PerMachineDesktopFolder" Name="Fukikae.lnk" On="install" />
+        <RemoveFile Id="OldProgramsShortcut" Directory="OldProgramsFolder" Name="Fukikae.lnk" On="install" />
+        <RemoveFolder Id="OldProgramsFolderGone" Directory="OldProgramsFolder" On="both" />
+        <RemoveFile Id="OldUninstallShortcut" Property="OLDINSTALLDIR" Name="Uninstall Fukikae.lnk" On="install" />
+        <RemoveFolder Id="OldInstallFolderGone" Property="OLDINSTALLDIR" On="install" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

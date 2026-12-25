@@ -86,8 +86,8 @@ export function ThemeEditor({ id }: { id: string }) {
     }
   };
   const exportFile = async () => {
-    if (!inTauri) return toast("Chỉ xuất được trong app Fukikae");
-    const to = await saveDialog({ title: "Xuất theme", defaultPath: `${start.name.replace(/[\\/:*?"<>|]/g, " ")}.json`, filters: [{ name: "Theme của Fukikae", extensions: ["json"] }] });
+    if (!inTauri) return toast("Chỉ xuất được trong app Torii");
+    const to = await saveDialog({ title: "Xuất theme", defaultPath: `${start.name.replace(/[\\/:*?"<>|]/g, " ")}.json`, filters: [{ name: "Theme của Torii", extensions: ["json"] }] });
     if (!to) return;
     api.exportTheme(draft.id, to).then(
       () => toast("Đã xuất theme"),

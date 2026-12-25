@@ -1,4 +1,4 @@
-# The window of Fukikae's installer, as an NSIS plugin (ADR 0018). 32-bit, as the installer is.
+# The window of Torii's installer, as an NSIS plugin (ADR 0018). 32-bit, as the installer is.
 # Taken over from Kumo (github.com/thuo-huynh/kumo, MIT, same author).
 [package]
 name = "fukikae-setup"
@@ -39,5 +39,5 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# Not part of Fukikae's own build.
+# Not part of Torii's own build.
 [workspace]

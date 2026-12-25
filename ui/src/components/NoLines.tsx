@@ -45,7 +45,7 @@ export function NoLines({ src, back, player, onAdded, captions }: { src: Source;
       <aside className="side no-lines" aria-label="Thêm phụ đề">
         <h2>Video này chưa có phụ đề tiếng Nhật</h2>
         <p className="muted">
-          {src.kind === "youtube" ? "Fukikae lấy riêng phần âm thanh (không tải video), nghe và tự tạo phụ đề ngay trên máy." : "Fukikae nghe video và tự tạo phụ đề ngay trên máy."} Câu nào xong là học được câu đó. Video 10 phút mất khoảng một đến ba phút.
+          {src.kind === "youtube" ? "Torii lấy riêng phần âm thanh (không tải video), nghe và tự tạo phụ đề ngay trên máy." : "Torii nghe video và tự tạo phụ đề ngay trên máy."} Câu nào xong là học được câu đó. Video 10 phút mất khoảng một đến ba phút.
         </p>
         {captions.job.running ? (
           <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />

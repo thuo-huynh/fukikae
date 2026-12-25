@@ -202,11 +202,11 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     case "speak":
     case "make_captions":
     case "translate_source":
-      throw "Bản xem thử trên trình duyệt không chạy mô hình offline. Hãy chạy app Fukikae.";
+      throw "Bản xem thử trên trình duyệt không chạy mô hình offline. Hãy chạy app Torii.";
     case "import_pdf":
     case "import_files":
     case "import_theme":
-      throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Fukikae.";
+      throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Torii.";
     default:
       return r(undefined);
   }

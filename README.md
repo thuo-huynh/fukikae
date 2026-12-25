@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/brand/logo-256.png" width="96" alt="Fukikae logo">
+  <img src="docs/brand/logo-256.png" width="96" alt="Torii logo">
 </p>
 
-<h1 align="center">Fukikae <sup>吹替</sup></h1>
+<h1 align="center">Torii <sup>鳥居</sup></h1>
 
 <p align="center">
   <b>Learn Japanese from the videos and texts you already like.</b><br>
@@ -20,13 +20,13 @@
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-23252b" alt="License"></a>
 </p>
 
-![Fukikae: a video with its Japanese line, furigana, grammar colours and a word lookup beside it](docs/images/hero.jpg)
+![Torii: a video with its Japanese line, furigana, grammar colours and a word lookup beside it](docs/images/hero.jpg)
 
-*Fukikae* (吹替) is Japanese for dubbing. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Fukikae splits it into lines, adds furigana, marks the subject, verb and set phrases in colour, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
+*Torii* (鳥居) is the gate at the entrance of a Japanese shrine, the one in the icon. Up to version 0.8 the app was called Fukikae. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Torii splits it into lines, adds furigana, marks the subject, verb and set phrases in colour, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
 
 ## Four kinds of source
 
-- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. A video without Japanese captions gets them by itself: Fukikae fetches only its audio (never the video), a speech model writes the lines on your computer, Hy-MT2 adds the Vietnamese side, and the audio is deleted afterwards. The first time, it asks once to download the two models.
+- **YouTube link**: the video plays in YouTube's own player inside the app and the lines follow it. Japanese captions are read from YouTube (made by the uploader first, auto-generated otherwise), Vietnamese ones too when the video has them. A video without Japanese captions gets them by itself: Torii fetches only its audio (never the video), a speech model writes the lines on your computer, Hy-MT2 adds the Vietnamese side, and the audio is deleted afterwards. The first time, it asks once to download the two models.
 - **Video on your computer** with `.srt .ass .vtt` subtitles, or subtitles inside an `.mkv`.
 - **PDF** with horizontal Japanese text: the page shows on the left, its sentences on the right. Vertical (tategaki) and scanned image-only PDFs are not supported yet, and the app says so.
 - **Pasted text**: paste any Japanese text, and it opens as sentences in the same reading view.
@@ -65,7 +65,7 @@ The installer is small because it brings only the app. The first time it starts,
 |---|---|
 | **Review cards**: the front is the sentence where you met the word; play the original clip, then grade it. ![Review](docs/images/review.jpg) | **Saved words**: search them, fix a meaning, go back to any line where you met one. ![Saved words](docs/images/words.jpg) |
 
-You choose how many cards a day. If you turn it on, Fukikae waits in the tray and reminds you once a day when cards are due.
+You choose how many cards a day. If you turn it on, Torii waits in the tray and reminds you once a day when cards are due.
 
 ## Make it yours
 
@@ -79,11 +79,11 @@ Fonts, corners, text sizes and every shortcut can be changed too, and each choic
 
 *Screenshots use sample data.*
 
-## Get Fukikae
+## Get Torii
 
 | Platform | How |
 |---|---|
-| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. The app downloads its dictionaries, ffmpeg, yt-dlp and PDFium by itself on first start. |
+| **Windows 10/11 (x64)** | `Torii_x.y.z_x64_en-US.msi` or `Torii_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Torii_x.y.z_x64-portable.zip` to run without installing. The app downloads its dictionaries, ffmpeg, yt-dlp and PDFium by itself on first start. |
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
@@ -154,10 +154,10 @@ If a step fails, nothing is published: use **Re-run failed jobs** in the Actions
 - [FFmpeg](https://ffmpeg.org) (LGPL build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) to read video.
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) to read YouTube captions and fetch audio; the app keeps its copy up to date.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
-- YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, to write the subtitles, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
+- YouTube videos play in YouTube's embedded player under YouTube's terms; Torii never downloads the video. For a video without Japanese captions it fetches the audio only, to write the subtitles, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
 - Fonts: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic and BIZ UDPMincho, SIL Open Font License.
 - The look borrows ideas from [Kumo](https://github.com/thuo-huynh/kumo), a music player by the same author.
 
 ## License
 
-Fukikae is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, change and share it for any noncommercial purpose: personal study, research, hobby projects, nonprofits. Commercial use is not allowed. See [docs/adr/0005](docs/adr/0005-polyform-noncommercial-license.md). The bundled data keeps its own licenses listed above.
+Torii is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, change and share it for any noncommercial purpose: personal study, research, hobby projects, nonprofits. Commercial use is not allowed. See [docs/adr/0005](docs/adr/0005-polyform-noncommercial-license.md). The bundled data keeps its own licenses listed above.
