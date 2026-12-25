@@ -1,9 +1,12 @@
 import sys, io, json, os, time, subprocess, unicodedata, re, difflib
 import numpy as np
 SR = 16000
+what_long = sys.argv[3] == "pod"
 what, D = sys.argv[1], sys.argv[2]
 
 def norm(s):
+    s = re.sub(r"\([FD] ?([^)]*)\)", "", s); s = re.sub(r"\(\? ?([^)]*)\)", r"\1", s)
+    s = re.sub(r"(えーっと|えーと|えっと|あのー|あのう|あの(?=[、。ーねー]|$)|うーん|んー)", "", s)
     s = unicodedata.normalize("NFKC", s).casefold()
     return "".join(c for c in s if unicodedata.category(c)[0] in "LN" or c in "ー々")
 
@@ -21,7 +24,7 @@ def load_clips(parquet, n, seed):
         if a.ndim > 1: a = a.mean(1)
         if sr != SR:
             m = int(len(a) * SR / sr); a = np.interp(np.arange(m) * sr / SR, np.arange(len(a)), a).astype("float32")
-        if 1.0 < len(a) / SR < 15 and len(norm(r[tc])) >= 4: out.append((a, r[tc]))
+        if 1.0 < len(a) / SR < (30 if what_long else 15) and len(norm(r[tc])) >= 4: out.append((a, r[tc]))
         if len(out) == n: break
     return out
 

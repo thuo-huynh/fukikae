@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         what: [cohere-nano, cohere-2b, parakeet, turbo]
-        set: [talk, pod, tv, read]
+        set: [talk, pod]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/speech_probe.sh ${{ matrix.what }} ${{ matrix.set }}

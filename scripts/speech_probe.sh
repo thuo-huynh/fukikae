@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+lscpu | grep -oE "Model name.*|avx512_vnni|avx_vnni" | sort -u | paste -sd" " | sed "s/^/CPU /"
 what=$1; set_=$2; D=$RUNNER_TEMP/d; mkdir -p $D; H=https://huggingface.co
 get(){ curl -fsSL --retry 3 -o "$D/$2" "$H/$1"; }
 python3 -m venv $D/v; $D/v/bin/pip install -q numpy soundfile pyarrow tokenizers onnxruntime==1.24.1 faster-whisper sherpa-onnx 2>&1 | tail -1 &
