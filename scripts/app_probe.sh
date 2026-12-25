@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 &
+(sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg) >/tmp/apt.log 2>&1 &
 D=$RUNNER_TEMP/d; M=$RUNNER_TEMP/m/speech; mkdir -p $D $M; H=https://huggingface.co
 curl -sS $H/api/models/ryusei-46/cohere-transcribe-2-nano-ONNX | jq -r '"REVISION \(.sha)"'
 curl -fsSL -o $D/reazon.parquet $H/datasets/japanese-asr/ja_asr.reazonspeech_test/resolve/main/data/test-00000-of-00002.parquet
