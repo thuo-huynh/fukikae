@@ -3,6 +3,9 @@ import { beforeEach, expect, test } from "vitest";
 import { fails, openApp } from "./app";
 import { card, saved } from "./fixtures";
 import { media } from "./media";
+import cards from "../src/cards.css?raw";
+import shell from "../src/shell.css?raw";
+import study from "../src/study.css?raw";
 
 beforeEach(() => media.reset());
 
@@ -129,4 +132,27 @@ test("số thẻ mỗi ngày và tự phát chỉnh được", async () => {
   expect((screen.getByRole("slider", { name: "Số thẻ tối đa mỗi ngày" }) as HTMLInputElement).value).toBe("200");
   await user.click(screen.getByRole("switch", { name: "Tự phát câu gốc khi lật thẻ" }));
   expect(calls("set_setting")).toEqual([{ key: "autoplay_example", value: "off" }]);
+});
+
+test("trình phát YouTube nằm trong ô của nó, không phủ kín màn Ôn tập", async () => {
+  // The player fills its nearest positioned ancestor, so that must be the small box on the card.
+  const style = document.createElement("style");
+  style.textContent = [shell, study, cards].join("\n");
+  document.head.append(style);
+  try {
+    const example = { ...card().example!, sourceKind: "youtube" as const };
+    await openApp("#/review", { review_queue: () => [card({ example })] });
+    await flip();
+    const frame = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".yt-frame");
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(getComputedStyle(frame).position).toBe("absolute");
+    let box = frame.parentElement!;
+    while (box.parentElement && ["", "static"].includes(getComputedStyle(box).position)) box = box.parentElement;
+    expect(box.className).toBe("yt-clip");
+  } finally {
+    style.remove();
+  }
 });
