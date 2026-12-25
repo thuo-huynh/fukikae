@@ -61,6 +61,7 @@ export const saved = (more: Partial<SavedWord> = {}): SavedWord => ({
   lemma: "発見",
   reading: "はっけん",
   meaningVi: "phát hiện",
+  dueAt: "2026-12-24T10:00:00Z",
   examples: [{ lineId: 12, ja: LINES[1].ja, atMs: 7_000, sourceId: 1, sourceTitle: "京都の古いお寺", sourceKind: "localVideo" }],
   ...more,
 });
@@ -82,7 +83,7 @@ export const card = (more: Partial<ReviewCard> = {}): ReviewCard => ({
   reading: "はっけん",
   romaji: "hakken",
   meaningVi: "phát hiện",
-  example: { ...saved().examples[0], words: LINES[1].words },
+  example: { ...saved().examples[0], words: LINES[1].words, vi: LINES[1].vi },
   hanViet: [{ kanji: "発", readings: ["PHÁT"] }, { kanji: "見", readings: ["KIẾN"] }],
   entries: [{ headword: "発見", reading: "はっけん", common: true, senses: [{ pos: ["noun"], glosses: ["discovery"] }] }],
   nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000],

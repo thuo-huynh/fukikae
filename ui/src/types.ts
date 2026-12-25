@@ -82,7 +82,7 @@ export interface Lookup {
 
 export interface ExampleRef { lineId: number; ja: string; atMs: number | null; sourceId: number; sourceTitle: string; sourceKind: Kind }
 
-export interface SavedWord { id: number; lemma: string; reading: string; meaningVi: string; examples: ExampleRef[] }
+export interface SavedWord { id: number; lemma: string; reading: string; meaningVi: string; dueAt: string; examples: ExampleRef[] }
 
 export interface ReviewCard {
   savedWordId: number;
@@ -90,10 +90,20 @@ export interface ReviewCard {
   reading: string;
   romaji: string;
   meaningVi: string;
-  example: (ExampleRef & { words: Word[] }) | null;
+  example: (ExampleRef & { words: Word[]; vi: Line["vi"] }) | null;
   hanViet: HanViet[];
   entries: Entry[];
   nextDueMs: [number, number, number, number];
+}
+
+/** One way one VOICEVOX speaker can speak. */
+export interface VoiceStyle { id: number; speaker: string; style: string; default: boolean }
+
+/** What quick find answers: a few of each. */
+export interface Found {
+  sources: { id: number; title: string; kind: Kind }[];
+  lines: { id: number; sourceId: number; sourceTitle: string; ja: string; vi: Line["vi"]; startMs: number | null }[];
+  words: { id: number; lemma: string; reading: string; meaningVi: string }[];
 }
 
 export interface DataInfo { dataDir: string; hasDictionary: boolean; version: string }

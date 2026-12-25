@@ -7,4 +7,5 @@ pub mod document;
 pub mod kana;
 pub mod language;
 pub mod review;
+pub mod search;
 pub mod subtitle;

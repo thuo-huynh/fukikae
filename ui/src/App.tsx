@@ -6,13 +6,16 @@ import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
 import { LibraryProvider, percent, useLibrary } from "./library";
 import { SettingsProvider, useSettings } from "./settings";
-import { ShortcutListener, shown, useKeymap, useShortcut } from "./shortcuts";
+import { Key, ShortcutListener, shown, useKeymap, useShortcut } from "./shortcuts";
+import { chooseFiles } from "./components/AddSource";
+import { type Command, QuickFind } from "./components/QuickFind";
 import { Backdrop } from "./components/Backdrop";
 import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast, type Route } from "./ui";
 import { Home } from "./screens/Home";
 import { LibraryScreen } from "./screens/Library";
 import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
+import { Words } from "./screens/Words";
 import { SettingsScreen } from "./screens/Settings";
 
 export type Importer = {
@@ -91,6 +94,7 @@ function Sidebar({ at, open, onToggle }: { at: Route["name"]; open: boolean; onT
     <nav className="sidebar" aria-label="Điều hướng chính">
       {link({ name: "home" }, "home", "Trang chủ")}
       {link({ name: "library" }, "shelf", "Thư viện")}
+      {link({ name: "words" }, "bookmark", "Từ đã lưu")}
       {link(
         { name: "review" },
         "review",
@@ -128,7 +132,7 @@ function Sidebar({ at, open, onToggle }: { at: Route["name"]; open: boolean; onT
   );
 }
 
-function Topbar() {
+function Topbar({ onFind }: { onFind: () => void }) {
   return (
     <header className="frame-bar">
       <a className="brand" href={href({ name: "home" })}>
@@ -149,6 +153,10 @@ function Topbar() {
           Dữ liệu mẫu
         </span>
       )}
+      <button className="quick-open" type="button" onClick={onFind}>
+        <Icon name="search" />
+        Tìm nhanh <Key of="find" />
+      </button>
     </header>
   );
 }
@@ -240,12 +248,14 @@ function Shell({ route }: { route: Route }) {
   useShortcut("bigger", () => scale(10));
   useShortcut("smaller", () => scale(-10));
 
+  const [finding, setFinding] = useState(false);
+  const commands: Command[] = [["Mở file trên máy", "folder", () => chooseFiles(importer)]];
   const studying = route.name === "study";
   return (
     <div className={`app${studying ? " app-study" : open ? "" : " app-narrow"}`}>
       <ShortcutListener />
       <Backdrop />
-      {!studying && <Topbar />}
+      {!studying && <Topbar onFind={() => setFinding(true)} />}
       {!studying && <Sidebar at={route.name} open={open} onToggle={toggleSidebar} />}
       {/* A new screen starts at its top. */}
       <div className="main" key={route.name}>
@@ -253,9 +263,11 @@ function Shell({ route }: { route: Route }) {
         {route.name === "home" && <Home importer={importer} />}
         {route.name === "library" && <LibraryScreen importer={importer} />}
         {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
+        {route.name === "words" && <Words at={route.id} />}
         {route.name === "review" && <Review onDue={setDue} />}
         {route.name === "settings" && <SettingsScreen tab={route.tab} />}
       </div>
+      <QuickFind open={finding} onOpen={() => setFinding(true)} onClose={() => setFinding(false)} commands={commands} />
       <CrashNote />
       <DropVeil importer={importer} studying={studying} />
     </div>

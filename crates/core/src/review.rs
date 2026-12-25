@@ -2,8 +2,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-/// Most reviews shown in one day, so a few days off don't bury the learner.
-pub const DAILY_REVIEW_CAP: usize = 200;
 pub const DESIRED_RETENTION: f64 = 0.9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,9 +64,9 @@ impl Scheduler {
     }
 }
 
-/// Ids of Cards to review now: due ones, oldest first, up to what is left of today's cap.
-pub fn pick_due(cards: &[(i64, DateTime<Utc>)], now: DateTime<Utc>, reviewed_today: usize) -> Vec<i64> {
-    let left = DAILY_REVIEW_CAP.saturating_sub(reviewed_today);
+/// Ids of Cards to review now: due ones, oldest first, up to what is left of the daily cap.
+pub fn pick_due(cards: &[(i64, DateTime<Utc>)], now: DateTime<Utc>, reviewed_today: usize, daily_cap: usize) -> Vec<i64> {
+    let left = daily_cap.saturating_sub(reviewed_today);
     let mut due: Vec<_> = cards.iter().filter(|(_, d)| *d <= now).collect();
     due.sort_by_key(|(id, d)| (*d, *id));
     due.into_iter().take(left).map(|(id, _)| *id).collect()

@@ -1,19 +1,21 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { api, errorText, inTauri } from "../api";
+import { api, errorText, inTauri, onEvent } from "../api";
 import { Head, Range, Row, Segmented, Select, Switch } from "../components/Controls";
 import { JaLine } from "../components/JaLine";
 import { type View, VIEWS } from "../components/Lines";
 import { ModelRows } from "../components/Models";
 import { StageLine } from "../components/Stage";
 import { Played } from "../components/Timeline";
+import { useVoice } from "../components/Voice";
 import { Icon } from "../Icons";
 import { SAMPLE } from "../sample";
 import { UI_FONTS, useSettings } from "../settings";
 import { ACTIONS, clash, combo, Key, shown, useKeymap, type Action } from "../shortcuts";
 import { resolve, type Theme } from "../themes";
-import type { DataInfo, MiniStyle, Settings } from "../types";
+import type { DataInfo, MiniStyle, Settings, VoiceStyle } from "../types";
 import { Confirm, href, SETTINGS_TABS, useToast, type SettingsTab } from "../ui";
+import { voiceReady } from "../voice";
 
 /** A setting that is only on or off. */
 function useOnOff() {
@@ -168,6 +170,53 @@ function Subtitles() {
   );
 }
 
+/** The voices of the downloaded Model, and what they sound like. */
+function VoiceSection() {
+  const { settings, set } = useSettings();
+  const { speak, note } = useVoice();
+  const [voices, setVoices] = useState<VoiceStyle[] | "missing" | { error: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      const found = (await voiceReady()) ? await api.voices().catch((e) => ({ error: errorText(e) })) : "missing";
+      if (live) setVoices(found);
+    };
+    load();
+    const off = onEvent("model-done", load);
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+  const picked = Array.isArray(voices) ? (voices.find((v) => String(v.id) === settings.voice) ?? voices.find((v) => v.default) ?? voices[0]) : undefined;
+  return (
+    <section>
+      <Head title="Giọng đọc" />
+      <Row name="Giọng" hint="Đọc từ và câu không có âm gốc.">
+        {voices === null ? (
+          <span className="spinner" role="status" aria-label="Đang nạp giọng đọc" />
+        ) : voices === "missing" ? (
+          <span className="muted small">
+            Chưa tải giọng đọc. <a href={href({ name: "settings", tab: "models" })}>Mở Từ điển và mô hình</a>
+          </span>
+        ) : Array.isArray(voices) && picked ? (
+          <Select label="Giọng" value={String(picked.id)} options={voices.map((v) => [String(v.id), `${v.speaker} (${v.style})`] as const)} onChange={(v) => set("voice", v)} />
+        ) : (
+          <span className="field-err small">{Array.isArray(voices) ? "Mô hình không có giọng nào." : voices.error}</span>
+        )}
+      </Row>
+      {picked && (
+        <Row name="Câu mẫu" hint={note ?? `VOICEVOX:${picked.speaker}`}>
+          <button className="btn btn-quiet sm" type="button" onClick={() => speak(SAMPLE.words.map((w) => w.surface).join(""))}>
+            <Icon name="speaker" />
+            Nghe thử
+          </button>
+        </Row>
+      )}
+    </section>
+  );
+}
+
 function Learning() {
   const { settings, set } = useSettings();
   const onOff = useOnOff();
@@ -192,6 +241,16 @@ function Learning() {
           {onOff("hide_unheard", "Che các câu chưa nghe")}
         </Row>
       </section>
+      <section>
+        <Head title="Ôn tập" />
+        <Row name="Số thẻ tối đa mỗi ngày" hint="Nghỉ vài ngày thì thẻ dồn lại cũng không quá số này.">
+          <Range label="Số thẻ tối đa mỗi ngày" value={Number(settings.daily_cards)} min={20} max={300} step={10} show={(v) => `${v} thẻ`} onChange={(v) => set("daily_cards", String(v))} />
+        </Row>
+        <Row name="Tự phát câu gốc khi lật thẻ" hint="Không có âm gốc thì dùng giọng đọc, nếu đã tải.">
+          {onOff("autoplay_example", "Tự phát câu gốc khi lật thẻ")}
+        </Row>
+      </section>
+      <VoiceSection />
       <section>
         <Head title="Cửa sổ nhỏ" />
         <Row

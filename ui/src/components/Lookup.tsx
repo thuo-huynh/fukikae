@@ -10,7 +10,8 @@ export interface LookupActions {
   onSave: (lemma: string, reading: string, meaning: string) => Promise<void>;
   onCorrectReading: (reading: string) => Promise<void>;
   onMeaning: (id: number, meaning: string) => Promise<void>;
-  onUnsave: (id: number) => void;
+  /** Absent where a word cannot be taken off. */
+  onUnsave?: (id: number) => void;
 }
 
 /** What the app knows about one Word of a Line, and what the learner can do with it. */
@@ -138,7 +139,7 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
               {saved ? "Lưu thêm câu này" : "Lưu từ"}
             </button>
           )}
-          {saved && (
+          {saved && onUnsave && (
             <button className="btn btn-quiet" type="button" onClick={() => onUnsave(saved.id)}>
               Bỏ lưu
             </button>

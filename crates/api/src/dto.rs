@@ -223,6 +223,7 @@ pub struct SavedWordDto {
     pub lemma: String,
     pub reading: String,
     pub meaning_vi: String,
+    pub due_at: DateTime<Utc>,
     pub examples: Vec<ExampleRefDto>,
 }
 
@@ -233,6 +234,7 @@ impl From<SavedWordView> for SavedWordDto {
             lemma: w.lemma,
             reading: w.reading,
             meaning_vi: w.meaning_vi,
+            due_at: w.due_at,
             examples: w
                 .examples
                 .into_iter()
@@ -248,6 +250,7 @@ pub struct ExampleDto {
     pub line_id: i64,
     pub ja: String,
     pub words: Vec<WordDto>,
+    pub vi: Option<ViDto>,
     pub at_ms: Option<i64>,
     pub source_id: i64,
     pub source_title: String,

@@ -1,5 +1,5 @@
 use chrono::{Duration, TimeZone, Utc};
-use fukikae_core::review::{pick_due, CardState, Grade, Scheduler, DAILY_REVIEW_CAP};
+use fukikae_core::review::{pick_due, CardState, Grade, Scheduler};
 
 #[test]
 fn a_new_card_comes_back_later_the_easier_it_was() {
@@ -23,7 +23,7 @@ fn due_cards_come_oldest_first_and_stop_at_the_daily_cap() {
         (3, now - Duration::days(3)),
         (4, now),
     ];
-    assert_eq!(pick_due(&cards, now, 0), vec![3, 1, 4]);
-    assert_eq!(pick_due(&cards, now, DAILY_REVIEW_CAP - 1), vec![3]);
-    assert_eq!(pick_due(&cards, now, DAILY_REVIEW_CAP), Vec::<i64>::new());
+    assert_eq!(pick_due(&cards, now, 0, 200), vec![3, 1, 4]);
+    assert_eq!(pick_due(&cards, now, 199, 200), vec![3]);
+    assert_eq!(pick_due(&cards, now, 25, 20), Vec::<i64>::new());
 }

@@ -13,10 +13,12 @@ use wana_kana::ConvertJapanese;
 pub mod import;
 pub mod models;
 mod covers;
+mod search;
 mod settings;
 mod dto;
 
 pub use dto::*;
+pub use search::*;
 pub use fukikae_core::review::Grade;
 pub use fukikae_youtube::ytdlp::YtDlp;
 
@@ -336,7 +338,7 @@ impl Api {
     }
 
     pub fn home(&self, now: DateTime<Utc>) -> Result<HomeDto> {
-        let due = self.store.due_cards(now)?;
+        let due = self.store.due_cards(now, self.daily_cards()?)?;
         Ok(HomeDto {
             due_count: due.len(),
             due_words: due.iter().take(3).map(|d| DueWordDto { lemma: d.lemma.clone(), reading: d.reading.clone(), example: d.example.as_ref().map(|e| e.ja.clone()) }).collect(),
@@ -478,14 +480,19 @@ impl Api {
 
     // ---------- review ----------
 
+    /// The most Cards a day the learner wants.
+    fn daily_cards(&self) -> Result<usize> {
+        Ok(self.setting(settings::DAILY_CARDS)?.parse().expect("checked by the settings table"))
+    }
+
     pub fn review_queue(&self, now: DateTime<Utc>) -> Result<Vec<ReviewCardDto>> {
         self.store
-            .due_cards(now)?
+            .due_cards(now, self.daily_cards()?)?
             .into_iter()
             .map(|item| {
                 let preview = self.store.grade_preview(item.saved_word_id, now)?;
                 let example = match item.example {
-                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() }),
+                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, vi: self.store.vietnamese(e.line_id)?.map(|v| ViDto { text: v.text, machine: v.machine }), line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() }),
                     None => None,
                 };
                 let (entries, han_viet) = self.dict_info(&item.lemma, &item.reading)?;

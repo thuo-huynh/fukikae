@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { AutoDownload, DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, MiniStyle, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { AutoDownload, DataInfo, ModelInfo, Dictation, Found, Recording, Grade, Home, LibraryItem, Lookup, MiniStyle, ReviewCard, SavedWord, Settings, Study, VoiceStyle } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -23,6 +23,9 @@ export const api = {
   translateSource: (sourceId: number) => invoke<void>("translate_source", { sourceId }),
   cancelJob: (kind: string, sourceId: number) => invoke<void>("cancel_job", { kind, sourceId }),
   speak: (text: string) => invoke<{ path: string; credit: string }>("speak", { text }),
+  /** Every voice in the downloaded Model. */
+  voices: () => invoke<VoiceStyle[]>("voices"),
+  search: (text: string) => invoke<Found>("search", { text }),
   home: () => invoke<Home>("home"),
   library: () => invoke<LibraryItem[]>("library"),
   importFiles: (paths: string[]) => invoke<number>("import_files", { paths }),

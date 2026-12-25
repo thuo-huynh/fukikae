@@ -112,6 +112,7 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     let ex = card.example.as_ref().unwrap();
     assert_eq!(ex.ja, "お寺に行きました。");
     assert_eq!(ex.source_title, "京都");
+    assert_eq!(ex.vi.as_ref().map(|v| (v.text.as_str(), v.machine)), Some(("Mình đã đến chùa.", false)));
     assert!(ex.words.iter().any(|w| w.lemma == "行く"), "the example is analysed to highlight the word");
     assert!(card.next_due_ms[0] < card.next_due_ms[2]);
 
@@ -121,7 +122,9 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     assert_eq!(clip.end_ms - clip.start_ms, 1_400);
     assert!(clip.media_path.ends_with(".fk.mp4"));
 
+    assert!(api.saved_words().unwrap()[0].due_at <= now);
     api.grade(card.saved_word_id, Grade::Good, now).unwrap();
+    assert!(api.saved_words().unwrap()[0].due_at > now);
     assert!(api.review_queue(now).unwrap().is_empty());
     assert_eq!(api.home(now).unwrap().due_count, 0);
 }

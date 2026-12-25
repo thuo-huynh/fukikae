@@ -28,13 +28,15 @@ interface Ctx {
   set: (key: keyof Settings, value: string) => void;
   /** Reads everything again, after a backup was restored. */
   reload: () => void;
+  /** Puts a theme on screen now, also when Windows would show the other kind. */
+  showTheme: (t: Theme) => void;
   /** The theme on screen, and every theme there is. */
   theme: Theme;
   themes: Theme[];
   /** The CSS variables of the theme on screen. */
   colors: Record<string, string>;
 }
-const SettingsCtx = createContext<Ctx>({ settings: DEFAULTS, set: () => {}, reload: () => {}, theme: BUILT_IN[0], themes: BUILT_IN, colors: {} });
+const SettingsCtx = createContext<Ctx>({ settings: DEFAULTS, set: () => {}, reload: () => {}, showTheme: () => {}, theme: BUILT_IN[0], themes: BUILT_IN, colors: {} });
 export const useSettings = () => useContext(SettingsCtx);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -100,7 +102,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (loaded) api.setZoom(Number(ui_scale)).catch(() => {});
   }, [loaded, ui_scale]);
 
-  const value = useMemo(() => ({ settings, set, reload, theme, themes, colors }), [settings, set, reload, theme, themes, colors]);
+  const showTheme = useCallback(
+    (t: Theme) => {
+      set(t.kind === "dark" ? "theme_night" : "theme_day", t.id);
+      if (t.kind !== kind) set("theme", t.kind);
+    },
+    [set, kind],
+  );
+  const value = useMemo(() => ({ settings, set, reload, showTheme, theme, themes, colors }), [settings, set, reload, showTheme, theme, themes, colors]);
   // Nothing is drawn in the wrong colours: the window already has last time's background.
   return <SettingsCtx.Provider value={value}>{loaded ? children : null}</SettingsCtx.Provider>;
 }

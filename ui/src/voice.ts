@@ -6,8 +6,15 @@ let current: HTMLAudioElement | null = null;
 /** Speaks Japanese text; resolves with the voice's credit line ("VOICEVOX:四国めたん"). */
 export async function say(text: string): Promise<string> {
   const s = await api.speak(text);
-  current?.pause();
+  hush();
   current = new Audio(mediaUrl(s.path));
   await current.play();
   return s.credit;
 }
+
+export function hush() {
+  current?.pause();
+}
+
+/** Whether the voice Model is on this PC. */
+export const voiceReady = async () => (await api.models().catch(() => [])).some((m) => m.id === "voice" && m.state === "ready");

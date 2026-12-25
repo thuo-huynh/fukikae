@@ -1,9 +1,11 @@
 //! Saved words, Examples, Cards and reviews.
+use std::collections::HashMap;
+
 use chrono::{DateTime, Duration, Utc};
 use fukikae_core::review::{pick_due, CardState, Grade, Scheduler};
 use rusqlite::{params, Row};
 
-use crate::{Result, SourceKind, Store, StoreError};
+use crate::{Result, SourceKind, Store, StoreError, ViText};
 
 /// What the learner saves from a Lookup. The lemma may have been corrected by the learner.
 pub struct SaveWord {
@@ -30,6 +32,7 @@ pub struct SavedWordView {
     pub lemma: String,
     pub reading: String,
     pub meaning_vi: String,
+    pub due_at: DateTime<Utc>,
     /// Most recent first.
     pub examples: Vec<ExampleView>,
 }
@@ -78,18 +81,32 @@ impl Store {
     }
 
     pub fn saved_words(&self) -> Result<Vec<SavedWordView>> {
-        let mut q = self.conn.prepare("SELECT id, lemma, reading, meaning_vi FROM saved_word ORDER BY created_at DESC, id DESC")?;
+        let mut q = self.conn.prepare("SELECT id, lemma, reading, meaning_vi, due_at FROM saved_word JOIN card ON card.saved_word_id = id ORDER BY created_at DESC, id DESC")?;
         let mut words: Vec<SavedWordView> = q
-            .query_map([], |r| Ok(SavedWordView { id: r.get(0)?, lemma: r.get(1)?, reading: r.get(2)?, meaning_vi: r.get(3)?, examples: vec![] }))?
+            .query_map([], |r| Ok(SavedWordView { id: r.get(0)?, lemma: r.get(1)?, reading: r.get(2)?, meaning_vi: r.get(3)?, due_at: r.get(4)?, examples: vec![] }))?
             .collect::<rusqlite::Result<_>>()?;
+        let at: HashMap<i64, usize> = words.iter().enumerate().map(|(i, w)| (w.id, i)).collect();
         let mut q = self.conn.prepare(&format!("SELECT {EXAMPLE_COLS} ORDER BY e.created_at DESC, e.id DESC"))?;
         for row in q.query_map([], example)? {
             let (word_id, ex) = row?;
-            if let Some(w) = words.iter_mut().find(|w| w.id == word_id) {
-                w.examples.push(ex);
+            if let Some(&i) = at.get(&word_id) {
+                words[i].examples.push(ex);
             }
         }
         Ok(words)
+    }
+
+    /// The Vietnamese a Line shows: the learner's own, else its pair.
+    pub fn vietnamese(&self, line_id: i64) -> Result<Option<ViText>> {
+        let mut q = self.conn.prepare(
+            "SELECT coalesce(lt.text, v.text), lt.text IS NULL AND t.origin = 'machine' FROM line l
+             LEFT JOIN learner_translation lt ON lt.ja_line_id = l.id
+             LEFT JOIN line_pair p ON p.ja_line_id = l.id
+             LEFT JOIN line v ON v.id = p.vi_line_id LEFT JOIN track t ON t.id = v.track_id
+             WHERE l.id = ?1",
+        )?;
+        let row = q.query_map([line_id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<bool>>(1)?)))?.next().transpose()?;
+        Ok(row.and_then(|(text, machine)| text.map(|text| ViText { text, machine: machine.unwrap_or(false) })))
     }
 
     pub fn set_meaning(&self, saved_word_id: i64, meaning_vi: &str) -> Result<()> {
@@ -103,11 +120,11 @@ impl Store {
         Ok(())
     }
 
-    /// Cards to review now, oldest due first, within the daily cap.
-    pub fn due_cards(&self, now: DateTime<Utc>) -> Result<Vec<ReviewItem>> {
+    /// Cards to review now, oldest due first, within what is left of the daily cap.
+    pub fn due_cards(&self, now: DateTime<Utc>, daily_cap: usize) -> Result<Vec<ReviewItem>> {
         let mut q = self.conn.prepare("SELECT saved_word_id, due_at FROM card WHERE due_at <= ?1")?;
         let cards: Vec<(i64, DateTime<Utc>)> = q.query_map([now], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let ids = pick_due(&cards, now, self.reviews_in_last_day(now)?);
+        let ids = pick_due(&cards, now, self.reviews_in_last_day(now)?, daily_cap);
         ids.into_iter().map(|id| self.review_item(id)).collect()
     }
 

@@ -1,6 +1,7 @@
 // Sample data so the UI can run in a plain browser (vite dev, screenshots). Never used inside Tauri.
 import { parseWords } from "./sample";
-import type { AutoDownload, DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, SavedWord, Study } from "./types";
+import { matches } from "./text";
+import type { AutoDownload, DataInfo, Found, Home, LibraryItem, Line, Lookup, ReviewCard, SavedWord, Study } from "./types";
 
 const LEMMA: Record<string, [string, string]> = { 行きました: ["行く", "いく"], 行った: ["行く", "いく"], 来る: ["来る", "くる"], 来たい: ["来る", "くる"], あります: ["ある", "ある"], 少なかったです: ["少ない", "すくない"], きれいでした: ["綺麗", "きれい"] };
 
@@ -35,10 +36,14 @@ const LIB: LibraryItem[] = empty
 let saved: SavedWord[] = empty
   ? []
   : [
-      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
-      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
-      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", dueAt: "2026-12-14T10:00:00Z", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", dueAt: "2026-12-14T10:00:00Z", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", dueAt: new Date(Date.now() + 3 * 86_400_000).toISOString(), examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
     ];
+
+/** `?words=2000` fills the list, to see how a long one scrolls. */
+const many = Number(location.search.match(/words=(\d+)/)?.[1] ?? 0);
+if (saved.length) saved = [...saved, ...Array.from({ length: many }, (_, i) => ({ ...saved[i % 3], id: 100 + i, lemma: `${saved[i % 3].lemma}${i}` }))];
 
 const DICT: Record<string, [string, string[], string[]]> = {
   静か: ["shizuka", ["quiet", "calm", "peaceful"], ["na-adjective"]],
@@ -98,7 +103,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const line = LINES.find((l) => l.id === a.lineId)!;
       let w = saved.find((x) => x.lemma === a.lemma && x.reading === a.reading);
       if (!w) {
-        w = { id: Date.now(), lemma: a.lemma as string, reading: a.reading as string, meaningVi: a.meaningVi as string, examples: [] };
+        w = { id: Date.now(), lemma: a.lemma as string, reading: a.reading as string, meaningVi: a.meaningVi as string, dueAt: new Date().toISOString(), examples: [] };
         saved = [w, ...saved];
       }
       w.examples.unshift({ lineId: line.id, ja: line.ja, atMs: a.atMs as number, sourceId: 1, sourceTitle: LIB[0]?.title ?? "", sourceKind: "localVideo" });
@@ -117,7 +122,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
         const l = lookup(w.lemma, w.reading);
         const ex = w.examples[0];
         const line = LINES.find((x) => x.id === ex?.lineId);
-        return { savedWordId: w.id, lemma: w.lemma, reading: w.reading, romaji: l.romaji, meaningVi: w.meaningVi, example: ex && line ? { ...ex, words: line.words } : null, hanViet: l.hanViet, entries: l.entries, nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000] };
+        return { savedWordId: w.id, lemma: w.lemma, reading: w.reading, romaji: l.romaji, meaningVi: w.meaningVi, example: ex && line ? { ...ex, words: line.words, vi: line.vi } : null, hanViet: l.hanViet, entries: l.entries, nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000] };
       });
       return r(q);
     }
@@ -163,6 +168,21 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const typed = String(a.typed);
       const chunks = l.words.filter((w) => /[\u3040-\u30ff\u3400-\u9fff]/.test(w.surface)).map((w) => ({ surface: w.surface, reading: w.reading, ok: typed.includes(w.reading) || typed.includes(w.surface) }));
       return r({ chunks, correct: chunks.filter((c) => c.ok).length, total: chunks.length });
+    }
+    case "voices":
+      return r([
+        { id: 3, speaker: "ずんだもん", style: "ノーマル", default: false },
+        { id: 2, speaker: "四国めたん", style: "ノーマル", default: true },
+        { id: 0, speaker: "四国めたん", style: "あまあま", default: false },
+      ]);
+    case "search": {
+      const typed = String(a.text);
+      const f: Found = {
+        sources: LIB.filter((l) => matches(typed, l.title)).slice(0, 6),
+        lines: LINES.filter((l) => matches(typed, l.ja, l.vi?.text ?? "")).slice(0, 6).map((l) => ({ id: l.id, sourceId: 1, sourceTitle: LIB[0].title, ja: l.ja, vi: l.vi, startMs: l.startMs })),
+        words: saved.filter((w) => matches(typed, w.lemma, w.reading, w.meaningVi)).slice(0, 6),
+      };
+      return r(f);
     }
     case "speak":
     case "make_captions":

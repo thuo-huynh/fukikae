@@ -1487,6 +1487,7 @@ dependencies = [
  "rs-fsrs",
  "serde",
  "thiserror 2.0.21",
+ "unicode-normalization",
  "wana_kana",
 ]
 

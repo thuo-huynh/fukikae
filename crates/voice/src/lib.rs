@@ -32,6 +32,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub struct Style {
     pub name: String,
     pub id: u32,
+    /// "talk", or one of the singing kinds, which cannot read text.
+    #[serde(rename = "type", default)]
+    kind: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -209,7 +212,7 @@ impl Voice {
         let json = unsafe { (voice.fns.metas_json)(voice.synthesizer) };
         let text = unsafe { CStr::from_ptr(json) }.to_string_lossy().into_owned();
         unsafe { (voice.fns.json_free)(json) };
-        voice.speakers = serde_json::from_str(&text).map_err(|e| Error::Core(format!("speaker list: {e}")))?;
+        voice.speakers = read_speakers(&text)?;
         Ok(voice)
     }
 
@@ -225,14 +228,9 @@ impl Voice {
         &self.speakers
     }
 
-    /// The normal style of [`DEFAULT_SPEAKER`], else the first style there is.
-    pub fn default_style(&self) -> u32 {
-        let normal = self
-            .speakers
-            .iter()
-            .find(|s| s.name == DEFAULT_SPEAKER)
-            .and_then(|s| s.styles.iter().find(|st| st.name == "ノーマル").or(s.styles.first()));
-        normal.or_else(|| self.speakers.first().and_then(|s| s.styles.first())).map_or(0, |s| s.id)
+    /// The style to speak with when the learner wants `wanted`.
+    pub fn style(&self, wanted: Option<u32>) -> u32 {
+        pick_style(&self.speakers, wanted)
     }
 
     /// The speaker a style belongs to, for its credit line.
@@ -254,6 +252,26 @@ impl Voice {
         unsafe { (self.fns.wav_free)(wav) };
         Ok(out)
     }
+}
+
+/// Reads the speaker list VOICEVOX gives, leaving out what only sings.
+pub fn read_speakers(json: &str) -> Result<Vec<Speaker>> {
+    let mut all: Vec<Speaker> = serde_json::from_str(json).map_err(|e| Error::Core(format!("speaker list: {e}")))?;
+    for s in &mut all {
+        s.styles.retain(|st| st.kind.as_deref().is_none_or(|k| k == "talk"));
+    }
+    all.retain(|s| !s.styles.is_empty());
+    Ok(all)
+}
+
+/// `wanted` if a speaker has it, else the normal style of [`DEFAULT_SPEAKER`], else the first.
+pub fn pick_style(speakers: &[Speaker], wanted: Option<u32>) -> u32 {
+    let mut ids = speakers.iter().flat_map(|s| &s.styles).map(|s| s.id);
+    if let Some(id) = ids.find(|id| Some(*id) == wanted) {
+        return id;
+    }
+    let normal = speakers.iter().find(|s| s.name == DEFAULT_SPEAKER).and_then(|s| s.styles.iter().find(|st| st.name == "ノーマル").or(s.styles.first()));
+    normal.or_else(|| speakers.first().and_then(|s| s.styles.first())).map_or(0, |s| s.id)
 }
 
 impl Drop for Voice {

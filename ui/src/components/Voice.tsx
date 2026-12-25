@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, errorText, onEvent } from "../api";
-import { say } from "../voice";
+import { errorText, onEvent } from "../api";
+import { say, voiceReady } from "../voice";
 import { ModelOffer } from "./Jobs";
 
 /**
  * The offline voice for one screen. `note` shows whose voice is speaking or, when the
  * voice Model is missing, offers to download it right there and then reads the text.
  */
-export function useVoice(): { speak: (text: string) => void; credit: string | null; note: ReactNode } {
+export function useVoice(): { speak: (text: string) => void; speakIfReady: (text: string) => void; credit: string | null; note: ReactNode } {
   const [credit, setCredit] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
@@ -21,21 +21,20 @@ export function useVoice(): { speak: (text: string) => void; credit: string | nu
         setMissing(false);
       },
       async (e) => {
-        const voice = (await api.models().catch(() => [])).find((m) => m.id === "voice");
-        if (voice && voice.state !== "ready") {
-          waiting.current = text;
-          setMissing(true);
-        } else setError(errorText(e));
+        if (await voiceReady()) return setError(errorText(e));
+        waiting.current = text;
+        setMissing(true);
       },
     );
   }, []);
+  /** For speech nobody asked for just now: silent rather than offering a download. */
+  const speakIfReady = useCallback(async (text: string) => void ((await voiceReady()) && speak(text)), [speak]);
 
   useEffect(
     () =>
       onEvent<{ id: string }>("model-done", async ({ id }) => {
         if (id !== "voice" || waiting.current == null) return;
-        const voice = (await api.models().catch(() => [])).find((m) => m.id === "voice");
-        if (voice?.state !== "ready" || waiting.current == null) return;
+        if (!(await voiceReady()) || waiting.current == null) return;
         const text = waiting.current;
         waiting.current = null;
         setMissing(false);
@@ -52,7 +51,7 @@ export function useVoice(): { speak: (text: string) => void; credit: string | nu
       {error}
     </p>
   ) : credit ? (
-    <p className="muted small voice-credit">Giọng đọc {credit}</p>
+    <p className="muted small">Giọng đọc {credit}</p>
   ) : null;
-  return { speak, credit, note };
+  return { speak, speakIfReady, credit, note };
 }

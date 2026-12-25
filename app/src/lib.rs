@@ -320,6 +320,12 @@ fn save_word(app: State<App>, lemma: String, reading: String, meaning_vi: String
     app.with(|a| a.save_word(&lemma, &reading, &meaning_vi, line_id, at_ms))
 }
 
+/// Finds Sources, Lines and Saved words.
+#[tauri::command(async)]
+fn search(app: State<App>, text: String) -> Res<fukikae_api::FoundDto> {
+    app.with(|a| a.search(&text, 6))
+}
+
 #[tauri::command(async)]
 fn saved_words(app: State<App>) -> Res<Vec<SavedWordDto>> {
     app.with(|a| a.saved_words())
@@ -1015,7 +1021,8 @@ struct Speech {
 fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
     let _step = Step::begin("voice", "đọc bằng VOICEVOX");
     let voice = app.engines.voice(&app.models).inspect_err(|e| log::error(&format!("voice: {e}")))?;
-    let style = voice.default_style();
+    // Empty while the learner has not picked a voice.
+    let style = voice.style(app.with(|a| a.setting("voice"))?.parse().ok());
     let credit = voice.speaker_of(style).map(|s| s.credit()).unwrap_or_else(|| "VOICEVOX".into());
     let dir = app.paths.cache.join("voice");
     let mut h: u64 = 0xcbf29ce484222325;
@@ -1031,6 +1038,25 @@ fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
     }
     let _ = handle.asset_protocol_scope().allow_file(&path);
     Ok(Speech { path: path.display().to_string(), credit })
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceStyle {
+    id: u32,
+    speaker: String,
+    style: String,
+    /// The one used when the learner has not picked any.
+    default: bool,
+}
+
+/// Every voice in the downloaded Model.
+#[tauri::command(async)]
+fn voices(app: State<App>) -> Res<Vec<VoiceStyle>> {
+    let _step = Step::begin("voice", "nạp giọng đọc VOICEVOX");
+    let voice = app.engines.voice(&app.models)?;
+    let usual = voice.style(None);
+    Ok(voice.speakers().iter().flat_map(|s| s.styles.iter().map(move |st| VoiceStyle { id: st.id, speaker: s.name.clone(), style: st.name.clone(), default: st.id == usual })).collect())
 }
 
 pub fn run() {
@@ -1101,6 +1127,7 @@ pub fn run() {
             set_translation,
             lookup,
             save_word,
+            search,
             saved_words,
             set_meaning,
             unsave,
@@ -1136,6 +1163,7 @@ pub fn run() {
             translate_source,
             cancel_job,
             speak,
+            voices,
             cover_color,
         ])
         .build(tauri::generate_context!())

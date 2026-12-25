@@ -14,19 +14,25 @@ export const SETTINGS_TABS = {
 } as const;
 export type SettingsTab = keyof typeof SETTINGS_TABS;
 
-export type Route = { name: "home" } | { name: "library" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "settings"; tab: SettingsTab };
+export type Route = { name: "home" } | { name: "library" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "words"; id?: number } | { name: "settings"; tab: SettingsTab };
 
 export function parseRoute(hash: string): Route {
   const [, name, id, line] = hash.replace(/^#/, "").split("/");
   if (name === "study" && Number(id) > 0) return { name: "study", id: Number(id), line: Number(line) > 0 ? Number(line) : undefined };
+  if (name === "words") return { name, id: Number(id) > 0 ? Number(id) : undefined };
   if (name === "review" || name === "library") return { name };
   if (name === "settings") return { name, tab: id in SETTINGS_TABS ? (id as SettingsTab) : "look" };
   return { name: "home" };
 }
 
 export const href = (r: Route) =>
-  r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : r.name === "settings" ? `#/settings/${r.tab}` : `#/${r.name}`;
+  r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : r.name === "settings" ? `#/settings/${r.tab}` : r.name === "words" && r.id ? `#/words/${r.id}` : `#/${r.name}`;
 export const go = (r: Route) => {
+  // Asked for the Line or word this address already names, after moving away from it: go there again.
+  if (location.hash === href(r) && (r.name === "study" || r.name === "words")) {
+    history.replaceState(null, "", href(r.name === "study" ? { name: "study", id: r.id } : { name: "words" }));
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
   location.hash = href(r);
 };
 
@@ -42,17 +48,33 @@ export function useRoute(): Route {
 
 // ---------- toast ----------
 
+/** `gone` runs when the message leaves without the learner having taken it back. */
+type Toast = (text: string, undo?: () => void, gone?: () => void) => void;
 type ToastMsg = { text: string; undo?: () => void; id: number };
-const ToastCtx = createContext<(text: string, undo?: () => void) => void>(() => {});
+const ToastCtx = createContext<Toast>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<ToastMsg | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((text: string, undo?: () => void) => {
-    window.clearTimeout(timer.current);
+  const leaving = useRef<(() => void) | undefined>(undefined);
+  const show = useCallback<Toast>((text, undo, gone) => {
+    const leave = () => {
+      window.clearTimeout(timer.current);
+      const last = leaving.current;
+      leaving.current = undefined;
+      last?.();
+    };
+    leave();
+    leaving.current = gone;
     setMsg({ text, undo, id: Date.now() });
-    timer.current = window.setTimeout(() => setMsg(null), undo ? 5000 : 2200);
+    timer.current = window.setTimeout(
+      () => {
+        setMsg(null);
+        leave();
+      },
+      undo ? 5000 : 2200,
+    );
   }, []);
   return (
     <ToastCtx.Provider value={show}>
@@ -65,6 +87,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               className="toast-undo"
               onClick={() => {
+                leaving.current = undefined;
                 msg.undo!();
                 setMsg(null);
               }}

@@ -7,7 +7,7 @@ import { PDF_EXTS, SUBTITLE_EXTS, VIDEO_EXTS } from "../exts";
 import { Icon } from "../Icons";
 import { Dialog } from "../ui";
 
-async function chooseFiles(importer: Importer) {
+export async function chooseFiles(importer: Importer) {
   if (!inTauri) return importer.open(["mau.mp4"]);
   const picked = await openDialog({
     multiple: true,

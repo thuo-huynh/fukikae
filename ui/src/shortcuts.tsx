@@ -14,6 +14,7 @@ export const ACTIONS = {
   record: ["Ghi âm khi Shadowing", "S"],
   focus: ["Chế độ tập trung", "N"],
   mini: ["Cửa sổ nhỏ", "Ctrl+M"],
+  find: ["Tìm nhanh", "Ctrl+K"],
   sidebar: ["Thu gọn thanh bên", "Ctrl+B"],
   bigger: ["Phóng to giao diện", "Ctrl+="],
   smaller: ["Thu nhỏ giao diện", "Ctrl+-"],
@@ -22,7 +23,7 @@ export type Action = keyof typeof ACTIONS;
 export type Keymap = Record<Action, string>;
 
 /** Actions that also run while the learner is typing. */
-const WHILE_TYPING: readonly string[] = [];
+const WHILE_TYPING: readonly string[] = ["find"];
 /** Keys that cannot be given to an action, and why. */
 const FIXED: Record<string, string> = {
   1: "chấm thẻ khi ôn tập",
@@ -98,6 +99,10 @@ export function useShortcut(action: Action, f: (() => void) | null) {
     return () => void handlers.set(action, handlers.get(action)!.filter((h) => h !== run));
   }, [action, active]);
 }
+
+/** What can be done right now, and doing it without its key. */
+export const activeActions = () => names.filter((a) => handlers.get(a)?.length);
+export const runAction = (action: Action) => handlers.get(action)?.at(-1)?.();
 
 /** The one listener. Rendered once, by the app shell. */
 export function ShortcutListener() {
