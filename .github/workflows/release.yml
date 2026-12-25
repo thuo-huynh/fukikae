@@ -1,38 +1,56 @@
 name: Release
 
-# Push a tag like v0.1.0 (or create it from the Releases page) to build the Windows installers
-# and publish them on the GitHub Release. Notes come from docs/releases/<tag>.md when it exists.
+# Publishes a version once its number reaches main: tests, builds the Windows installers and puts
+# them on a GitHub Release with the notes from docs/releases/v<version>.md. A push that does not
+# change the version publishes nothing. Run it by hand to build an existing tag again.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build and release, e.g. v0.1.0
+        description: Existing tag to build and release again, e.g. v0.6.0
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
 
 jobs:
   tag:
+    name: Is this a new version?
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
-      tag: ${{ steps.t.outputs.tag }}
-      sha: ${{ steps.t.outputs.sha }}
+      new: ${{ steps.manual.outputs.new || steps.compare.outputs.new }}
+      tag: ${{ steps.manual.outputs.tag || steps.compare.outputs.tag }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
-      - id: t
-        shell: bash
-        run: |
-          tag="${{ inputs.tag || github.ref_name }}"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: compare
+        if: github.event_name == 'push'
+        run: scripts/new-version.sh
+      - id: manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.tag }}
+        run: printf 'new=true\ntag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    needs: tag
+    if: github.event_name == 'push' && needs.tag.outputs.new == 'true'
+    uses: ./.github/workflows/ci.yml
 
   windows:
     needs: tag
+    if: needs.tag.outputs.new == 'true'
     runs-on: windows-latest
     env:
       TAG: ${{ needs.tag.outputs.tag }}
@@ -129,10 +147,15 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [tag, windows]
+    needs: [tag, test, windows]
+    # A rebuild of an existing tag skips the tests: they ran before it was first published.
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (needs.test.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       TAG: ${{ needs.tag.outputs.tag }}
+      SHA: ${{ needs.tag.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -154,14 +177,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # The tag already exists (pushed by hand or by git), so only the
-          # release object is created or edited; no ref is ever written here.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Fukikae $TAG" --notes-file notes.md
-          else
-            gh release create "$TAG" --verify-tag --title "Fukikae $TAG" --notes-file notes.md
-          fi
           shopt -s globstar nullglob
           files=(dist/**/*.msi dist/**/*.exe dist/**/*.zip)
           [ ${#files[@]} -gt 0 ] || { echo "no installers found"; exit 1; }
-          gh release upload "$TAG" "${files[@]}" --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Fukikae $TAG" --notes-file notes.md
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            # Creates the tag too. It appears only once every file is uploaded.
+            gh release create "$TAG" "${files[@]}" --target "$SHA" --title "Fukikae $TAG" --notes-file notes.md
+          fi
