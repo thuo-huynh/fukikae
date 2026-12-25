@@ -716,7 +716,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 <span className="mt-flag">Dịch máy</span> Bản Việt do máy dịch, nên đọc để hiểu ý. Bấm biểu tượng bút để sửa.
               </p>
             )}
-            <ol className="lines" ref={listRef}>
+            <ol className="lines" aria-label="Các câu" ref={listRef}>
               {shown.map(({ l, i }) => (
                 <li
                   key={l.id}
