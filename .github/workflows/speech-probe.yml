@@ -1,0 +1,14 @@
+name: Speech probe
+# Throwaway branch, never merged: compares offline caption models, like models-smoke.
+on:
+  push:
+    branches: [speech-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/speech_probe.sh
