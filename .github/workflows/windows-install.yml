@@ -90,6 +90,7 @@ jobs:
         run: |
           $models = "$env:APPDATA\app.fukikae.desktop\models"
           python scripts/check_dlls.py (Get-Item "$models\ffmpeg\*\bin").FullName "$models\ytdlp" "$models\pdf\bin"
+          if ($LASTEXITCODE) { exit 1 }
           & "$models\ytdlp\yt-dlp.exe" --version
           if ($LASTEXITCODE) { exit 1 }
       - name: The downloaded Model writes captions
@@ -108,7 +109,8 @@ jobs:
         shell: pwsh
         run: |
           $env:FUKIKAE_MODELS = "$env:APPDATA\app.fukikae.desktop\models"
-          python scripts/check_dlls.py "$env:RUNNER_TEMP\Fukikae" "$env:FUKIKAE_MODELS\translation"
+          python scripts/check_dlls.py --path "$env:RUNNER_TEMP\Fukikae" "$env:FUKIKAE_MODELS\translation"
+          if ($LASTEXITCODE) { exit 1 }
           cargo test --release -p fukikae-translate -- --ignored --nocapture
           if ($LASTEXITCODE) { exit 1 }
           if (Get-Process llama-server -ErrorAction SilentlyContinue) { throw "the translation server was left running" }
