@@ -153,7 +153,7 @@ class Cohere:
             c0 = dp; c1 = np.concatenate([[-1e9], dp[:-1]]); c2 = np.where(skip, np.concatenate([[-1e9] * 2, dp[:-2]]), -1e9)
             c = np.stack([c0, c1, c2]); bp[t] = c.argmax(0); dp = c.max(0) + E[t]
         s = n - 1 if dp[-1] > dp[-2] else n - 2; path = [s]
-        for t in range(T - 1, 0, -1): s -= bp[t, s]; path.append(s)
+        for t in range(T - 1, 0, -1): s -= int(bp[t, s]); path.append(s)
         path = path[::-1]; span = {}
         for t, s in enumerate(path):
             if s % 2: q = span.setdefault(s // 2, [t, t]); q[1] = t
