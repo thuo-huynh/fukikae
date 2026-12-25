@@ -12,6 +12,9 @@ import { JobBar, ModelOffer, useModelReady, type useJob } from "./Jobs";
 export function NoLines({ src, back, player, onAdded, captions }: { src: Source; back: ReactNode; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob> }) {
   const toast = useToast();
   const speechReady = useModelReady("speech");
+  const ffmpegReady = useModelReady("ffmpeg");
+  const ytdlpReady = useModelReady("ytdlp");
+  const waitsFor = src.kind === "youtube" && ytdlpReady === false ? "ytdlp" : ffmpegReady === false ? "ffmpeg" : null;
   const [err, setErr] = useState<string | null>(null);
   const pick = async () => {
     if (!inTauri) return;
@@ -46,6 +49,8 @@ export function NoLines({ src, back, player, onAdded, captions }: { src: Source;
         </p>
         {captions.job.running ? (
           <JobBar kind="captions" job={captions.job} onCancel={captions.cancel} />
+        ) : waitsFor ? (
+          <ModelOffer key={waitsFor} id={waitsFor} what={waitsFor === "ytdlp" ? "phần lấy âm thanh YouTube để tạo phụ đề" : "bộ xử lý video để tạo phụ đề"} />
         ) : speechReady ? (
           <button className="btn btn-primary" type="button" onClick={captions.start}>
             <Icon name="wave" />

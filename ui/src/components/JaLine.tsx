@@ -33,11 +33,14 @@ function wordTitle(w: Word, saved: boolean) {
  */
 export function JaLine(props: {
   words: Word[];
+  /** Shown as it is while the app cannot split it into Words. */
+  ja: string;
   isSaved?: (w: Word) => boolean;
   onWord?: (idx: number, el: HTMLElement) => void;
   activeIdx?: number | null;
   highlight?: { lemma: string; reading: string };
 }) {
+  if (props.words.length === 0) return <>{props.ja}</>;
   return (
     <>
       {props.words.map((w, i) => {

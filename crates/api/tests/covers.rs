@@ -13,7 +13,7 @@ fn workdir(name: &str) -> PathBuf {
 }
 
 fn open(dir: &Path) -> Api {
-    Api::open(&dir.join("data"), None).unwrap().with_covers(dir.join("covers"))
+    Api::open(&dir.join("data")).unwrap().with_covers(dir.join("covers"))
 }
 
 /// Three seconds of one plain colour.

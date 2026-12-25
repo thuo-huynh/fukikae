@@ -7,6 +7,7 @@
   --wash-accent:color-mix(in srgb,var(--accent) 14%,transparent);
   --panel:color-mix(in srgb,var(--surface) 72%,transparent);
   --shadow:0 30px 70px -28px rgb(0 0 0 / .6);
+  --win:138px;
   --screen:#000;
   --scrim:rgb(0 0 0 / .55);
   --ease:cubic-bezier(.2,.8,.2,1);

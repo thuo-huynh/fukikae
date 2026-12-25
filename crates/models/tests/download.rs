@@ -89,7 +89,7 @@ fn file(server: &Server, name: &str, bytes: &[u8]) -> FileSpec {
 }
 
 fn registry(files: Vec<FileSpec>) -> Registry {
-    Registry { models: vec![Model { id: "speech".into(), name: "Speech".into(), files }] }
+    Registry { models: vec![Model { id: "speech".into(), name: "Speech".into(), part: false, files }] }
 }
 
 fn never() -> AtomicBool {
@@ -230,12 +230,32 @@ fn unknown_models_are_an_error() {
 fn the_builtin_registry_pins_every_file() {
     let reg = Registry::builtin();
     let ids: Vec<_> = reg.models.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["speech", "translation", "translation-best", "voice"]);
+    assert_eq!(ids, ["words", "dictionary", "ytdlp", "pdf", "ffmpeg", "speech", "translation", "translation-best", "voice"]);
+    let parts: Vec<_> = reg.models.iter().filter(|m| m.part).map(|m| m.id.as_str()).collect();
+    assert_eq!(parts, ["words", "dictionary", "ytdlp", "pdf", "ffmpeg"]);
     for m in &reg.models {
         for f in &m.files {
             assert!(f.url.starts_with("https://"), "{}", f.name);
             assert!(f.size > 0, "{} has no size", f.name);
+            assert!(!f.url.contains("latest"), "{} must stay the same file", f.url);
             assert_eq!(f.sha256.len(), 64, "{} has no sha256", f.name);
         }
     }
+}
+
+#[test]
+fn a_new_version_replaces_the_files_of_the_old_one() {
+    let a = body(1_000);
+    let server = serve(vec![("/v2.bin", a.clone())], None);
+    let dir = tempfile::tempdir().unwrap();
+    let models = Models::new(dir.path(), registry(vec![file(&server, "v2.bin", &a)]));
+    let folder = models.folder("speech").unwrap();
+    std::fs::create_dir_all(folder.join("bin")).unwrap();
+    std::fs::write(folder.join("bin/old.dll"), "old").unwrap();
+    std::fs::write(folder.join("v1.zip.ok"), "").unwrap();
+    assert_eq!(models.status("speech").unwrap(), Status::Missing);
+
+    models.download("speech", &mut |_, _| {}, &never()).unwrap();
+
+    assert_eq!(models.disk_usage("speech"), 1_000, "only the new file is left");
 }

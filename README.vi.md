@@ -20,7 +20,7 @@
 
 ## Tính năng
 
-- **Link YouTube**: video phát bằng trình phát của YouTube ngay trong app, câu chạy theo video. Phụ đề Nhật lấy từ YouTube (ưu tiên phụ đề do người đăng làm, không có thì dùng phụ đề tự động), có phụ đề Việt thì lấy luôn. Video không có phụ đề Nhật thì app tự làm: chỉ lấy phần âm thanh (không tải video), Whisper nghe và viết câu ngay trên máy, NLLB dịch sang tiếng Việt, xong thì xoá âm thanh. Lần đầu app hỏi một lần để tải hai mô hình.
+- **Link YouTube**: video phát bằng trình phát của YouTube ngay trong app, câu chạy theo video. Phụ đề Nhật lấy từ YouTube (ưu tiên phụ đề do người đăng làm, không có thì dùng phụ đề tự động), có phụ đề Việt thì lấy luôn. Video không có phụ đề Nhật thì app tự làm: chỉ lấy phần âm thanh (không tải video), Whisper nghe và viết câu ngay trên máy, Hy-MT2 dịch sang tiếng Việt, xong thì xoá âm thanh. Lần đầu app hỏi một lần để tải hai mô hình.
 - **PDF chữ ngang**: trang gốc bên trái, câu bên phải. PDF chữ dọc và PDF ảnh scan chưa hỗ trợ, app sẽ báo rõ.
 - **Văn bản dán vào**: dán đoạn văn tiếng Nhật bất kỳ, app tách câu và mở trong màn đọc.
 - **Học từng câu**: câu chạy theo video, bấm câu để nhảy tới, lặp câu, chỉnh tốc độ, chỉnh lệch phụ đề từng 0,1 giây.
@@ -29,7 +29,8 @@
 - **Sửa một lần là giữ**: sửa cách đọc hoặc câu dịch tiếng Việt, bản sửa của bạn luôn được ưu tiên.
 - **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
 - **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.
-- **Mô hình offline (app tự tải ở lần mở đầu, khoảng 1,6 GB, không phải cài gì thêm)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), NLLB dịch máy sang tiếng Việt cho câu chưa có bản dịch (khoảng 900 MB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
+- **Bộ cài nhẹ, phần còn lại app tự tải ngầm**: lần mở đầu app tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF (khoảng 170 MB) trước, rồi tới các mô hình bên dưới. Mở thứ gì mà phần của nó chưa tải xong thì app báo và tự chạy tiếp khi xong.
+- **Mô hình offline (app tự tải ở lần mở đầu, khoảng 1,8 GB, không phải cài gì thêm)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), Hy-MT2 dịch máy trọn câu sang tiếng Việt cho câu chưa có bản dịch (khoảng 1,2 GB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên; muốn dịch hay nhất thì tải thêm bản 4,7 GB trong Cài đặt), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
 - **Ôn tập**: mặt trước là câu gốc, nghe lại đoạn video, rồi chấm Lại / Khó / Được / Dễ. Bạn chọn số thẻ mỗi ngày.
 - **Từ đã lưu**: tìm, lọc, sửa nghĩa, mở lại đúng câu bạn đã gặp từ đó.
 - **Tìm nhanh** (`Ctrl+K`): tìm cùng lúc trong nguồn học, câu và từ đã lưu, gõ không dấu hoặc romaji đều được.
@@ -49,7 +50,7 @@
 
 ## Cài đặt
 
-Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. Đã kèm sẵn ffmpeg, yt-dlp, pdfium, onnxruntime và từ điển.
+Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 

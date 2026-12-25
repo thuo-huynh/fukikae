@@ -254,6 +254,7 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
         <p className={`review-line${ex ? "" : " alone"}`} lang="ja">
           {ex ? (
             <JaLine
+              ja={ex.ja}
               words={ex.words}
               highlight={{ lemma: card.lemma, reading: card.reading }}
               activeIdx={look?.idx}

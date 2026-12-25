@@ -32,7 +32,7 @@ fukikae/
     dict/      JMdict + Hán Việt lookup over a prebuilt SQLite file
   app/         Tauri 2 shell: commands, events, file dialogs, asset protocol
   ui/          React + TypeScript + Vite
-  tools/       build-time scripts: build dict.sqlite from JMdict + Unihan
+  scripts/     release and test helpers
 ```
 
 Rules:
@@ -46,13 +46,13 @@ Rules:
 |---|---|---|
 | Shell | Tauri 2 | WebView2 on Windows |
 | Tokenizer | `lindera` with UniDic | Gives surface, lemma, reading, POS. Reading converted katakana → hiragana |
-| Dictionary | JMdict (jmdict-simplified JSON) + KANJIDIC2 + Unihan `kVietnamese` | Built into `dict.sqlite` by `tools/`, shipped with the app. CC BY-SA 4.0 attribution in Settings |
+| Dictionary | JMdict (jmdict-simplified JSON) + KANJIDIC2 + Unihan `kVietnamese` | A Part (ADR 0015): the app downloads the JSON and builds `jmdict.sqlite` from it; the Hán Việt readings are inside the app. CC BY-SA 4.0 attribution in Settings |
 | Scheduling | `fsrs` crate | Desired retention 0.9 |
 | Kana/romaji | `wana_kana` | Dictation input normalisation |
 | Database | `rusqlite` (bundled) + `rusqlite_migration` | One file in the data folder |
-| Media | ffmpeg (LGPL build) as a Tauri sidecar | About 80 MB |
+| Media | ffmpeg (LGPL shared build), a Part the app downloads (ADR 0015) | About 80 MB |
 | Speech | `whisper-rs` (whisper.cpp, CPU), model `ggml-large-v3-turbo-q5_0` (about 550 MB) | Local video, and YouTube videos without Japanese captions (audio only, ADR 0007, 0008) |
-| Translation | NLLB-200 distilled 600M, int8 ONNX, through `ort` (onnxruntime loaded at run time) + `tokenizers` | ADR 0007. opus-mt dropped: lower quality and needs CTranslate2 built per platform |
+| Translation | Hy-MT2 1.8B (GGUF Q4), or 7B when the learner downloads it, in a local `llama-server` process | ADR 0014. NLLB and TranslateGemma 4B dropped: stiffer or less reliable |
 | Voice | VOICEVOX CORE 0.16 C API, loaded at run time | ADR 0007. Original audio first, VOICEVOX second. Credit "VOICEVOX:<voice>" |
 | PDF | `pdfium-render` | Horizontal text only in v1 |
 | UI | React, TypeScript, Vite, plain CSS on the theme's variables | Fonts self-hosted: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic, BIZ UDPMincho |
@@ -106,7 +106,7 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 
 ### 5.4 Lookup and saving
 - A Lookup opens in the right column of the Study screen, never over the picture or the Line; the learner can choose whether it pauses the video.
-- Lookup by lemma + reading in `dict.sqlite`; show reading, romaji, Hán Việt per kanji, POS, English glosses (JMdict), source note.
+- Lookup by lemma + reading in the dictionary; show reading, romaji, Hán Việt per kanji, POS, English glosses (JMdict), source note.
 - No invented Vietnamese meanings. The learner types their meaning when saving. Empty is allowed.
 - Save: upsert `saved_word` by (lemma, reading), add an `example`, create a `card` if none. Learner can edit the lemma before saving (ADR 0003).
 - The "Từ đã lưu" screen lists every Saved word with its Examples: search, filter, edit the meaning, unsave (removes Card and Examples; an undo toast instead of a question).
@@ -121,7 +121,7 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Machine translation also fills the VI side of PDF and pasted-text Sources.
 - VI Track priority: learner file or embedded VI > YouTube VI captions > Machine translation.
 - It starts by itself for a Source without a Vietnamese Track, unless the learner turned that off; then the Study screen offers it.
-- Machine translation runs Line by Line in a Job and appends as it goes. Every machine Line shows "Dịch máy".
+- Machine translation runs sentence by sentence in a Job and appends as it goes: Lines cut from one sentence are translated together and the Vietnamese is put back Line by Line. "Dịch lại" replaces earlier machine Lines. Every machine Line shows "Dịch máy".
 - Editing a VI Line writes `learner_translation`; it wins on every render and survives re-translation.
 
 ### 5.7 Captions for local video without subtitles (M3)
@@ -158,8 +158,8 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 
 ### 5.12 Models and Settings
 - Model manager: list, download with resume and sha256 check, pause, remove (with confirm). Downloads from Hugging Face and GitHub releases over HTTPS; every file has a pinned size and sha256 (ADR 0007).
-- Models: Whisper (speech), NLLB (translation), VOICEVOX (voice). onnxruntime and the Visual C++ runtime ship with the app; the Models are downloaded.
-- The app downloads every Model by itself, starting at first launch: voice, then speech, then translation (ADR 0010). A slim bar above every screen shows progress with a pause button and never blocks studying. A dropped connection resumes by itself. With less free space than the download plus 400 MB, nothing is fetched and the bar says how much to free.
+- Models: Whisper (speech), Hy-MT2 (translation), VOICEVOX (voice). The Visual C++ runtime ships with the app; the Models are downloaded.
+- The app downloads every Part, then every Model by itself, starting at first launch: UniDic, JMdict, yt-dlp, PDFium, ffmpeg (ADR 0015), then voice, speech, translation (ADR 0010). A feature whose Part is missing says so in place and goes on when it arrives. A slim bar above every screen shows progress with a pause button and never blocks studying. A dropped connection resumes by itself. With less free space than the download plus 700 MB, nothing is fetched and the bar says how much to free.
 - A Model the learner removed or paused is held: it is not fetched again until asked for. Where a feature needs a missing Model, the download is offered in place, the voice included.
 - Settings are six tabs: look, subtitles, learning and review, dictionary and Models, shortcuts, data. A choice applies and is saved the moment it changes. Names, defaults and allowed values are one table in `crates/api/src/settings.rs`; a damaged value falls back to the default.
 - Themes: 13 built in, the learner's own, one for dark and one for light when following Windows, an accent of their own or from the video (ADR 0012). A theme can be saved to a file and opened from one.
@@ -176,7 +176,7 @@ Every state says what happened and what to do next, with the button for it. Ever
 - UI: the whole App in a fake DOM (Vitest) with the Tauri bridge replaced at one place. Tests act as the learner and check what is on the page and which commands were called. Playwright only takes the README images.
 
 ## 7. Packaging
-- Tauri bundler `.msi` for Windows x64. ffmpeg as sidecar, `dict.sqlite` as a resource. Models are downloaded by the app, never bundled. Every DLL that Windows does not include ships next to the app; `scripts/check_dlls.py` fails the release otherwise.
+- Tauri bundler `.msi` for Windows x64. The installer holds the app and the Visual C++ runtime; Parts and Models are downloaded by the app, never bundled (ADR 0015). Every DLL that Windows does not include ships next to the app; `scripts/check_dlls.py` fails the release otherwise.
 - No auto-update in v1.
 
 ## 8. Risks

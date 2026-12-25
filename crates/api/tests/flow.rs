@@ -14,10 +14,14 @@ fn workdir(name: &str) -> PathBuf {
     d
 }
 
+fn unidic() -> PathBuf {
+    std::env::var_os("FUKIKAE_UNIDIC").expect("run scripts/fetch-unidic.sh").into()
+}
+
 fn dict(dir: &Path) -> PathBuf {
     let fx = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dict/tests/fixtures");
     let out = dir.join("dict.sqlite");
-    fukikae_dict::build(&fx.join("jmdict.json"), &fx.join("Unihan_Readings.txt"), &out).unwrap();
+    fukikae_dict::build(&fx.join("jmdict.json"), &out).unwrap();
     out
 }
 
@@ -45,7 +49,10 @@ fn vi_srt(dir: &Path) -> PathBuf {
 }
 
 fn open(dir: &Path) -> Api {
-    Api::open(&dir.join("data"), Some(&dict(dir))).unwrap()
+    let mut api = Api::open(&dir.join("data")).unwrap();
+    api.load_dictionary(&dict(dir)).unwrap();
+    api.load_words(&unidic()).unwrap();
+    api
 }
 
 #[test]
@@ -152,7 +159,8 @@ fn reading_corrections_and_offsets_stick() {
 fn home_shows_the_line_the_learner_stopped_at() {
     let dir = std::env::temp_dir().join(format!("fukikae-api-home-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let api = Api::open(&dir, None).unwrap();
+    let mut api = Api::open(&dir).unwrap();
+    api.load_words(&unidic()).unwrap();
     let now = chrono::Utc::now();
     assert!(api.home(now).unwrap().current.is_none());
 

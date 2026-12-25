@@ -8,8 +8,10 @@ fn every_builtin_model_is_listed_with_its_purpose_and_size() {
     let list = model_list(&Models::new(dir.path(), Registry::builtin()));
 
     let ids: Vec<_> = list.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["speech", "translation", "translation-best", "voice"]);
-    let voice = &list[3];
+    let own: &[_] = if cfg!(windows) { &["words", "dictionary", "ytdlp", "pdf", "ffmpeg"] } else { &["words", "dictionary"] };
+    assert_eq!(ids, [own, &["speech", "translation", "translation-best", "voice"]].concat());
+    assert!(list.iter().all(|m| !m.purpose.is_empty() && m.part == own.contains(&m.id.as_str())));
+    let voice = list.last().unwrap();
     assert_eq!(voice.state, ModelState::Missing);
     assert_eq!(voice.done, 0);
     assert!(voice.size > 80_000_000, "core + onnxruntime + dictionary + voice file");

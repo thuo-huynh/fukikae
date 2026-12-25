@@ -105,11 +105,15 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const translate = useJob("translate", id, () => void load());
   const mtReady = useModelReady("translation", "translation-best");
   const speechReady = useModelReady("speech");
+  const wordsReady = useModelReady("words");
+  const ffmpegReady = useModelReady("ffmpeg");
+  const ytdlpReady = useModelReady("ytdlp");
+  const audioReady = ffmpegReady && (kind !== "youtube" || ytdlpReady);
   // Paste a link and everything happens, each step once per visit.
   const autoCaptions = useRef(false);
   const autoTranslate = useRef(false);
   useEffect(() => {
-    if (!data || autoCaptions.current || captions.job.running || !speechReady) return;
+    if (!data || autoCaptions.current || captions.job.running || !speechReady || !audioReady) return;
     if (!doc && data.lines.length === 0) {
       autoCaptions.current = true;
       captions.start();
@@ -142,6 +146,12 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
     window.addEventListener(RELOAD_EVENT, reload);
     return () => window.removeEventListener(RELOAD_EVENT, reload);
   }, [load]);
+
+  // UniDic arrived while the lesson is open: the same Lines come back split into Words.
+  const unsplit = data?.hasWords === false;
+  useEffect(() => {
+    if (wordsReady && unsplit) void load();
+  }, [wordsReady, unsplit, load]);
 
   // The position is saved 1 s after the Line stops changing, and when leaving the screen.
   const at = line?.id;
@@ -346,7 +356,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   return (
     <main className={`study is-${layout}${layout === "mini" ? ` mini-${miniStyle}` : ""}${doc ? " study-doc" : ""}${furi ? "" : " furi-off"}${roles ? "" : " roles-off"}`}>
       {layout === "normal" && (
-        <header className="study-bar">
+        <header className="study-bar" data-tauri-drag-region="deep">
           <div className="study-title">
             {back}
             <div>
@@ -375,7 +385,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         </header>
       )}
       {layout === "focus" && (
-        <header className="study-bar">
+        <header className="study-bar" data-tauri-drag-region="deep">
           <button className="icon-btn" type="button" aria-label="Thoát chế độ tập trung" title="Thoát chế độ tập trung (Esc)" onClick={toggleFocus}>
             <Icon name="down" />
           </button>
@@ -407,6 +417,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               </div>
             ) : (
               <>
+                {!data.hasWords && <ModelOffer id="words" what="bộ tách từ để hiện furigana, màu ngữ pháp và tra từ" />}
                 <StageLine line={line} roles={roles} isSaved={isSaved} active={look?.line.id === line.id ? look.idx : null} onWord={openLookup} />
                 <Translation line={line} onChanged={setLineVi} />
               </>

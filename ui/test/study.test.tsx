@@ -252,6 +252,12 @@ test("bản máy dịch trước đây dịch lại được bằng một nút, 
   expect(screen.queryByRole("button", { name: "Dịch lại" })).toBeNull();
 });
 
+test("có bản dịch hay nhất thì không cần bản nhẹ", async () => {
+  const best = { ...missing("translation")[0], id: "translation-best", state: "ready" };
+  const { calls } = await openApp("#/study/1", { study: () => fixtures.study({}, noVi), models: () => [...missing("translation"), best] });
+  await waitFor(() => expect(calls("translate_source")).toEqual([{ sourceId: 1, again: false }]));
+});
+
 test("mở bài theo tốc độ và số lần lặp đã đặt; đổi trong bài chỉ cho bài đó", async () => {
   const { user, calls } = await openApp("#/study/1", { settings: [["speed", "85"], ["loops", "7"]] });
   await currentLine();

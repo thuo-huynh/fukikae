@@ -3,7 +3,7 @@ import { api, inTauri, mediaUrl } from "../api";
 import { Icon } from "../Icons";
 import type { Playback } from "../playback";
 import type { Line, Source } from "../types";
-import { JobBar, useJob } from "./Jobs";
+import { JobBar, useJob, useModelReady } from "./Jobs";
 import { videoCtl, YouTubeFrame, ytErrorText } from "./YouTube";
 
 /** The picture of a Source: its video, YouTube's own player, or what is in the way. */
@@ -23,6 +23,8 @@ function LocalVideo({ src, playback, startMs, onCopy }: { src: Source; playback:
   // A format the window cannot play (HEVC) is converted by itself, once per visit (ADR 0011).
   // `null` until the app has looked at the file.
   const [unplayable, setUnplayable] = useState<boolean | null>(null);
+  // Only ffmpeg can tell; until it is downloaded the window just tries.
+  const ffmpegReady = useModelReady("ffmpeg");
   const { job, start, cancel } = useJob("convert", id, () => {});
   const startNow = useRef(start);
   startNow.current = start;
@@ -34,7 +36,7 @@ function LocalVideo({ src, playback, startMs, onCopy }: { src: Source; playback:
       },
       () => setUnplayable(false),
     );
-  }, [id]);
+  }, [id, ffmpegReady]);
   const converting = useRef(false);
   useEffect(() => {
     // Finished, stopped or failed: play the copy if there is one now.
@@ -90,7 +92,11 @@ function LocalVideo({ src, playback, startMs, onCopy }: { src: Source; playback:
       {broken && (
         <div className="in-the-way" role="alert">
           <Icon name="film" className="ico big" />
-          <p>Không phát được video. File gốc có thể đã bị đổi chỗ hoặc xoá. Phụ đề và từ đã lưu vẫn dùng được.</p>
+          <p>
+            {ffmpegReady === false
+              ? "Bộ xử lý video chưa tải xong. Tải xong app sẽ tự chuyển video này sang dạng phát được. Phụ đề và từ đã lưu vẫn dùng được."
+              : "Không phát được video. File gốc có thể đã bị đổi chỗ hoặc xoá. Phụ đề và từ đã lưu vẫn dùng được."}
+          </p>
         </div>
       )}
     </>

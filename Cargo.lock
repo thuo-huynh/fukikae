@@ -1312,7 +1312,7 @@ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "fukikae"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "fukikae-api",
@@ -1336,7 +1336,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-api"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1355,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-core"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "lindera",
@@ -1368,7 +1368,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-dict"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -1378,7 +1378,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-doc"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "fukikae-core",
  "pdfium-render",
@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-media"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-models"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "flate2",
  "fs4",
@@ -1412,7 +1412,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-speech"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "fukikae-core",
  "fukikae-media",
@@ -1422,7 +1422,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-store"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "chrono",
  "fukikae-core",
@@ -1434,7 +1434,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-translate"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",
@@ -1444,7 +1444,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-voice"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "libloading 0.9.1",
  "serde",
@@ -1455,7 +1455,7 @@ dependencies = [
 
 [[package]]
 name = "fukikae-youtube"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "fukikae-core",
  "serde",
@@ -2480,24 +2480,18 @@ dependencies = [
  "daachorse",
  "encoding_rs",
  "encoding_rs_io",
- "flate2",
  "glob",
  "log",
- "md5",
  "memchr",
+ "memmap2",
  "once_cell",
- "rand",
  "rayon",
  "rkyv",
  "serde",
  "serde_json",
- "sha2",
  "strum",
  "strum_macros",
- "tar",
  "thiserror 2.0.21",
- "ureq",
- "zip",
 ]
 
 [[package]]
@@ -2508,7 +2502,6 @@ checksum = "8b0f81057b23704e80e803f5118c971d5e9e3edf07c1988c9812bf11d4f1804e"
 dependencies = [
  "anyhow",
  "lindera-dictionary",
- "lindera-unidic",
  "log",
  "percent-encoding",
  "serde",
@@ -2516,15 +2509,6 @@ dependencies = [
  "strum",
  "strum_macros",
  "url",
-]
-
-[[package]]
-name = "lindera-unidic"
-version = "7.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e70497512d2d8f8d3aaad99e03c3d22e39b4bba42ded153401fa69db2356ceaf"
-dependencies = [
- "lindera-dictionary",
 ]
 
 [[package]]
@@ -2584,16 +2568,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4facc753ae494aeb6e3c22f839b158aebd4f9270f55cd3c79906c45476c47ab4"
 
 [[package]]
-name = "md5"
-version = "0.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ebb8d8732c6a6df3d8f032a82911cfc747e00efb95cc46e8d0acd5b5b88570c"
-
-[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "memmap2"
+version = "0.9.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "memoffset"
@@ -3411,21 +3398,6 @@ checksum = "9b534442d0fcdb55d66f373d9cac6d33b6293a2335bc2136dbd06ce0e87d2572"
 dependencies = [
  "ptr_meta",
 ]
-
-[[package]]
-name = "rand"
-version = "0.10.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
-dependencies = [
- "rand_core",
-]
-
-[[package]]
-name = "rand_core"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "raw-window-handle"

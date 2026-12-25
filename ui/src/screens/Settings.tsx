@@ -109,7 +109,7 @@ function Look() {
       <div className="sample" role="group" aria-label="Câu mẫu">
         <div className="say">
           <p className="ja" lang="ja">
-            <JaLine words={SAMPLE.words} isSaved={(w) => w.lemma === "お寺"} />
+            <JaLine ja="" words={SAMPLE.words} isSaved={(w) => w.lemma === "お寺"} />
           </p>
           <p>{SAMPLE.vi}</p>
         </div>
@@ -342,23 +342,10 @@ function Learning() {
   );
 }
 
-function ModelsTab({ info }: { info: DataInfo | null }) {
+function ModelsTab() {
   return (
     <section>
-      <Head title="Từ điển và mô hình" note="Tải một lần, sau đó dùng không cần mạng." />
-      <div className="model">
-        <Icon name="book" />
-        <div className="what">
-          <b>Từ điển JMdict và Hán Việt</b>
-          <p className="muted small">Để tra từ. Đi kèm app.</p>
-        </div>
-        {info && (
-          <span className="ready">
-            {info.hasDictionary && <Icon name="check" />}
-            {info.hasDictionary ? "Sẵn sàng" : "Chưa có"}
-          </span>
-        )}
-      </div>
+      <Head title="Từ điển và mô hình" note="App tự tải ngầm từ lần mở đầu. Tải một lần, sau đó dùng không cần mạng." />
       <ModelRows />
     </section>
   );
@@ -565,7 +552,7 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
         {tab === "look" && <Look />}
         {tab === "subtitles" && <Subtitles />}
         {tab === "learning" && <Learning />}
-        {tab === "models" && <ModelsTab info={info} />}
+        {tab === "models" && <ModelsTab />}
         {tab === "keys" && <Keys />}
         {tab === "data" && <Data info={info} />}
       </div>

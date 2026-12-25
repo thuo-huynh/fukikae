@@ -157,7 +157,7 @@ export function ThemeEditor({ id }: { id: string }) {
           <Head title="Xem trước" note="Cả app cũng đang dùng thử các màu này." />
           <div className="theme-sample">
             <p className="ja" lang="ja">
-              <JaLine words={SAMPLE.words} isSaved={(w) => w.lemma === "お寺"} />
+              <JaLine ja="" words={SAMPLE.words} isSaved={(w) => w.lemma === "お寺"} />
             </p>
             <p className="muted">{SAMPLE.vi}</p>
             <div className="acts" aria-hidden="true">

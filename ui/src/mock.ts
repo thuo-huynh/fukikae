@@ -1,7 +1,7 @@
 // Sample data so the UI can run in a plain browser (vite dev, screenshots). Never used inside Tauri.
 import { parseWords } from "./sample";
 import { matches } from "./text";
-import type { AutoDownload, DataInfo, Found, Home, LibraryItem, Line, Lookup, ReviewCard, SavedWord, Study } from "./types";
+import type { AutoDownload, DataInfo, Found, Home, LibraryItem, Line, Lookup, ModelInfo, PartId, ReviewCard, SavedWord, Study } from "./types";
 
 const LEMMA: Record<string, [string, string]> = { 行きました: ["行く", "いく"], 行った: ["行く", "いく"], 来る: ["来る", "くる"], 来たい: ["来る", "くる"], あります: ["ある", "ある"], 少なかったです: ["少ない", "すくない"], きれいでした: ["綺麗", "きれい"] };
 
@@ -21,6 +21,10 @@ const LINES: Line[] = RAW.map(([start, vi, n], i) => {
   const w = words(n);
   return { id: i + 1, startMs: start, endMs: (RAW[i + 1]?.[0] ?? start + 6000) - 300, ja: w.map((x) => x.surface).join(""), words: w, vi: { text: vi, machine: true }, page: null };
 });
+
+/** `?parts=words,ffmpeg`: Parts still downloading. */
+const missing = (id: PartId) => (location.search.match(/parts=([\w,]+)/)?.[1] ?? "").split(",").includes(id);
+const part = (id: PartId, name: string, purpose: string, size: number): ModelInfo => ({ id, name, purpose, size, done: missing(id) ? Math.round(size * 0.4) : size, state: missing(id) ? "partial" : "ready", part: true, held: false });
 
 const empty = typeof location !== "undefined" && location.search.includes("empty");
 
@@ -63,7 +67,7 @@ function lookup(lemma: string, reading: string): Lookup {
     entries: d ? [{ headword: lemma, reading, common: true, senses: [{ pos: d[2], glosses: d[1] }] }] : [],
     hanViet: [...lemma].filter((c) => HV[c]).map((c) => ({ kanji: c, readings: [HV[c]] })),
     saved: s ? { id: s.id, meaningVi: s.meaningVi } : null,
-    hasDictionary: true,
+    hasDictionary: !missing("dictionary"),
   };
 }
 
@@ -86,9 +90,11 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const kind = item?.kind ?? "localVideo";
       const doc = kind === "text" || kind === "pdf";
       const lines = location.search.includes("nolines") ? [] : doc ? LINES.map((l) => ({ ...l, startMs: 0, endMs: 0, vi: null })) : LINES;
+      const hasWords = !missing("words");
       const s: Study = {
         source: { id, title: item?.title ?? "京都の古いお寺を歩く", kind, mediaPath: kind === "youtube" ? "M7lc1UVf-VE" : "", durationMs: item?.durationMs ?? null, offsetMs: 0, progressLineId: doc ? null : 3, jaOrigin: item?.jaOrigin ?? "file", viOrigin: item?.viOrigin ?? null },
-        lines,
+        lines: hasWords ? lines : lines.map((l) => ({ ...l, words: [] })),
+        hasWords,
       };
       return r(s);
     }
@@ -147,24 +153,29 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
     case "interrupted":
       return r(location.search.includes("crash") ? ["tạo phụ đề, bài 3: nạp mô hình Whisper (1520 giây âm thanh) (2026-12-16 21:01)"] : []);
     case "data_info": {
-      const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", hasDictionary: true, version: "0.1.0" };
+      const d: DataInfo = { dataDir: "C:\\Users\\ban\\AppData\\Roaming\\app.fukikae.desktop", version: "0.1.0" };
       return r(d);
     }
     case "recordings":
       return r([]);
     case "model_auto": {
       const state = (location.search.match(/auto=(\w+)/)?.[1] ?? "idle") as AutoDownload["state"];
-      const d: AutoDownload = { state, id: state === "downloading" ? "speech" : null, done: 402_000_000, total: 1_569_021_049, shortBy: 734_000_000, error: state === "failed" ? "Không ghi được mô hình ra ổ đĩa: Access is denied. Kiểm tra dung lượng trống." : null };
+      const d: AutoDownload = { state, id: state === "downloading" ? (((location.search.match(/parts=(\w+)/)?.[1] as PartId | undefined) ?? "speech")) : null, done: 402_000_000, total: 1_828_000_000, shortBy: 734_000_000, error: state === "failed" ? "Không ghi được mô hình ra ổ đĩa: Access is denied. Kiểm tra dung lượng trống." : null };
       return r(d);
     }
     case "needs_conversion":
       return r(location.search.includes("hevc"));
     case "models":
       return r([
-        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing", held: false },
-        { id: "translation", name: "Hy-MT2 1.8B (Q4)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 1150000000, done: 312000000, state: "partial", held: false },
-        { id: "translation-best", name: "Hy-MT2 7B (Q4)", purpose: "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 4 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.", size: 4650000000, done: 0, state: "missing", held: false },
-        { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready", held: false },
+        part("words", "UniDic", "Tách câu thành từ, ghi furigana và tô màu ngữ pháp.", 46359995),
+        part("dictionary", "JMdict", "Tra nghĩa từ, không cần mạng.", 11600917),
+        part("ytdlp", "yt-dlp", "Lấy phụ đề và âm thanh của video YouTube.", 23676803),
+        part("pdf", "PDFium", "Đọc chữ trong file PDF.", 4169186),
+        part("ffmpeg", "ffmpeg 8.1 (LGPL)", "Mở và chuyển định dạng video trên máy, làm ảnh bìa.", 81589449),
+        { id: "speech", name: "Whisper large-v3-turbo (q5_0)", purpose: "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.", size: 574041195, done: 0, state: "missing", part: false, held: false },
+        { id: "translation", name: "Hy-MT2 1.8B (Q4_K_M)", purpose: "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.", size: 1164272431, done: 312000000, state: "partial", part: false, held: false },
+        { id: "translation-best", name: "Hy-MT2 7B (Q4_K_M)", purpose: "Dịch hay nhất, câu văn như người nói. Cần khoảng 6 GB RAM trống và dịch chậm hơn khoảng 4 lần. Có bản này thì app dùng nó thay bản dịch nhẹ.", size: 4655841999, done: 0, state: "missing", part: false, held: false },
+        { id: "voice", name: "VOICEVOX CORE 0.16 (四国めたん, ずんだもん…)", purpose: "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.", size: 90108745, done: 90108745, state: "ready", part: false, held: false },
       ]);
     case "dictation": {
       const l = LINES.find((x) => x.id === a.lineId)!;
