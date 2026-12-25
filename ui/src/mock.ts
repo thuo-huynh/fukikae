@@ -49,11 +49,11 @@ let saved: SavedWord[] = empty
 const many = Number(location.search.match(/words=(\d+)/)?.[1] ?? 0);
 if (saved.length) saved = [...saved, ...Array.from({ length: many }, (_, i) => ({ ...saved[i % 3], id: 100 + i, lemma: `${saved[i % 3].lemma}${i}` }))];
 
-const DICT: Record<string, [string, string[], string[]]> = {
-  静か: ["shizuka", ["quiet", "calm", "peaceful"], ["na-adjective"]],
-  行く: ["iku", ["to go", "to move (towards)"], ["Godan verb", "intransitive verb"]],
-  発見: ["hakken", ["discovery", "detection"], ["noun", "suru verb"]],
-  庭: ["niwa", ["garden", "yard"], ["noun"]],
+const DICT: Record<string, [string, string[], string[], string[]]> = {
+  静か: ["shizuka", ["quiet", "calm", "peaceful"], ["tính từ đuôi な"], ["yên tĩnh", "tĩnh lặng"]],
+  行く: ["iku", ["to go", "to move (towards)"], ["động từ nhóm 1", "tự động từ"], ["đi", "di chuyển (về phía)"]],
+  発見: ["hakken", ["discovery", "detection"], ["danh từ", "danh từ đi với する"], ["sự phát hiện", "sự khám phá"]],
+  庭: ["niwa", ["garden", "yard"], ["danh từ"], []],
 };
 const HV: Record<string, string> = { 静: "TĨNH", 行: "HÀNH", 発: "PHÁT", 見: "KIẾN", 庭: "ĐÌNH", 寺: "TỰ", 季: "QUÝ", 節: "TIẾT" };
 
@@ -64,7 +64,7 @@ function lookup(lemma: string, reading: string): Lookup {
     lemma,
     reading,
     romaji: d?.[0] ?? "",
-    entries: d ? [{ headword: lemma, reading, common: true, senses: [{ pos: d[2], glosses: d[1] }] }] : [],
+    entries: d ? [{ headword: lemma, reading, common: true, senses: [{ pos: d[2], glosses: d[1], meanings: d[3] }] }] : [],
     hanViet: [...lemma].filter((c) => HV[c]).map((c) => ({ kanji: c, readings: [HV[c]] })),
     saved: s ? { id: s.id, meaningVi: s.meaningVi } : null,
     hasDictionary: !missing("dictionary"),

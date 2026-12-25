@@ -6,6 +6,9 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
+use std::sync::LazyLock;
+
+mod pos;
 
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
@@ -23,9 +26,12 @@ pub type Result<T> = std::result::Result<T, DictError>;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sense {
-    /// Human-readable part-of-speech labels.
+    /// Parts of speech, in Vietnamese.
     pub pos: Vec<String>,
+    /// JMdict's English.
     pub glosses: Vec<String>,
+    /// The Vietnamese meanings, translated by machine; empty when this sense has none.
+    pub meanings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,20 +57,24 @@ impl Dictionary {
     /// Senses restricted to other kanji forms are left out.
     pub fn lookup(&self, lemma: &str, reading: &str) -> Result<Vec<Entry>> {
         let mut q = self.conn.prepare(
-            "SELECT DISTINCT e.json FROM form f JOIN entry e ON e.id = f.entry_id
+            "SELECT DISTINCT e.id, e.json FROM form f JOIN entry e ON e.id = f.entry_id
              WHERE f.text = ?1 AND EXISTS (SELECT 1 FROM form r WHERE r.entry_id = e.id AND r.norm = ?2 AND r.kana = 1)
              ORDER BY e.common DESC, e.id",
         )?;
-        let raw: Vec<String> = q.query_map(params![lemma, hiragana(reading)], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        let raw: Vec<(i64, String)> = q.query_map(params![lemma, hiragana(reading)], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
         let mut out = Vec::new();
-        for json in raw {
+        for (id, json) in raw {
             let stored: StoredEntry = serde_json::from_str(&json)?;
             let kana = stored.kana_forms.iter().find(|k| hiragana(k) == hiragana(reading)).cloned().unwrap_or_else(|| reading.to_string());
             let senses: Vec<Sense> = stored
                 .senses
                 .into_iter()
                 .filter(|s| applies(&s.kanji, lemma, &stored.kanji_forms) && applies(&s.kana, &kana, &[]))
-                .map(|s| Sense { pos: s.pos, glosses: s.glosses })
+                .map(|s| {
+                    let mut pos: Vec<String> = s.pos.iter().map(|p| pos::vietnamese(p)).collect();
+                    pos.dedup();
+                    Sense { pos, meanings: meanings(id, &s.glosses), glosses: s.glosses }
+                })
                 .collect();
             if !senses.is_empty() {
                 out.push(Entry { headword: stored.headword, reading: kana, common: stored.common, senses });
@@ -85,6 +95,26 @@ impl Dictionary {
         }
         Ok(out)
     }
+}
+
+/// JMdict's common words in Vietnamese (ADR 0017, scripts/meanings.py). One sense a line: the
+/// entry's id, its English glosses, the Vietnamese; the last two separated by "; ".
+const MEANINGS: &str = include_str!("../data/meanings.tsv");
+
+/// The Vietnamese of one sense. It is found by its English, so a sense that a newer JMdict
+/// has changed gets none rather than the old one.
+fn meanings(id: i64, glosses: &[String]) -> Vec<String> {
+    static BY_ENGLISH: LazyLock<HashMap<(i64, &str), &str>> = LazyLock::new(|| {
+        MEANINGS
+            .lines()
+            .filter_map(|l| {
+                let mut cells = l.split('\t');
+                Some(((cells.next()?.parse().ok()?, cells.next()?), cells.next()?))
+            })
+            .collect()
+    });
+    let found = BY_ENGLISH.get(&(id, glosses.join("; ").as_str())).copied().unwrap_or_default();
+    found.split("; ").filter(|m| !m.is_empty()).map(str::to_string).collect()
 }
 
 /// A sense applies to a form when its restriction list is `*` or names the form.

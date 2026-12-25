@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, mediaUrl, onEvent } from "../api";
 import { Cover } from "../components/Cover";
 import { JaLine } from "../components/JaLine";
+import { Meanings } from "../components/Meanings";
 import { Popup } from "../components/Popup";
 import { Empty, Failed, Loading } from "../components/State";
 import { useVoice } from "../components/Voice";
@@ -294,14 +295,10 @@ export function Review({ onDue }: { onDue: (n: number) => void }) {
                   </dd>
                 </>
               )}
-              <dt>JMdict</dt>
+              <dt>Nghĩa</dt>
               <dd>
                 {entry ? (
-                  entry.senses.slice(0, 3).map((s, n) => (
-                    <span key={n} className="sense">
-                      {s.glosses.join("; ")}
-                    </span>
-                  ))
+                  <Meanings entry={entry} />
                 ) : (
                   <span className="muted">Không có trong từ điển</span>
                 )}

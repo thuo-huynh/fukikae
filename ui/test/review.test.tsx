@@ -14,10 +14,13 @@ const voiceless = [{ id: "voice", name: "voice", purpose: "", size: 100, done: 0
 test("mặt trước không lộ nghĩa, mặt sau có nghĩa của mình, Hán Việt, từ điển và cả câu", async () => {
   const { user } = await openApp("#/review");
   await flip();
-  for (const hidden of ["phát hiện", "PHÁT KIẾN", "discovery"]) expect(screen.queryByText(hidden)).toBeNull();
+  for (const hidden of ["phát hiện", "PHÁT KIẾN", "sự phát hiện"]) expect(screen.queryByText(hidden)).toBeNull();
   await user.keyboard(" ");
   const back = within(screen.getByRole("region", { name: "Đáp án" }));
-  for (const text of ["phát hiện", "PHÁT KIẾN", "discovery", "Dịch máy"]) expect(back.getByText(text)).toBeTruthy();
+  for (const text of ["phát hiện", "PHÁT KIẾN", "sự phát hiện"]) expect(back.getByText(text)).toBeTruthy();
+  expect(back.queryByText("discovery")).toBeNull();
+  await user.click(back.getByRole("button", { name: "Xem tiếng Anh" }));
+  expect(back.getByText("discovery")).toBeTruthy();
   expect(back.getByText(/Có điều mới để khám phá/)).toBeTruthy();
   expect(back.getByRole("link", { name: /Mở lại ở 0:07/ }).getAttribute("href")).toBe("#/study/1/12");
 });
@@ -87,7 +90,7 @@ test("sau khi lật, bấm một từ trong câu thì tra được", async () =>
   await flip();
   await user.keyboard(" ");
   await user.click(within(screen.getByRole("region", { name: "Mặt trước" })).getByRole("button", { name: /新しい/ }));
-  expect(await screen.findByText(/garden; yard/)).toBeTruthy();
+  expect(await screen.findByText("khu vườn")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Lưu từ" }));
   expect(calls("save_word")).toEqual([{ lemma: "新しい", reading: "あたらしい", meaningVi: "", lineId: 12, atMs: 7_000 }]);
 });

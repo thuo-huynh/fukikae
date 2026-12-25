@@ -4,6 +4,7 @@ import { Icon } from "../Icons";
 import type { Lookup as Found, Word } from "../types";
 import { useToast } from "../ui";
 import { ModelOffer, useModelReady } from "./Jobs";
+import { Meanings, withMeaning } from "./Meanings";
 import { useVoice } from "./Voice";
 
 /** Each one may fail with the error Rust sent; the Lookup says it. */
@@ -102,12 +103,12 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
               <dd>{entry.senses[0].pos.slice(0, 2).join(", ")}</dd>
             </>
           )}
-          <dt>JMdict</dt>
+          <dt>Nghĩa</dt>
           <dd>
             {!found ? (
               <span className="muted">Đang tra…</span>
             ) : entry ? (
-              entry.senses.slice(0, 3).map((s, i) => <span key={i} className="sense">{s.glosses.join("; ")}</span>)
+              <Meanings entry={entry} onPick={(m) => setMeaning((now) => withMeaning(now, m))} />
             ) : (
               <span className="muted">{found.hasDictionary ? "Không có trong từ điển. Bạn vẫn lưu được với nghĩa tự ghi." : "Từ điển chưa tải xong. Bạn vẫn lưu được với nghĩa tự ghi."}</span>
             )}
@@ -130,7 +131,7 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
       >
         <label className="stack-label">
           Nghĩa của bạn
-          <input className="field" placeholder="Tự ghi nghĩa tiếng Việt" value={meaning} onChange={(e) => setMeaning(e.target.value)} />
+          <input className="field" placeholder="Tự ghi, hoặc bấm một nghĩa ở trên" value={meaning} onChange={(e) => setMeaning(e.target.value)} />
         </label>
         <div className="acts">
           {newMeaning ? (

@@ -25,7 +25,7 @@
 - **Văn bản dán vào**: dán đoạn văn tiếng Nhật bất kỳ, app tách câu và mở trong màn đọc.
 - **Học từng câu**: câu chạy theo video, bấm câu để nhảy tới, lặp câu, chỉnh tốc độ, chỉnh lệch phụ đề từng 0,1 giây.
 - **Màu ngữ pháp**: gạch chân màu dưới chủ ngữ, động từ, cụm cố định, có ghi tên ngay dưới từ, gạch chấm ở chỗ app chưa chắc.
-- **Tra từ**: dạng từ điển, cách đọc, romaji, âm Hán Việt từng chữ, nghĩa tiếng Anh từ JMdict. Phần tra mở bên cạnh video, không che hình. Bạn tự ghi nghĩa tiếng Việt rồi lưu.
+- **Tra từ**: dạng từ điển, cách đọc, romaji, âm Hán Việt từng chữ, nghĩa tiếng Việt của các từ thông dụng (dịch máy từ JMdict, bấm một cái để xem tiếng Anh). Phần tra mở bên cạnh video, không che hình. Bấm một nghĩa hoặc tự ghi nghĩa của bạn rồi lưu.
 - **Sửa một lần là giữ**: sửa cách đọc hoặc câu dịch tiếng Việt, bản sửa của bạn luôn được ưu tiên.
 - **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
 - **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.

@@ -71,7 +71,7 @@ export const lookup = (lemma: string, reading: string, more: Partial<Lookup> = {
   lemma,
   reading,
   romaji: "niwa",
-  entries: [{ headword: lemma, reading, common: true, senses: [{ pos: ["noun"], glosses: ["garden", "yard"] }] }],
+  entries: [{ headword: lemma, reading, common: true, senses: [{ pos: ["danh từ"], glosses: ["garden", "yard"], meanings: ["khu vườn", "sân"] }] }],
   hanViet: [{ kanji: "庭", readings: ["ĐÌNH"] }],
   saved: null,
   hasDictionary: true,
@@ -86,7 +86,7 @@ export const card = (more: Partial<ReviewCard> = {}): ReviewCard => ({
   meaningVi: "phát hiện",
   example: { ...saved().examples[0], words: LINES[1].words, vi: LINES[1].vi },
   hanViet: [{ kanji: "発", readings: ["PHÁT"] }, { kanji: "見", readings: ["KIẾN"] }],
-  entries: [{ headword: "発見", reading: "はっけん", common: true, senses: [{ pos: ["noun"], glosses: ["discovery"] }] }],
+  entries: [{ headword: "発見", reading: "はっけん", common: true, senses: [{ pos: ["danh từ"], glosses: ["discovery"], meanings: ["sự phát hiện"] }] }],
   nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000],
   ...more,
 });

@@ -68,7 +68,7 @@ test("tra từ khi từ điển chưa tải xong thì báo, xong thì nghĩa t�
 
   dictionary.arrive();
   await emit("model-done", { id: "dictionary", error: null });
-  expect(await screen.findByText(/garden; yard/)).toBeTruthy();
+  expect(await screen.findByText("khu vườn")).toBeTruthy();
 });
 
 test("phần app cần để chạy không có nút Xoá", async () => {
