@@ -309,3 +309,17 @@ test("tắt che thì danh sách hiện đủ", async () => {
   await user.click(mode("Luyện nghe"));
   expect(list().textContent).toContain("Khu vườn");
 });
+
+test("khi danh sách Tốc độ đang mở, phím bấm chỉ dùng cho danh sách", async () => {
+  await openApp("#/study/1/12");
+  const line = (await currentLine()).textContent;
+  const option = screen.getByRole("option", { name: "1,25×" });
+  let reached = 0;
+  const count = () => reached++;
+  window.addEventListener("keydown", count);
+  fireEvent.keyDown(option, { key: "d", code: "KeyD" });
+  fireEvent.keyDown(option, { key: "Escape" });
+  window.removeEventListener("keydown", count);
+  expect(reached).toBe(0);
+  expect((await currentLine()).textContent).toBe(line);
+});
