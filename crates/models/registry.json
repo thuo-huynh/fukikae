@@ -11,17 +11,32 @@
     },
     {
       "id": "translation",
-      "name": "NLLB-200 distilled 600M (int8)",
+      "name": "Hy-MT2 1.8B (Q4_K_M)",
       "files": [
-        { "name": "encoder_model_quantized.onnx",
-          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_quantized.onnx",
-          "size": 419120483, "sha256": "5cde664eacba07a62f198857ec6c06e09572b1ebb77c8137f1fa99ac604a3a28" },
-        { "name": "decoder_model_quantized.onnx",
-          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_quantized.onnx",
-          "size": 470533055, "sha256": "ddea619b640379609719becf91a488c5e6ce4c4b2052efbb5388edaed465a552" },
-        { "name": "tokenizer.json",
-          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
-          "size": 17331224, "sha256": "8ac789ad7dabea44d41537822d48c516ba358374c51813e2cba78c006e150c94" }
+        { "name": "llama-b13710-bin-win-vulkan-x64.zip", "os": "windows", "unpack": "zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-win-vulkan-x64.zip",
+          "size": 31191983, "sha256": "0fc304dd213c509effb10065311497023d1e708f69e0a7aee3a666812d4fd0e4" },
+        { "name": "llama-b13710-bin-ubuntu-x64.tar.gz", "os": "linux", "unpack": "tar.gz",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz",
+          "size": 24832713, "sha256": "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c" },
+        { "name": "Hy-MT2-1.8B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q4_K_M.gguf",
+          "size": 1133080448, "sha256": "dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699" }
+      ]
+    },
+    {
+      "id": "translation-best",
+      "name": "Hy-MT2 7B (Q4_K_M)",
+      "files": [
+        { "name": "llama-b13710-bin-win-vulkan-x64.zip", "os": "windows", "unpack": "zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-win-vulkan-x64.zip",
+          "size": 31191983, "sha256": "0fc304dd213c509effb10065311497023d1e708f69e0a7aee3a666812d4fd0e4" },
+        { "name": "llama-b13710-bin-ubuntu-x64.tar.gz", "os": "linux", "unpack": "tar.gz",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz",
+          "size": 24832713, "sha256": "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c" },
+        { "name": "Hy-MT2-7B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Hy-MT2-7B-GGUF/resolve/main/Hy-MT2-7B-Q4_K_M.gguf",
+          "size": 4624650016, "sha256": "bf746b9d01f39ca39e49bca03984f3f7c5d65f6d6ea954f4bc8e46dd2aac1fe5" }
       ]
     },
     {

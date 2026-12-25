@@ -124,7 +124,7 @@ export interface Recording { id: number; path: string }
 
 export type ModelState = "missing" | "partial" | "ready";
 export interface ModelInfo {
-  id: "speech" | "translation" | "voice";
+  id: "speech" | "translation" | "translation-best" | "voice";
   name: string;
   purpose: string;
   size: number;

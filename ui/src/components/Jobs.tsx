@@ -60,30 +60,33 @@ export function useJob(kind: JobKind, sourceId: number, onLines: () => void) {
     };
   }, [kind, sourceId]);
 
-  const start = async () => {
+  const run = async (ask: () => Promise<void>) => {
     setJob({ running: true, done: 0, total: 0, error: null });
     try {
-      await { captions: api.makeCaptions, translate: api.translateSource, convert: api.convertVideo }[kind](sourceId);
+      await ask();
     } catch (e) {
       setJob({ running: false, done: 0, total: 0, error: errorText(e) });
     }
   };
+  const start = () => run(() => ({ captions: api.makeCaptions, translate: (id: number) => api.translateSource(id, false), convert: api.convertVideo })[kind](sourceId));
+  /** Machine translation only: does the Lines a machine translated before once more. */
+  const again = () => run(() => api.translateSource(sourceId, true));
   const cancel = () => api.cancelJob(kind, sourceId).catch(() => {});
-  return { job, start, cancel };
+  return { job, start, again, cancel };
 }
 
-/** Whether a Model is downloaded, refreshed when a download finishes. */
-export function useModelReady(id: ModelInfo["id"]): boolean | null {
+/** Whether a Model, or the one that can stand in for it, is downloaded. Refreshed when a download finishes. */
+export function useModelReady(id: ModelInfo["id"], or?: ModelInfo["id"]): boolean | null {
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
     const check = () =>
       api.models().then(
-        (ms) => setReady(ms.find((m) => m.id === id)?.state === "ready"),
+        (ms) => setReady(ms.some((m) => (m.id === id || m.id === or) && m.state === "ready")),
         () => setReady(false),
       );
     check();
     return onEvent("model-done", check);
-  }, [id]);
+  }, [id, or]);
   return ready;
 }
 

@@ -230,7 +230,7 @@ fn unknown_models_are_an_error() {
 fn the_builtin_registry_pins_every_file() {
     let reg = Registry::builtin();
     let ids: Vec<_> = reg.models.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["speech", "translation", "voice"]);
+    assert_eq!(ids, ["speech", "translation", "translation-best", "voice"]);
     for m in &reg.models {
         for f in &m.files {
             assert!(f.url.starts_with("https://"), "{}", f.name);

@@ -6,7 +6,8 @@ use chrono::{DateTime, Utc};
 use fukikae_core::analyze::{self, Analyzer};
 use fukikae_dict::Dictionary;
 use fukikae_core::language::Lang;
-use fukikae_store::{DocLine, NewSource, SaveWord, SourceKind, Store, StoreError, TrackOrigin};
+use fukikae_core::sentence::{sentences, Said};
+use fukikae_store::{DocLine, NewSource, SaveWord, SourceKind, Store, StoreError, StudyLine, TrackOrigin};
 use serde::{Deserialize, Serialize};
 use wana_kana::ConvertJapanese;
 
@@ -259,9 +260,24 @@ impl Api {
         self.add_tracks_and_pair(source_id, Vec::new())
     }
 
-    /// Japanese Lines that have no Vietnamese yet: the work list for Machine translation.
-    pub fn untranslated(&self, source_id: i64) -> Result<Vec<(i64, String)>> {
-        Ok(self.store.untranslated(source_id)?)
+    /// The sentences Machine translation has to do, in order, each as its Japanese Lines:
+    /// those with a Line that has no Vietnamese yet, and with `again` also those a machine
+    /// translated before. Whole sentences, because a Line alone reads badly (ADR 0014).
+    pub fn to_translate(&self, source_id: i64, again: bool) -> Result<Vec<Vec<(i64, String)>>> {
+        let lines = self.store.study_lines(source_id)?;
+        let said: Vec<Said> = lines.iter().map(|l| Said { text: &l.ja, start_ms: l.start_ms, end_ms: l.end_ms }).collect();
+        let wanted = |l: &StudyLine| l.vi.as_ref().is_none_or(|v| again && v.machine);
+        Ok(sentences(&said)
+            .into_iter()
+            .map(|r| &lines[r])
+            .filter(|s| s.iter().any(wanted))
+            .map(|s| s.iter().map(|l| (l.id, l.ja.clone())).collect())
+            .collect())
+    }
+
+    /// Whether somebody speaks the Lines of this Source, rather than having written them.
+    pub fn is_spoken(&self, source_id: i64) -> Result<bool> {
+        Ok(matches!(self.store.source(source_id)?.kind, SourceKind::LocalVideo | SourceKind::Youtube))
     }
 
     pub fn add_machine_translation(&self, line_id: i64, text: &str) -> Result<()> {
@@ -361,7 +377,7 @@ impl Api {
         line.map(|l| self.line(l)).transpose()
     }
 
-    fn line(&self, l: fukikae_store::StudyLine) -> Result<LineDto> {
+    fn line(&self, l: StudyLine) -> Result<LineDto> {
         let words = self.words(l.id, &l.ja)?;
         Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
     }

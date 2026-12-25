@@ -63,10 +63,10 @@ fn machine_translation_fills_only_lines_without_vietnamese() {
     let lines = api.study(id).unwrap().lines;
     api.set_learner_translation(lines[1].id, "Hoa anh đào đang nở.").unwrap();
 
-    let todo = api.untranslated(id).unwrap();
-    assert_eq!(todo, vec![(lines[0].id, "春が来た。".to_string()), (lines[2].id, "きれいですね！".to_string())]);
+    let todo = api.to_translate(id, false).unwrap();
+    assert_eq!(todo, [[(lines[0].id, "春が来た。".to_string())], [(lines[2].id, "きれいですね！".to_string())]]);
 
-    for (line, _) in &todo {
+    for (line, _) in todo.iter().flatten() {
         api.add_machine_translation(*line, "bản dịch máy").unwrap();
     }
 
@@ -75,7 +75,8 @@ fn machine_translation_fills_only_lines_without_vietnamese() {
     assert!(vi[0].machine && vi[0].text == "bản dịch máy");
     assert!(!vi[1].machine && vi[1].text == "Hoa anh đào đang nở.", "the learner's own translation wins");
     assert!(vi[2].machine);
-    assert!(api.untranslated(id).unwrap().is_empty());
+    assert!(api.to_translate(id, false).unwrap().is_empty());
+    assert_eq!(api.to_translate(id, true).unwrap(), todo, "translating again leaves the learner's Line out");
 }
 
 #[test]
@@ -104,7 +105,7 @@ fn machine_translations_survive_pairing_with_a_vietnamese_file() {
     api.add_caption(job.track_id, 5_000, 5_900, "また来ます。").unwrap();
     api.end_captions(id, job.track_id).unwrap();
     let last = api.study(id).unwrap().lines[2].id;
-    assert_eq!(api.untranslated(id).unwrap(), vec![(last, "また来ます。".to_string())], "the file covers only the first two");
+    assert_eq!(api.to_translate(id, true).unwrap(), [[(last, "また来ます。".to_string())]], "the file covers only the first two");
     api.add_machine_translation(last, "Mình sẽ quay lại.").unwrap();
 
     api.end_captions(id, job.track_id).unwrap();
@@ -137,4 +138,24 @@ fn a_youtube_video_without_japanese_gets_captions_from_its_audio() {
     api.end_captions(id, job.track_id).unwrap();
 
     assert_eq!(api.study(id).unwrap().source.ja_origin, Some(OriginDto::Whisper));
+}
+
+#[test]
+fn a_sentence_cut_over_several_lines_is_translated_whole() {
+    let dir = workdir("whole");
+    let api = Api::open(&dir.join("data"), None).unwrap();
+    let id = video_without_japanese(&api, &dir);
+    let job = api.begin_captions(id).unwrap();
+    api.add_caption(job.track_id, 5_000, 5_900, "この間、友達と").unwrap();
+    api.add_caption(job.track_id, 5_900, 6_800, "カフェに行ったんです。").unwrap();
+    let lines = api.study(id).unwrap().lines;
+    api.add_machine_translation(lines[0].id, "Hôm trước, cùng bạn").unwrap();
+
+    let todo = api.to_translate(id, false).unwrap();
+
+    assert_eq!(todo.len(), 1);
+    assert_eq!(todo[0].iter().map(|(id, _)| *id).collect::<Vec<_>>(), [lines[0].id, lines[1].id], "its first Line comes along");
+    assert!(api.is_spoken(id).unwrap());
+    let text = api.add_text("", "春が来た。").unwrap();
+    assert!(!api.is_spoken(text).unwrap());
 }

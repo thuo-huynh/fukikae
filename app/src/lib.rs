@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use chrono::Utc;
@@ -13,6 +13,7 @@ use serde::Serialize;
 use fukikae_api::models::{model_list, AutoDto, AutoState, ModelDto};
 use fukikae_api::CaptionMedia;
 use fukikae_models::{Models, Plan, Registry};
+use fukikae_translate::{Error as TranslateError, Tone};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -72,23 +73,19 @@ type JobKey = (String, i64);
 #[derive(Default)]
 struct Engines {
     speech: Mutex<Option<Arc<fukikae_speech::Whisper>>>,
-    translator: Mutex<Option<Arc<fukikae_translate::Translator>>>,
+    /// Only while a Job translates: its server takes more than a GB of memory.
+    translator: Mutex<Weak<fukikae_translate::Translator>>,
     voice: Mutex<Option<Arc<fukikae_voice::Voice>>>,
 }
 
-/// onnxruntime ships next to the executable; in development it comes from FUKIKAE_ORT.
-fn onnxruntime() -> PathBuf {
-    let name = if cfg!(windows) { "onnxruntime.dll" } else { "libonnxruntime.so" };
-    let next_to_exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(name)));
-    match next_to_exe {
-        Some(p) if p.exists() => p,
-        _ => std::env::var_os("FUKIKAE_ORT").map(PathBuf::from).unwrap_or_else(|| name.into()),
-    }
-}
-
 const SPEECH_NAME: &str = "mô hình tạo phụ đề (Whisper, khoảng 570 MB)";
-const TRANSLATION_NAME: &str = "mô hình dịch máy (NLLB, khoảng 900 MB)";
+const TRANSLATION_NAME: &str = "mô hình dịch máy (Hy-MT2, khoảng 1,1 GB)";
 const VOICE_NAME: &str = "giọng đọc (VOICEVOX, khoảng 90 MB)";
+
+/// The best translation Model on this computer.
+fn translation_folder(models: &Models) -> Option<PathBuf> {
+    models.ready("translation-best").or_else(|| models.ready("translation"))
+}
 
 impl Engines {
     /// Returns the loaded engine, loading it from its Model folder the first time.
@@ -110,10 +107,14 @@ impl Engines {
     }
 
     fn translator(&self, models: &Models) -> Res<Arc<fukikae_translate::Translator>> {
-        Self::get(&self.translator, || {
-            let dir = models.ready("translation").ok_or_else(|| ApiError::ModelMissing(TRANSLATION_NAME.into()))?;
-            fukikae_translate::Translator::load(&dir, &onnxruntime()).map_err(|e| ApiError::ModelDisk(e.to_string()))
-        })
+        let mut slot = self.translator.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(t) = slot.upgrade() {
+            return Ok(t);
+        }
+        let dir = translation_folder(models).ok_or_else(|| ApiError::ModelMissing(TRANSLATION_NAME.into()))?;
+        let t = Arc::new(fukikae_translate::Translator::load(&dir).map_err(|e| ApiError::ModelDisk(e.to_string()))?);
+        *slot = Arc::downgrade(&t);
+        Ok(t)
     }
 
     fn voice(&self, models: &Models) -> Res<Arc<fukikae_voice::Voice>> {
@@ -127,7 +128,6 @@ impl Engines {
     fn drop_model(&self, id: &str) {
         match id {
             "speech" => *self.speech.lock().unwrap_or_else(|p| p.into_inner()) = None,
-            "translation" => *self.translator.lock().unwrap_or_else(|p| p.into_inner()) = None,
             _ => {}
         }
     }
@@ -789,7 +789,7 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
     }
     let job = match id.as_str() {
         "speech" => Some("captions"),
-        "translation" => Some("translate"),
+        "translation" | "translation-best" => Some("translate"),
         _ => None,
     };
     if job.is_some_and(|k| app.jobs.lock().unwrap_or_else(|p| p.into_inner()).keys().any(|(kind, _)| kind == k)) {
@@ -977,33 +977,46 @@ fn convert_video(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
     Ok(())
 }
 
-/// Machine translation of every Line that has no Vietnamese yet (spec 5.6).
+/// Machine translation of every Line that has no Vietnamese yet, or with `again` of every
+/// Line the learner did not translate (spec 5.6).
 #[tauri::command(async)]
-fn translate_source(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
-    if app.models.ready("translation").is_none() {
+fn translate_source(handle: AppHandle, app: State<App>, source_id: i64, again: bool) -> Res<()> {
+    if translation_folder(&app.models).is_none() {
         return Err(ApiError::ModelMissing(TRANSLATION_NAME.into()));
     }
     let (models, engines) = (app.models.clone(), app.engines.clone());
     spawn_job(handle, &app, "translate", source_id, move |h, cancel, step| {
-        let todo = with_api(h, |a| a.untranslated(source_id))?;
-        step.set("nạp mô hình NLLB");
+        let (todo, spoken) = with_api(h, |a| Ok((a.to_translate(source_id, again)?, a.is_spoken(source_id)?)))?;
+        if todo.is_empty() {
+            return Ok(());
+        }
+        step.set("nạp mô hình dịch máy");
         let translator = engines.translator(&models)?;
-        step.set(&format!("dịch {} câu", todo.len()));
-        let total = todo.len() as u64;
-        let mut skipped = 0;
-        for (i, (line, ja)) in todo.iter().enumerate() {
+        let total = todo.iter().map(Vec::len).sum::<usize>() as u64;
+        step.set(&format!("dịch {total} câu"));
+        let mut session = translator.session(if spoken { Tone::Spoken } else { Tone::Written });
+        let (mut done, mut skipped) = (0, 0);
+        for sentence in &todo {
             if cancel.load(Ordering::SeqCst) {
                 break;
             }
-            // One Line the model cannot handle must not stop the rest.
-            match translator.translate(ja) {
-                Ok(vi) => with_api(h, |a| a.add_machine_translation(*line, &vi))?,
-                Err(e) => {
-                    log::error(&format!("translate line {line}: {e}"));
-                    skipped += 1;
+            let ja: Vec<&str> = sentence.iter().map(|(_, ja)| ja.as_str()).collect();
+            for ((line, _), vi) in sentence.iter().zip(session.sentence(&ja)) {
+                match vi {
+                    Ok(vi) => with_api(h, |a| a.add_machine_translation(*line, &vi))?,
+                    // One Line the model cannot handle must not stop the rest.
+                    Err(e @ TranslateError::Unusable(_)) => {
+                        log::error(&format!("translate line {line}: {e}"));
+                        skipped += 1;
+                    }
+                    Err(e) => {
+                        log::error(&format!("translate line {line}: {e}"));
+                        return Err(ApiError::Busy("Mô hình dịch máy đã dừng giữa chừng, có thể do thiếu RAM. Đóng bớt chương trình khác rồi dịch lại.".into()));
+                    }
                 }
             }
-            let _ = h.emit("job-progress", JobProgress { kind: "translate", phase: "work", source_id, done: i as u64 + 1, total });
+            done += sentence.len() as u64;
+            let _ = h.emit("job-progress", JobProgress { kind: "translate", phase: "work", source_id, done, total });
         }
         if skipped > 0 {
             return Err(ApiError::Busy(format!("{skipped} câu không dịch được. Bạn có thể tự ghi bản dịch cho các câu đó.")));

@@ -1,11 +1,15 @@
 [package]
 name = "fukikae-translate"
-description = "Offline Japanese to Vietnamese machine translation: NLLB-200 600M int8 ONNX through onnxruntime loaded at run time (ADR 0007)."
+description = "Offline Japanese to Vietnamese machine translation: Hy-MT2 under a local llama.cpp server (ADR 0014)."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
 [dependencies]
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
-tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+serde_json.workspace = true
 thiserror.workspace = true
+# Plain HTTP to 127.0.0.1 only, so no TLS.
+ureq = { version = "3", default-features = false }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

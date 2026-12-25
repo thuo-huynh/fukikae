@@ -103,7 +103,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
 
   const captions = useJob("captions", id, () => void load());
   const translate = useJob("translate", id, () => void load());
-  const mtReady = useModelReady("translation");
+  const mtReady = useModelReady("translation", "translation-best");
   const speechReady = useModelReady("speech");
   // Paste a link and everything happens, each step once per visit.
   const autoCaptions = useRef(false);
@@ -498,7 +498,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                   </button>
                 </div>
               )}
-              {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy NLLB để dịch các câu chưa có tiếng Việt" />}
+              {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy để dịch các câu chưa có tiếng Việt" />}
               {offer && kind === "localVideo" && src.jaOrigin === "whisper" && (
                 <div className="offer">
                   <span className="small">Phụ đề do Whisper tạo. Nếu lần trước bị dừng giữa chừng, tạo lại để có đủ cả video.</span>
@@ -510,6 +510,11 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               {lines.some((l) => l.vi?.machine) && view !== "jp" && (
                 <p className="mt-note small muted">
                   <span className="mt-flag">Dịch máy</span> Bản Việt do máy dịch, nên đọc để hiểu ý.
+                  {offer && mtReady && (
+                    <button className="btn btn-quiet sm" type="button" title="Câu bạn đã tự sửa vẫn giữ nguyên" onClick={translate.again}>
+                      Dịch lại
+                    </button>
+                  )}
                 </p>
               )}
               <LineList lines={shown} cur={cur} hidden={!!look || tab !== "subs"} isMasked={(l, i) => masks && isMasked(l, i)} list={list} scroll={listScroll} view={view} doc={doc} saved={savedSet} onPick={onPick} />
