@@ -75,12 +75,12 @@ if ($left = $old | Where-Object { Test-Path "$dir\$_" }) { throw "old files left
 $log = "$data\logs\*.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 Use-App $dir "after" {
-  $text = Get-Content -Raw $log -ErrorAction SilentlyContinue
+  $text = [string](Get-Content -Raw $log -ErrorAction SilentlyContinue)
   $wanted = $parts | ForEach-Object { "model $_ ready" }
   if ($Kind -eq "portable") { $wanted += "voice", "speech", "translation" | ForEach-Object { "model $_ ready" } }
   -not ($wanted | Where-Object { $text -notmatch $_ })
 }
-$text = Get-Content -Raw $log
+$text = [string](Get-Content -Raw $log)
 if ($text -notmatch "words in use" -or $text -notmatch "dictionary in use") { throw "a dictionary was not put to use" }
 
 if ($Kind -ne "portable") {
