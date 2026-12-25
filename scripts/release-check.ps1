@@ -23,7 +23,7 @@ function Install-Release($tag) {
   $run = if ($Kind -eq "setup") { Start-Process $file -ArgumentList "/S" -Wait -PassThru }
   else { Start-Process msiexec -ArgumentList "/i", "`"$file`"", "/qn", "/l*", "msi-$tag.log" -Wait -PassThru }
   if ($run.ExitCode) { Get-Content "msi-$tag.log" -Tail 40 -ErrorAction SilentlyContinue; throw "$tag did not install: $($run.ExitCode)" }
-  # Called Fukikae up to 0.9 (ADR 0019); an update by setup.exe stays in that folder.
+  # Called Fukikae up to 0.8 (ADR 0019); an update by setup.exe stays in that folder.
   $exe = "$env:LOCALAPPDATA", "$env:ProgramFiles" | ForEach-Object { Get-Item "$_\Torii\fukikae.exe", "$_\Fukikae\fukikae.exe" -ErrorAction SilentlyContinue }
   if (@($exe).Count -ne 1) { throw "expected one installed app, found: $exe" }
   $exe.DirectoryName
@@ -71,7 +71,7 @@ $dir = Install-Release $To
 Show-Files $dir
 if ($left = $old | Where-Object { Test-Path "$dir\$_" }) { throw "old files left: $left" }
 
-# torii.log, or fukikae.log up to 0.9.
+# torii.log, or fukikae.log up to 0.8.
 $log = "$data\logs\*.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 Use-App $dir "after" {

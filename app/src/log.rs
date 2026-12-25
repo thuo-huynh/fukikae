@@ -24,7 +24,7 @@ pub fn init(data: &Path) {
     let dir = data.join("logs");
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("torii.log");
-    // Its name up to 0.9.
+    // Its name up to 0.8.
     let _ = std::fs::remove_file(dir.join("fukikae.old.log"));
     if !path.exists() {
         let _ = std::fs::rename(dir.join("fukikae.log"), &path);

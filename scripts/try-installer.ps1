@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 $app = "$env:LOCALAPPDATA\Torii"
 $data = "$env:APPDATA\app.fukikae.desktop"
 $webview = "$env:LOCALAPPDATA\app.fukikae.desktop"
-$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fukikae" # its name up to 0.9, see installer.nsi
+$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fukikae" # its name up to 0.8, see installer.nsi
 if ((Test-Path $app) -or (Test-Path $data) -or (Test-Path $webview) -or (Test-Path $key)) { throw "Torii is used on this account: not here" }
 
 $release = "target\release"
@@ -146,7 +146,7 @@ function Reads($pattern, $picture, $seconds = 30) {
   Check "with everything in its place $($wrong -join '; ')" ($wrong.Count -eq 0)
 }
 
-# Over Fukikae, its name up to 0.9 (ADR 0019), as published. One app is left, under the new name.
+# Over Fukikae, its name up to 0.8 (ADR 0019), as published. One app is left, under the new name.
 gh release download v0.8.0 --repo thuo-huynh/fukikae --pattern "*-setup.exe" --pattern "*.msi" --dir "$env:TEMP\old"
 if ($LASTEXITCODE) { throw "no older version to update" }
 $oldSetup = (Get-Item "$env:TEMP\old\*-setup.exe").FullName

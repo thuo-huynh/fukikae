@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- For the .msi. Up to 0.9 the app was called Fukikae (ADR 0019). An update takes that one away but
+<!-- For the .msi. Up to 0.8 the app was called Fukikae (ADR 0019). An update takes that one away but
      leaves its shortcuts, for Tauri's script expects them under the same name. They go here, and the
      desktop one comes back as Torii where it was there. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">

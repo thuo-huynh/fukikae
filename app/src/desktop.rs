@@ -134,7 +134,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
     }
 }
 
-/// Up to 0.9 the app was called Fukikae, and started with Windows under that name. Under both it
+/// Up to 0.8 the app was called Fukikae, and started with Windows under that name. Under both it
 /// would be started twice.
 #[cfg(windows)]
 fn forget_old_name() {

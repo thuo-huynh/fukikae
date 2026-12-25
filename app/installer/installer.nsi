@@ -57,7 +57,7 @@ SetCompressor /SOLID "{{compression}}"
 !define OUTFILE "{{out_file}}"
 !define ARCH "{{arch}}"
 !define WEBVIEW2INSTALLERARGS "{{webview2_installer_args}}"
-; The app's name up to 0.9 (ADR 0019).
+; The app's name up to 0.8 (ADR 0019).
 !define OLDNAME "Fukikae"
 ; Still under the old name, which nobody sees: so this one updates that one, in the same folder.
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLDNAME}"
