@@ -15,8 +15,8 @@ fn lookup_by_dictionary_form_and_reading_returns_only_matching_senses() {
     let e = d.lookup("行く", "いく").unwrap();
     assert_eq!(e.len(), 1);
     assert_eq!(e[0].senses.len(), 1, "逝く sense does not apply to 行く");
-    assert_eq!(e[0].senses[0].glosses, vec!["to go", "to move (towards)"]);
-    assert_eq!(e[0].senses[0].pos, vec!["Godan verb - Iku/Yuku special class", "intransitive verb"]);
+    assert_eq!(e[0].senses[0].glosses, vec!["to go", "to move (towards)", "to head (towards)", "to leave (for)"]);
+    assert_eq!(e[0].senses[0].pos, vec!["động từ nhóm 1", "tự động từ"]);
 }
 
 #[test]
@@ -40,4 +40,18 @@ fn katakana_words_are_found_with_a_hiragana_reading() {
     let e = d.lookup("テレビ", "てれび").unwrap();
     assert_eq!(e[0].senses[0].glosses, vec!["television"]);
     assert_eq!(e[0].reading, "テレビ", "shows the dictionary's own spelling");
+}
+
+#[test]
+fn a_common_word_has_vietnamese_meanings() {
+    let d = dict();
+    let sense = &d.lookup("行く", "いく").unwrap()[0].senses[0];
+    assert!(sense.meanings.iter().any(|m| m == "đi"), "{:?}", sense.meanings);
+}
+
+#[test]
+fn a_sense_whose_english_changed_has_no_vietnamese() {
+    // The fixture's glosses for 綺麗 are not the ones that were translated.
+    let sense = &dict().lookup("きれい", "きれい").unwrap()[0].senses[0];
+    assert!(sense.meanings.is_empty());
 }

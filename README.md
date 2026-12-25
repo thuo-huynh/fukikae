@@ -36,7 +36,7 @@
 Each line plays in sync with the video. Click a line to jump to it, loop it, slow it down, or nudge the subtitle timing by 0.1 s when a file is out of sync. The column on the right shows every line in Japanese, Vietnamese or both, and you can search it.
 
 - **Furigana and grammar colours**: a coloured underline for the subject, the verb and set phrases, each named below the word, and dotted where the app is not sure.
-- **Lookup**: dictionary form, reading, romaji, Hán Việt for each kanji, English meanings from JMdict. It opens beside the video, never over it. Type your own Vietnamese meaning and save.
+- **Lookup**: dictionary form, reading, romaji, Hán Việt for each kanji, Vietnamese meanings of the common words (JMdict translated by machine, with the English one press away). It opens beside the video, never over it. Press a meaning or type your own, and save.
 - **Your corrections stick**: fix a reading or a Vietnamese line once and it stays fixed.
 - **Focus mode** leaves only the picture and the current line. **The small window** stays on top of your other windows in one of three shapes.
 - **Quick find** (`Ctrl+K`) searches your sources, lines and saved words together, without Vietnamese accents and in romaji too.

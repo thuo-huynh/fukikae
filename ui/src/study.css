@@ -135,6 +135,10 @@ button.sw.active :is(small,rt,.sw-text){color:inherit}
 .hanviet{display:flex;flex-wrap:wrap;gap:2px 14px}
 .sense{display:block}
 .sense+.sense{margin-top:4px}
+.sense-en{display:block;font-size:.93em}
+.sense-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px;font-size:14px}
+.meaning{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted;text-decoration-color:var(--edge);text-underline-offset:4px}
+.meaning:hover{text-decoration-color:currentColor}
 .lookup-fix{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}
 .popup{position:fixed;z-index:50;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:18px 20px;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);box-shadow:var(--shadow);text-align:left;font-size:15px;line-height:1.5}
 .popup .lookup header{padding-right:40px}

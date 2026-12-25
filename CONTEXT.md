@@ -61,11 +61,15 @@ _Avoid_: POS colour, tag
 ### Words and review
 
 **Lookup**:
-A word opened from a Line to see its reading, Hán Việt, part of speech and dictionary gloss. On the Study screen it takes the right column.
+A word opened from a Line to see its reading, Hán Việt, part of speech and Vietnamese meanings. On the Study screen it takes the right column.
 _Avoid_: Popup, tooltip
 
+**Vietnamese meaning**:
+What the app says a word means in Vietnamese: a dictionary sense translated ahead by machine, and labelled so. Not the learner's own meaning, which belongs to the Saved word.
+_Avoid_: Gloss (when meaning the Vietnamese), definition
+
 **Saved word**:
-A word the learner chose to keep, identified by its dictionary form (行きました and 行った are both 行く), with a meaning the learner writes themself.
+A word the learner chose to keep, identified by its dictionary form (行きました and 行った are both 行く), with a meaning the learner writes, or picks from the Vietnamese meanings.
 _Avoid_: Vocab, flashcard (that is the Card)
 
 **Example**:

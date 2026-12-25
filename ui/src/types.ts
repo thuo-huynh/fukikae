@@ -67,7 +67,8 @@ export interface Source {
 /** Without `hasWords` the app cannot split Lines yet, and their `words` are empty. */
 export interface Study { source: Source; lines: Line[]; hasWords: boolean }
 
-export interface Sense { pos: string[]; glosses: string[] }
+/** `glosses` are English; `meanings` are Vietnamese, by machine, and may be empty. */
+export interface Sense { pos: string[]; glosses: string[]; meanings: string[] }
 export interface Entry { headword: string; reading: string; common: boolean; senses: Sense[] }
 export interface HanViet { kanji: string; readings: string[] }
 

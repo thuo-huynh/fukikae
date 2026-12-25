@@ -160,7 +160,7 @@ test("Lookup thay chỗ danh sách, rồi trả lại đúng chỗ cuộn và đ
   const panel = await lookup();
   expect(screen.queryByRole("list", { name: "Các câu" })).toBeNull();
   expect(document.activeElement).toBe(panel);
-  for (const text of ["にわ", "niwa", "ĐÌNH", "noun", /garden; yard/]) expect(await within(panel).findByText(text)).toBeTruthy();
+  for (const text of ["にわ", "niwa", "ĐÌNH", "danh từ", "khu vườn", "sân", "Dịch máy"]) expect(await within(panel).findByText(text)).toBeTruthy();
   expect(within(panel).getByRole("button", { name: "Nghe từ này" })).toBeTruthy();
 
   await user.keyboard("{Escape}");
@@ -205,6 +205,33 @@ test("sửa cách đọc của từ trong câu này", async () => {
   await user.clear(box);
   await user.type(box, "てい{Enter}");
   expect(calls("correct_reading")).toEqual([{ lineId: 13, wordIdx: 0, reading: "てい" }]);
+});
+
+test("bấm nghĩa tiếng Việt thì nó vào ô nghĩa, tiếng Anh ẩn tới khi cần", async () => {
+  const { user, calls } = await openApp("#/study/1/13");
+  await open(user, /庭/);
+  const box = await screen.findByRole("textbox", { name: "Nghĩa của bạn" });
+  const pick = await screen.findByRole("button", { name: "khu vườn" });
+  expect(box).toHaveProperty("value", "");
+  await user.click(pick);
+  await user.click(screen.getByRole("button", { name: "sân" }));
+  await user.click(pick);
+  expect(box).toHaveProperty("value", "khu vườn; sân");
+
+  expect(screen.queryByText("garden; yard")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Xem tiếng Anh" }));
+  expect(screen.getByText("garden; yard")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Lưu từ" }));
+  expect(calls("save_word")[0]).toMatchObject({ lemma: "庭", meaningVi: "khu vườn; sân" });
+});
+
+test("từ chưa có nghĩa tiếng Việt thì hiện tiếng Anh và nói rõ", async () => {
+  const entries = [{ headword: "庭", reading: "にわ", common: false, senses: [{ pos: ["danh từ"], glosses: ["garden"], meanings: [] }] }];
+  const { user } = await openApp("#/study/1/13", { lookup: ({ lemma, reading }: Record<string, string>) => fixtures.lookup(lemma, reading, { entries }) });
+  await open(user, /庭/);
+  expect(await screen.findByText("garden")).toBeTruthy();
+  expect(screen.getByText("Từ này chưa có nghĩa tiếng Việt.")).toBeTruthy();
+  expect(screen.queryByText("Dịch máy", { selector: ".lookup *" })).toBeNull();
 });
 
 test("từ không có trong từ điển vẫn lưu được", async () => {

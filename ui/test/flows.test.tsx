@@ -16,7 +16,7 @@ test("bấm một Line trong danh sách thì sang Line đó và video tua theo",
 test("tra một từ rồi lưu kèm nghĩa của mình và câu đang học", async () => {
   const { user, calls } = await openApp("#/study/1/13");
   await user.click(within(await currentLine()).getByRole("button", { name: /庭/ }));
-  expect(await screen.findByText(/garden; yard/)).toBeTruthy();
+  expect(await screen.findByText("khu vườn")).toBeTruthy();
 
   await user.type(screen.getByLabelText(/Nghĩa .*của bạn/), "khu vườn");
   await user.click(screen.getByRole("button", { name: "Lưu từ" }));
@@ -58,7 +58,7 @@ test("phím tắt đổi câu, nhưng không chạy khi đang gõ chữ", async 
 test("lệnh lưu từ bị lỗi thì hiện câu lỗi tiếng Việt", async () => {
   const { user } = await openApp("#/study/1/13", { save_word: fails("Không ghi được vào ổ đĩa.") });
   await user.click(within(await currentLine()).getByRole("button", { name: /庭/ }));
-  await screen.findByText(/garden; yard/);
+  await screen.findByText("khu vườn");
   await user.click(screen.getByRole("button", { name: "Lưu từ" }));
   expect(await screen.findByText("Không ghi được vào ổ đĩa.")).toBeTruthy();
 });
