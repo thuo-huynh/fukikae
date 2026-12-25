@@ -1,5 +1,5 @@
 use fukikae_core::subtitle::Cue;
-use fukikae_youtube::{parse_json3, parse_player, video_id, visitor_data, Kind, YtError};
+use fukikae_youtube::{parse_json3, parse_player, parse_title, video_id, visitor_data, Kind, YtError};
 
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)).unwrap()
@@ -108,4 +108,11 @@ fn the_audio_stream_is_picked_from_the_player_response() {
 #[test]
 fn a_player_without_streams_has_no_audio() {
     assert!(parse_player(&fixture("player.json")).unwrap().best_audio().is_none());
+}
+
+#[test]
+fn the_title_is_read_from_an_oembed_answer() {
+    assert_eq!(parse_title(r#"{"title":" 京都のお寺 ","type":"video"}"#).as_deref(), Some("京都のお寺"));
+    assert_eq!(parse_title(r#"{"title":""}"#), None);
+    assert_eq!(parse_title("Too Many Requests"), None);
 }

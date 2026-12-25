@@ -18,3 +18,4 @@ The day 0.4.0 shipped, YouTube answered the app's `ANDROID_VR` player request wi
 - About 18 MB more in the download. Antivirus programs sometimes flag PyInstaller builds like `yt-dlp.exe`.
 - yt-dlp without a JavaScript runtime has fewer formats; audio-only m4a is among them. Shipping Deno is not worth 100 MB for this.
 - It can still fail on networks YouTube distrusts; the learner then sees YouTube's reason and can drop a subtitle file.
+- When YouTube limits the learner's network it answers yt-dlp with the bot check and the watch page with status 429. That is a refusal, not a network failure: the video is added without captions, with its title from YouTube's oEmbed address, and the learner is told to wait. The log keeps the reason each way gave.

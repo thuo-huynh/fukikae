@@ -95,3 +95,11 @@ fn adding_a_captionless_video_again_retries_its_captions() {
     assert!(api.has_japanese(a).unwrap());
     assert_eq!(api.study(a).unwrap().lines.len(), 1);
 }
+
+#[test]
+fn a_network_youtube_limits_is_told_to_wait_not_to_check_the_connection() {
+    for reason in ["abc: Sign in to confirm you’re not a bot. Use --cookies", "Unable to download webpage: HTTP Error 429: Too Many Requests", "http status: 429"] {
+        assert!(matches!(ApiError::youtube_audio(reason.into()), ApiError::YoutubeLimited), "{reason}");
+    }
+    assert!(matches!(ApiError::youtube_audio("abc: Private video".into()), ApiError::YoutubeAudio(_)));
+}

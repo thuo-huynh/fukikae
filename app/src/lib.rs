@@ -220,7 +220,8 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     }
     let tool = ytdlp(&app.paths, &app.models)?;
     log::info(&format!("add YouTube {id} with {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "the built-in reader".into())));
-    let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions")).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
+    let mut refused = |why: &str| log::error(&format!("YouTube {id} refused {why}"));
+    let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions"), &mut refused).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
     log::info(&format!("YouTube {id}: ja={:?} vi={}", captions.ja.as_ref().map(|(k, c)| (k, c.len())), captions.vi.is_some()));
     let source = app.with(|a| a.add_youtube(&id, captions))?;
     let _ = app.covers.send(());
