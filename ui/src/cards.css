@@ -38,9 +38,9 @@
 .review-source{display:flex;flex-direction:column;gap:10px;width:250px;text-decoration:none;font-weight:600}
 .review-source .cover{width:100%}
 .review-source:hover .small{text-decoration:underline;text-underline-offset:4px}
-/* YouTube asks for at least 200 px each way, with nothing over the player. */
-.yt-clip{width:356px;height:200px;border-radius:var(--r-s);overflow:hidden;background:var(--screen)}
-.yt-clip>div,.yt-clip iframe{display:block;width:100%;height:100%}
+/* YouTube asks for at least 200 px each way, with nothing over the player.
+   The player fills its nearest positioned box (.yt-frame): without `relative` it covers the page. */
+.yt-clip{position:relative;width:356px;height:200px;border-radius:var(--r-s);overflow:hidden;background:var(--screen)}
 .grades{position:sticky;bottom:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .grade{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:72px;padding:10px 20px;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface);text-align:left}
 .grade:hover{border-color:var(--accent-text);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
