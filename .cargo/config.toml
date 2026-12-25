@@ -1,0 +1,3 @@
+# Tests split Lines with the UniDic the app downloads; scripts/fetch-unidic.sh puts it there.
+[env]
+FUKIKAE_UNIDIC = { value = "target/unidic/lindera-unidic", relative = true }

@@ -54,6 +54,7 @@ export const home = (more: Partial<Home> = {}): Home => ({
 export const study = (more: Partial<Study["source"]> = {}, lines: Line[] = LINES): Study => ({
   source: { id: 1, title: "京都の古いお寺", kind: "localVideo", mediaPath: "C:\\video\\kyoto.mp4", durationMs: 20_000, offsetMs: 0, progressLineId: null, jaOrigin: "file", viOrigin: "machine", ...more },
   lines,
+  hasWords: true,
 });
 
 export const saved = (more: Partial<SavedWord> = {}): SavedWord => ({

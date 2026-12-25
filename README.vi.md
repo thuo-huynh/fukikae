@@ -29,6 +29,7 @@
 - **Sửa một lần là giữ**: sửa cách đọc hoặc câu dịch tiếng Việt, bản sửa của bạn luôn được ưu tiên.
 - **Shadowing**: nghe câu, bấm `S` rồi nói theo, nghe lại giọng mình cạnh câu gốc. Giữ 3 bản ghi gần nhất mỗi câu.
 - **Luyện nghe (nghe chép)**: câu tiếng Nhật bị ẩn, bạn gõ lại điều nghe được bằng kana hoặc kanji, app chỉ ra phần đúng, phần sai.
+- **Bộ cài nhẹ, phần còn lại app tự tải ngầm**: lần mở đầu app tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF (khoảng 170 MB) trước, rồi tới các mô hình bên dưới. Mở thứ gì mà phần của nó chưa tải xong thì app báo và tự chạy tiếp khi xong.
 - **Mô hình offline (app tự tải ở lần mở đầu, khoảng 1,6 GB, không phải cài gì thêm)**: Whisper tự tạo phụ đề Nhật cho video chưa có phụ đề (khoảng 570 MB), NLLB dịch máy sang tiếng Việt cho câu chưa có bản dịch (khoảng 900 MB, ghi rõ *Dịch máy*, bản bạn sửa luôn được ưu tiên), VOICEVOX đọc từ và câu cho PDF, văn bản, thẻ ôn (khoảng 90 MB). Tải một lần, dùng không cần mạng, tải dở thì tải tiếp được.
 - **Ôn tập**: mặt trước là câu gốc, nghe lại đoạn video, rồi chấm Lại / Khó / Được / Dễ. Bạn chọn số thẻ mỗi ngày.
 - **Từ đã lưu**: tìm, lọc, sửa nghĩa, mở lại đúng câu bạn đã gặp từ đó.
@@ -49,7 +50,7 @@
 
 ## Cài đặt
 
-Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. Đã kèm sẵn ffmpeg, yt-dlp, pdfium, onnxruntime và từ điển.
+Tải `Fukikae_x.y.z_x64_en-US.msi` hoặc `Fukikae_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Fukikae_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 

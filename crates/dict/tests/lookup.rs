@@ -5,7 +5,7 @@ fn dict() -> Dictionary {
     let fx = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let out = std::env::temp_dir().join(format!("fukikae-dict-{}-{:?}.sqlite", std::process::id(), std::thread::current().id()));
     let _ = std::fs::remove_file(&out);
-    build(&fx.join("jmdict.json"), &fx.join("Unihan_Readings.txt"), &out).unwrap();
+    build(&fx.join("jmdict.json"), &out).unwrap();
     Dictionary::open(&out).unwrap()
 }
 
@@ -30,8 +30,8 @@ fn a_kana_only_lemma_finds_the_kanji_entry() {
 #[test]
 fn han_viet_is_given_per_kanji_in_capitals() {
     let d = dict();
-    assert_eq!(d.han_viet("発見").unwrap(), vec![('発', vec!["PHÁT".to_string()]), ('見', vec!["KIẾN".into(), "HIỆN".into()])]);
-    assert_eq!(d.han_viet("お寺").unwrap(), vec![('寺', vec!["TỰ".to_string()])]);
+    assert_eq!(d.han_viet("発見").unwrap(), vec![('見', vec!["KIẾN".to_string()])], "Unihan has no reading for 発");
+    assert_eq!(d.han_viet("お庭").unwrap(), vec![('庭', vec!["ĐÌNH".to_string()])]);
 }
 
 #[test]

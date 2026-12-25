@@ -5,7 +5,7 @@ use fukikae_api::Api;
 fn a_fourth_recording_removes_the_oldest_file() {
     let d = std::env::temp_dir().join(format!("fukikae-api-shadow-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
-    let api = Api::open(&d, None).unwrap();
+    let api = Api::open(&d).unwrap();
     let id = api.add_text("", "春が来た。").unwrap();
     let line = api.study(id).unwrap().lines[0].id;
 
@@ -23,13 +23,13 @@ fn recordings_survive_reopening_and_go_with_their_source() {
     let d = std::env::temp_dir().join(format!("fukikae-api-shadow2-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     let (id, line, path) = {
-        let api = Api::open(&d, None).unwrap();
+        let api = Api::open(&d).unwrap();
         let id = api.add_text("", "春が来た。").unwrap();
         let line = api.study(id).unwrap().lines[0].id;
         let r = api.save_recording(line, b"webm").unwrap();
         (id, line, r.path)
     };
-    let api = Api::open(&d, None).unwrap();
+    let api = Api::open(&d).unwrap();
     assert_eq!(api.recordings(line).unwrap()[0].path, path);
     api.delete_source(id, std::path::Path::new("cache")).unwrap();
     assert!(!std::path::Path::new(&path).exists());

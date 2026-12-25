@@ -64,7 +64,8 @@ export interface Source {
   viOrigin: Origin | null;
 }
 
-export interface Study { source: Source; lines: Line[] }
+/** Without `hasWords` the app cannot split Lines yet, and their `words` are empty. */
+export interface Study { source: Source; lines: Line[]; hasWords: boolean }
 
 export interface Sense { pos: string[]; glosses: string[] }
 export interface Entry { headword: string; reading: string; common: boolean; senses: Sense[] }
@@ -106,7 +107,7 @@ export interface Found {
   words: { id: number; lemma: string; reading: string; meaningVi: string }[];
 }
 
-export interface DataInfo { dataDir: string; hasDictionary: boolean; version: string }
+export interface DataInfo { dataDir: string; version: string }
 
 /** Keys and valid values: crates/api/src/settings.rs. */
 export type Settings = Record<
@@ -123,18 +124,22 @@ export interface Dictation { chunks: { surface: string; reading: string; ok: boo
 export interface Recording { id: number; path: string }
 
 export type ModelState = "missing" | "partial" | "ready";
+/** What the app downloads because it needs it itself (ADR 0015). */
+export type PartId = "words" | "dictionary" | "ytdlp" | "pdf" | "ffmpeg";
 export interface ModelInfo {
-  id: "speech" | "translation" | "voice";
+  id: PartId | "speech" | "translation" | "voice";
   name: string;
   purpose: string;
   size: number;
   done: number;
   state: ModelState;
+  /** The app needs it: it cannot be removed. */
+  part: boolean;
   /** Removed or paused by the learner: not downloaded automatically. */
   held: boolean;
 }
 
-/** The automatic download of the Models (ADR 0010). */
+/** The automatic download of the Parts and Models (ADR 0010, 0015). */
 export interface AutoDownload {
   state: "idle" | "downloading" | "waitingNetwork" | "noSpace" | "paused" | "failed";
   id: ModelInfo["id"] | null;

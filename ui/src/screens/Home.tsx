@@ -34,7 +34,7 @@ function Welcome({ importer }: { importer: Importer }) {
           <span className="muted">Mỗi thẻ ôn mở lại đúng câu bạn đã gặp từ đó.</span>
         </li>
       </ul>
-      <p className="muted small">Lần đầu mở app, phần tạo phụ đề, dịch và giọng đọc tự tải về, khoảng 1,6 GB. Bạn không phải cài gì thêm và học được ngay trong lúc chờ.</p>
+      <p className="muted small">Lần đầu mở app, Fukikae tự tải ngầm những phần còn lại: từ điển, bộ xử lý video và YouTube trước (khoảng 170 MB), rồi tới phần tạo phụ đề, dịch và giọng đọc (khoảng 1,6 GB). Phần nào chưa xong app sẽ báo. Bạn không phải cài gì thêm.</p>
     </main>
   );
 }
@@ -52,7 +52,7 @@ function Continue({ data }: { data: HomeData }) {
       {line ? (
         <>
           <p className="hero-ja ja" lang="ja">
-            <JaLine words={line.words} />
+            <JaLine ja={line.ja} words={line.words} />
           </p>
           {line.vi && (
             <p className="hero-vi">

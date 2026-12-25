@@ -29,7 +29,7 @@ fn add(api: &Api, file: &Path, cache: &Path) -> i64 {
 fn an_hevc_video_is_studied_at_once_and_plays_its_copy_once_converted() {
     let dir = workdir("hevc");
     let (cache, ff) = (dir.join("cache"), Ffmpeg::from_path());
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let file = video(&dir, "libx265");
     let (first, second) = (add(&api, &file, &cache), add(&api, &file, &cache));
 
@@ -54,7 +54,7 @@ fn an_hevc_video_is_studied_at_once_and_plays_its_copy_once_converted() {
 fn a_copy_that_was_cleaned_away_is_made_again() {
     let dir = workdir("gone");
     let (cache, ff) = (dir.join("cache"), Ffmpeg::from_path());
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let file = video(&dir, "libx264");
     let id = add(&api, &file, &cache);
     let files = api.video_files(id).unwrap();

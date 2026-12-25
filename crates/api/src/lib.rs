@@ -12,6 +12,7 @@ use wana_kana::ConvertJapanese;
 
 pub mod import;
 pub mod models;
+pub mod parts;
 mod covers;
 mod reminder;
 mod search;
@@ -38,8 +39,10 @@ pub enum ApiError {
     PdfNoText,
     #[error("Không mở được PDF: {0}")]
     Pdf(String),
-    #[error("Thiếu thư viện đọc PDF (pdfium.dll) cạnh Fukikae.exe. Cài lại app hoặc giải nén lại bản portable.")]
-    PdfLibrary,
+    #[error("Không mở được bộ đọc PDF: {0}")]
+    PdfLibrary(String),
+    #[error("Chưa tải xong {0} nên chưa dùng được. App đang tải ngầm, xong là dùng được ngay.")]
+    PartMissing(&'static str),
     #[error("Bài đọc PDF hay văn bản không thêm phụ đề được. Mở một video hoặc link YouTube để thêm phụ đề.")]
     SubtitlesOnDocument,
     #[error("Link này không phải video YouTube. Dán link dạng youtube.com/watch?v=… hoặc youtu.be/…")]
@@ -116,20 +119,37 @@ pub struct Api {
     data_dir: std::path::PathBuf,
     store: Store,
     dict: Option<Dictionary>,
-    analyzer: Analyzer,
+    /// Splits Lines into Words; `None` until UniDic is downloaded.
+    analyzer: Option<Analyzer>,
     covers: std::path::PathBuf,
 }
 
 impl Api {
-    /// Opens (or creates) `fukikae.sqlite` in `data_dir`. Without a dictionary, Lookups return no entries.
-    pub fn open(data_dir: &Path, dict: Option<&Path>) -> Result<Api> {
+    /// Opens (or creates) `fukikae.sqlite` in `data_dir`. The dictionaries come later: without them
+    /// Lookups return no entries and Lines have no Words.
+    pub fn open(data_dir: &Path) -> Result<Api> {
         std::fs::create_dir_all(data_dir).map_err(|e| ApiError::File { path: data_dir.display().to_string(), reason: e.to_string() })?;
         let store = Store::open(&data_dir.join("fukikae.sqlite"))?;
-        let dict = match dict {
-            Some(p) if p.exists() => Some(Dictionary::open(p)?),
-            _ => None,
-        };
-        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)?, covers: std::env::temp_dir().join("fukikae-covers") })
+        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict: None, analyzer: None, covers: std::env::temp_dir().join("fukikae-covers") })
+    }
+
+    pub fn load_dictionary(&mut self, file: &Path) -> Result<()> {
+        self.dict = Some(Dictionary::open(file)?);
+        Ok(())
+    }
+
+    /// `unidic` is lindera's UniDic folder.
+    pub fn load_words(&mut self, unidic: &Path) -> Result<()> {
+        self.analyzer = Some(Analyzer::open(unidic).map_err(ApiError::Analyzer)?);
+        Ok(())
+    }
+
+    pub fn has_dictionary(&self) -> bool {
+        self.dict.is_some()
+    }
+
+    pub fn has_words(&self) -> bool {
+        self.analyzer.is_some()
     }
 
     // ---------- sources ----------
@@ -158,7 +178,7 @@ impl Api {
         let lines = pdf.lines(path).map_err(|e| match e {
             PdfError::Vertical => ApiError::PdfVertical,
             PdfError::NoText => ApiError::PdfNoText,
-            PdfError::Library(_) => ApiError::PdfLibrary,
+            PdfError::Library(e) => ApiError::PdfLibrary(e),
             e => ApiError::Pdf(e.to_string()),
         })?;
         if fukikae_core::language::detect(&lines.iter().map(|l| l.text.as_str()).collect::<String>()) != Some(Lang::Ja) {
@@ -388,12 +408,14 @@ impl Api {
                 vi_origin: lib.vi_origin.map(Into::into),
             },
             lines,
+            has_words: self.has_words(),
         })
     }
 
-    /// Words of a Line with the learner's Reading corrections applied.
+    /// Words of a Line with the learner's Reading corrections applied. Empty until UniDic is here.
     fn words(&self, line_id: i64, text: &str) -> Result<Vec<WordDto>> {
-        let mut words = self.analyzer.analyze(text);
+        let Some(analyzer) = &self.analyzer else { return Ok(Vec::new()) };
+        let mut words = analyzer.analyze(text);
         for (idx, reading) in self.store.reading_corrections(line_id)? {
             if let Some(w) = words.get_mut(idx) {
                 *w = w.clone().with_reading(&reading);
@@ -405,13 +427,14 @@ impl Api {
     /// Checks a Dictation answer against a Line (Reading corrections included).
     pub fn dictation(&self, line_id: i64, typed: &str) -> Result<DictationDto> {
         let text = self.store.line_text(line_id)?;
-        let mut words = self.analyzer.analyze(&text);
+        let analyzer = self.analyzer.as_ref().ok_or_else(|| parts::missing("words"))?;
+        let mut words = analyzer.analyze(&text);
         for (idx, reading) in self.store.reading_corrections(line_id)? {
             if let Some(w) = words.get_mut(idx) {
                 *w = w.clone().with_reading(&reading);
             }
         }
-        let r = fukikae_core::dictation::check(&words, typed, &self.analyzer);
+        let r = fukikae_core::dictation::check(&words, typed, analyzer);
         Ok(DictationDto {
             correct: r.correct,
             total: r.total,
@@ -458,7 +481,7 @@ impl Api {
             .into_iter()
             .find(|w| w.lemma == lemma && w.reading == reading)
             .map(|w| SavedRefDto { id: w.id, meaning_vi: w.meaning_vi });
-        Ok(LookupDto { lemma: lemma.into(), reading: reading.into(), romaji: romaji(reading), entries, han_viet, saved, has_dictionary: self.dict.is_some() })
+        Ok(LookupDto { lemma: lemma.into(), reading: reading.into(), romaji: romaji(reading), entries, han_viet, saved, has_dictionary: self.has_dictionary() })
     }
 
     pub fn save_word(&self, lemma: &str, reading: &str, meaning_vi: &str, line_id: i64, at_ms: Option<i64>) -> Result<i64> {

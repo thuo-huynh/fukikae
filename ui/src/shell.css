@@ -7,6 +7,8 @@
 .brand [lang]{font-size:18px;color:var(--accent-text)}
 .sample-tag{padding:3px 10px;border:1px dashed var(--mute);border-radius:var(--r-full);color:var(--mute);font-size:13px;font-weight:600}
 .main{min-width:0;min-height:0;overflow:auto;position:relative}
+.app-study .main{display:flex;flex-direction:column}
+.app-study .main>.study{flex:1;min-height:0}
 
 .sidebar{display:flex;flex-direction:column;gap:2px;min-height:0;padding:8px 12px 14px;overflow:auto}
 .nav{position:relative;display:flex;align-items:center;gap:14px;min-height:44px;padding:0 14px;border-radius:var(--r-s);color:var(--mute);font-size:16px;font-weight:600;text-decoration:none}
@@ -41,7 +43,8 @@
 .toast :focus-visible{outline-color:var(--bg)}
 .crash-note{position:fixed;right:20px;bottom:20px;z-index:55;width:min(440px,calc(100vw - 40px));display:flex;flex-direction:column;gap:10px;padding:20px 22px;border:1px solid var(--danger);border-radius:var(--r-m);background:var(--surface);box-shadow:var(--shadow)}
 .crash-note ul{margin:0;padding-left:20px;word-break:break-word}
-.drop-veil{position:fixed;inset:0;z-index:65;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.drop-veil{position:fixed;inset:0;z-index:65;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 95%,transparent)}
+.drop-veil .model-offer{margin:16px 0;text-align:start}
 .drop-veil .state{width:min(620px,calc(100vw - 64px));padding:64px 40px;border:2px dashed var(--accent-text);border-radius:var(--r-l)}
 @keyframes fade{from{opacity:0}}
 

@@ -2,7 +2,7 @@
 
     python scripts/check_dlls.py FOLDER [FOLDER...]
 
-Each folder is one installed copy of the app. Build machines have the Visual C++ runtime
+Each folder is one installed copy of the app, or one Part it downloaded. Build machines have the Visual C++ runtime
 in System32, so "it starts here" proves nothing: 0.4.2 shipped without MSVCP140.dll.
 Needs `pip install pefile`.
 """
@@ -28,8 +28,8 @@ def imports(path):
 def missing(folder):
     # $PLUGINSDIR is the installer's own scratch folder, not part of the app.
     files = [p for p in Path(folder).rglob("*") if p.suffix.lower() in (".exe", ".dll") and "$PLUGINSDIR" not in p.parts]
-    if not any(p.name.lower() == "fukikae.exe" for p in files):
-        sys.exit(f"{folder}: fukikae.exe not found")
+    if not files:
+        sys.exit(f"{folder}: no program or DLL found")
     shipped = {p.name.lower() for p in files}
     for p in files:
         for dll in sorted(set(imports(p)) - shipped):

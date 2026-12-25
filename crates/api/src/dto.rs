@@ -177,6 +177,8 @@ pub struct LineDto {
 pub struct StudyDto {
     pub source: SourceDto,
     pub lines: Vec<LineDto>,
+    /// False until the app can split Lines into Words.
+    pub has_words: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

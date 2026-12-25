@@ -3,6 +3,7 @@
 //! Pipeline: UniDic morphemes -> set phrases -> word grouping -> roles.
 
 use std::borrow::Cow;
+use std::path::Path;
 
 use lindera::dictionary::load_dictionary;
 use lindera::mode::Mode;
@@ -67,8 +68,9 @@ pub struct Analyzer {
 }
 
 impl Analyzer {
-    pub fn new() -> Result<Self, String> {
-        let dictionary = load_dictionary("embedded://unidic").map_err(|e| e.to_string())?;
+    /// Opens lindera's UniDic folder. The big files are mapped, not read, so this is quick.
+    pub fn open(unidic: &Path) -> Result<Self, String> {
+        let dictionary = load_dictionary(&unidic.to_string_lossy()).map_err(|e| e.to_string())?;
         Ok(Analyzer { segmenter: Segmenter::new(Mode::Normal, dictionary, None) })
     }
 

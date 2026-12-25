@@ -8,10 +8,9 @@ use std::time::Duration;
 
 use chrono::Utc;
 use fukikae_api::{import, Api, ApiError, ClipDto, Grade, HomeDto, LibraryItemDto, LookupDto, ReviewCardDto, SavedWordDto, StudyDto};
-use fukikae_media::Ffmpeg;
 use serde::Serialize;
 use fukikae_api::models::{model_list, AutoDto, AutoState, ModelDto};
-use fukikae_api::CaptionMedia;
+use fukikae_api::{parts, CaptionMedia};
 use fukikae_models::{Models, Plan, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
@@ -25,13 +24,17 @@ type Res<T> = Result<T, ApiError>;
 struct Paths {
     data: PathBuf,
     cache: PathBuf,
-    dict: Option<PathBuf>,
 }
 
 impl Paths {
-    /// Opens the database, with its dictionary and covers.
-    fn api(&self) -> Res<Api> {
-        Ok(Api::open(&self.data, self.dict.as_deref())?.with_covers(self.covers()))
+    /// Opens the database, with its covers and the dictionaries already downloaded.
+    fn api(&self, models: &Models) -> Res<Api> {
+        let mut api = Api::open(&self.data)?.with_covers(self.covers());
+        // A dictionary that does not open must not keep the learner from their library.
+        if let Err(e) = api.load_parts(models) {
+            log::error(&format!("dictionaries: {e}"));
+        }
+        Ok(api)
     }
 
     /// Pictures of the library.
@@ -49,7 +52,6 @@ struct App {
     /// `None` only while a backup is being restored.
     api: Mutex<Option<Api>>,
     paths: Paths,
-    ffmpeg: Ffmpeg,
     models: Arc<Models>,
     /// Pause flag of each Model being downloaded.
     downloads: Downloads,
@@ -143,36 +145,28 @@ impl App {
     }
 }
 
-/// ffmpeg ships next to the executable in the installer (Tauri sidecar); in development it comes from PATH.
-fn ffmpeg() -> Ffmpeg {
-    let exe = |name: &str| std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))));
-    match (exe("ffmpeg"), exe("ffprobe")) {
-        (Some(f), Some(p)) if f.exists() && p.exists() => Ffmpeg::new(f, p),
-        _ => Ffmpeg::from_path(),
-    }
-}
-
-/// yt-dlp (ADR 0009). The installer puts `yt-dlp.exe` next to the app, which may not be
-/// writable, so it runs from a copy in the data folder that `-U` can update. A newer copy
-/// shipped by an app update replaces it. In development it comes from PATH.
-fn ytdlp(paths: &Paths) -> Option<fukikae_api::YtDlp> {
+/// yt-dlp (ADR 0009). It runs from a copy of the downloaded Part, because `-U` changes the file.
+/// A newer download replaces the copy. In development it comes from PATH.
+fn ytdlp(paths: &Paths, models: &Models) -> Res<Option<fukikae_api::YtDlp>> {
     let name = format!("yt-dlp{}", std::env::consts::EXE_SUFFIX);
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let bundled = dir.join(&name);
-    let ffmpeg_dir = dir.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX)).exists().then(|| dir.clone());
-    if bundled.exists() {
-        let copy = paths.data.join("tools").join(&name);
-        let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
-        if modified(&copy).is_none() || modified(&bundled) > modified(&copy) {
-            let ok = std::fs::create_dir_all(copy.parent()?).and_then(|_| std::fs::copy(&bundled, &copy)).is_ok();
-            if !ok {
-                return Some(fukikae_api::YtDlp { exe: bundled, ffmpeg_dir });
-            }
-        }
-        return Some(fukikae_api::YtDlp { exe: copy, ffmpeg_dir });
+    if !cfg!(windows) {
+        let on_path = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).map(|d| d.join(&name)).find(|p| p.is_file()));
+        return Ok(on_path.map(|exe| fukikae_api::YtDlp { exe, ffmpeg_dir: None }));
     }
-    let on_path = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).map(|d| d.join(&name)).find(|p| p.is_file()))?;
-    Some(fukikae_api::YtDlp { exe: on_path, ffmpeg_dir })
+    let ffmpeg_dir = parts::ffmpeg_dir(models);
+    let copy = paths.data.join("tools").join(&name);
+    let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let Some(downloaded) = parts::ytdlp(models) else {
+        // Left by an earlier version of the app.
+        return if copy.exists() { Ok(Some(fukikae_api::YtDlp { exe: copy, ffmpeg_dir })) } else { Err(parts::missing("ytdlp")) };
+    };
+    if modified(&copy).is_none() || modified(&downloaded) > modified(&copy) {
+        let copied = std::fs::create_dir_all(paths.data.join("tools")).and_then(|_| std::fs::copy(&downloaded, &copy));
+        if copied.is_err() {
+            return Ok(Some(fukikae_api::YtDlp { exe: downloaded, ffmpeg_dir }));
+        }
+    }
+    Ok(Some(fukikae_api::YtDlp { exe: copy, ffmpeg_dir }))
 }
 
 /// Lets the webview load one video or PDF file. Only those extensions, so a crafted backup
@@ -198,23 +192,16 @@ fn library(app: State<App>) -> Res<Vec<LibraryItemDto>> {
 /// Imports one video with its subtitle files. Probing and remuxing run without holding the database.
 #[tauri::command(async)]
 fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<i64> {
-    let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.media())?;
+    let prepared = import::prepare(&parts::ffmpeg(&app.models)?, &paths, &app.paths.media())?;
     allow_media(&handle, &prepared.media_path.display().to_string());
     let id = app.with(|a| a.add_import(prepared))?;
     let _ = app.covers.send(());
     Ok(id)
 }
 
-/// pdfium ships next to the executable; in development set FUKIKAE_PDFIUM to its folder.
-fn pdf() -> Res<fukikae_doc::Pdf> {
-    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
-    let dir = std::env::var_os("FUKIKAE_PDFIUM").map(PathBuf::from).or(beside);
-    fukikae_doc::Pdf::load(dir.as_deref()).map_err(|_| ApiError::PdfLibrary)
-}
-
 #[tauri::command(async)]
 fn import_pdf(handle: AppHandle, app: State<App>, path: PathBuf) -> Res<i64> {
-    let pdf = pdf()?;
+    let pdf = fukikae_doc::Pdf::load(Some(&parts::pdf(&app.models)?)).map_err(|e| ApiError::PdfLibrary(e.to_string()))?;
     let id = app.with(|a| a.add_pdf(&pdf, &path))?;
     allow_media(&handle, &path.display().to_string());
     Ok(id)
@@ -232,7 +219,7 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     if let Some(existing) = app.with(|a| Ok(a.find_youtube(&id)?.filter(|&s| a.has_japanese(s).unwrap_or(false))))? {
         return Ok(existing);
     }
-    let tool = ytdlp(&app.paths);
+    let tool = ytdlp(&app.paths, &app.models)?;
     log::info(&format!("add YouTube {id} with {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "the built-in reader".into())));
     let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions")).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
     log::info(&format!("YouTube {id}: ja={:?} vi={}", captions.ja.as_ref().map(|(k, c)| (k, c.len())), captions.vi.is_some()));
@@ -470,13 +457,12 @@ const WINDOW_COLOR: &str = "window-color.txt";
 #[serde(rename_all = "camelCase")]
 struct DataInfo {
     data_dir: String,
-    has_dictionary: bool,
     version: &'static str,
 }
 
 #[tauri::command(async)]
 fn data_info(app: State<App>) -> DataInfo {
-    DataInfo { data_dir: app.paths.data.display().to_string(), has_dictionary: app.paths.dict.is_some(), version: env!("CARGO_PKG_VERSION") }
+    DataInfo { data_dir: app.paths.data.display().to_string(), version: env!("CARGO_PKG_VERSION") }
 }
 
 #[tauri::command(async)]
@@ -521,9 +507,9 @@ fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
     let restored = Api::restore(&app.paths.data, &from);
     // Reopen whatever is in the folder now (the backup, or the old data if restore failed).
     // One retry covers a file Windows still holds for a moment.
-    let reopened = app.paths.api().or_else(|_| {
+    let reopened = app.paths.api(&app.models).or_else(|_| {
         std::thread::sleep(std::time::Duration::from_millis(300));
-        app.paths.api()
+        app.paths.api(&app.models)
     })?;
     *guard = Some(reopened);
     let _ = app.covers.send(());
@@ -570,6 +556,9 @@ fn run_download(handle: &AppHandle, models: &Models, downloads: &Downloads, id: 
             },
             pause,
         );
+        if res.is_ok() {
+            settle(handle, models, id);
+        }
         let mut running = downloads.lock().unwrap_or_else(|p| p.into_inner());
         // Paused, but the pause was taken back meanwhile: go on.
         if matches!(res, Err(fukikae_models::Error::Paused)) && !pause.load(Ordering::SeqCst) {
@@ -577,6 +566,24 @@ fn run_download(handle: &AppHandle, models: &Models, downloads: &Downloads, id: 
         }
         running.remove(id);
         return res;
+    }
+}
+
+/// Puts a Part that has arrived to use, without a restart.
+fn settle(handle: &AppHandle, models: &Models, id: &str) {
+    let app = handle.state::<App>();
+    let used = parts::prepare(models, id).and_then(|()| match app.api.lock().unwrap_or_else(|p| p.into_inner()).as_mut() {
+        Some(api) => api.load_parts(models),
+        // A backup is being restored: the database opens again with every Part.
+        None => Ok(false),
+    });
+    match used {
+        Ok(true) => log::info(&format!("{id} in use")),
+        Ok(false) => {}
+        Err(e) => log::error(&format!("{id}: {e}")),
+    }
+    if id == "ffmpeg" {
+        let _ = app.covers.send(());
     }
 }
 
@@ -644,7 +651,7 @@ fn model_auto_resume(app: State<App>) -> Res<()> {
     Ok(())
 }
 
-/// Downloads every Model that is missing and not held, one after another (ADR 0010).
+/// Downloads every Part and Model that is missing and not held, one after another (ADR 0010).
 /// Lives as long as the app; `woken` tells it that something changed.
 fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, status: Arc<Mutex<AutoDto>>, woken: Receiver<()>) {
     let publish = |dto: AutoDto| {
@@ -657,6 +664,8 @@ fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, s
     let state = |s: AutoState| AutoDto::new(s, &models);
     let mut network_failures = 0u32;
     let mut corrupt = 0u32;
+    // The app closed between a download and its last step.
+    settle(&handle, &models, "dictionary");
     loop {
         while woken.try_recv().is_ok() {}
         let pause = Arc::new(AtomicBool::new(false));
@@ -749,23 +758,26 @@ fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, s
 
 /// Makes the covers that are missing, one at a time, whenever `woken` says a Source was added.
 /// A cover that fails is left for the next start of the app: the library shows a plain one.
-fn make_covers(handle: AppHandle, ffmpeg: Ffmpeg, woken: Receiver<()>) {
+fn make_covers(handle: AppHandle, models: Arc<Models>, woken: Receiver<()>) {
     // The window and the learner's first clicks come before covers of older Sources.
     std::thread::sleep(Duration::from_secs(3));
     let mut failed = std::collections::HashSet::new();
     loop {
         while woken.try_recv().is_ok() {}
-        for job in with_api(&handle, |a| a.missing_covers()).unwrap_or_default() {
-            if failed.contains(&job.source_id) {
-                continue;
-            }
-            match job.make(&ffmpeg) {
-                Ok(()) => {
-                    let _ = handle.emit("cover-ready", job.source_id);
+        // Without ffmpeg there is nothing to do yet; `settle` wakes this up when it has arrived.
+        if let Ok(ffmpeg) = parts::ffmpeg(&models) {
+            for job in with_api(&handle, |a| a.missing_covers()).unwrap_or_default() {
+                if failed.contains(&job.source_id) {
+                    continue;
                 }
-                Err(e) => {
-                    log::error(&format!("cover of source {}: {e}", job.source_id));
-                    failed.insert(job.source_id);
+                match job.make(&ffmpeg) {
+                    Ok(()) => {
+                        let _ = handle.emit("cover-ready", job.source_id);
+                    }
+                    Err(e) => {
+                        log::error(&format!("cover of source {}: {e}", job.source_id));
+                        failed.insert(job.source_id);
+                    }
                 }
             }
         }
@@ -779,13 +791,17 @@ fn make_covers(handle: AppHandle, ffmpeg: Ffmpeg, woken: Receiver<()>) {
 #[tauri::command(async)]
 fn cover_color(app: State<App>, source_id: i64) -> Res<Option<String>> {
     // A cover not there yet is no error: the theme's own accent stays.
-    app.with(|a| a.cover_color(source_id, &app.ffmpeg))
+    let Ok(ffmpeg) = parts::ffmpeg(&app.models) else { return Ok(None) };
+    app.with(|a| a.cover_color(source_id, &ffmpeg))
 }
 
 #[tauri::command(async)]
 fn model_remove(app: State<App>, id: String) -> Res<()> {
     if app.downloads.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&id) {
         return Err(ApiError::Busy("Đang tải mô hình này. Tạm dừng trước khi xoá.".into()));
+    }
+    if app.models.registry().models.iter().any(|m| m.part && m.id == id) {
+        return Err(ApiError::Busy("Fukikae cần phần này để chạy nên không xoá được.".into()));
     }
     let job = match id.as_str() {
         "speech" => Some("captions"),
@@ -872,7 +888,7 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
     if app.models.ready("speech").is_none() {
         return Err(ApiError::ModelMissing(SPEECH_NAME.into()));
     }
-    let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), app.ffmpeg.clone());
+    let (models, engines, ffmpeg) = (app.models.clone(), app.engines.clone(), parts::ffmpeg(&app.models)?);
     spawn_job(handle, &app, "captions", source_id, move |h, cancel, step| {
         // Audio and model first, so a failure there leaves no empty Track behind.
         let media = with_api(h, |a| a.caption_media(source_id))?;
@@ -886,7 +902,7 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
                 let state = h.state::<App>();
                 let dir = state.paths.cache.join("youtube-audio");
                 let mut last = 0u64;
-                let tool = ytdlp(&state.paths);
+                let tool = ytdlp(&state.paths, &state.models)?;
                 step.set(&format!("lấy âm thanh YouTube {id} bằng {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "bộ đọc có sẵn".into())));
                 let file = fukikae_api::youtube_audio(
                     &id,
@@ -947,14 +963,15 @@ fn make_captions(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> 
 #[tauri::command(async)]
 fn needs_conversion(app: State<App>, source_id: i64) -> Res<bool> {
     let files = app.with(|a| a.video_files(source_id))?;
-    Ok(files.need_conversion(&app.ffmpeg))
+    // Without ffmpeg the window just tries; the UI asks again when ffmpeg has arrived.
+    Ok(parts::ffmpeg(&app.models).is_ok_and(|f| files.need_conversion(&f)))
 }
 
 /// Re-encodes a local video to H.264 in the cache, then plays that copy (ADR 0011).
 #[tauri::command(async)]
 fn convert_video(handle: AppHandle, app: State<App>, source_id: i64) -> Res<()> {
     let files = app.with(|a| a.video_files(source_id))?;
-    let ffmpeg = app.ffmpeg.clone();
+    let ffmpeg = parts::ffmpeg(&app.models)?;
     spawn_job(handle, &app, "convert", source_id, move |h, cancel, _| {
         let cache = h.state::<App>().paths.media();
         let mut last = 0u64;
@@ -1092,44 +1109,33 @@ pub fn run() {
                 let _ = window.set_background_color(Some(last.as_deref().and_then(color).unwrap_or(tauri::window::Color(11, 10, 14, 255))));
             }
             let cache = app.path().app_cache_dir()?;
-            let dict = app
-                .path()
-                .resource_dir()
-                .ok()
-                .map(|d| d.join("dict.sqlite"))
-                .filter(|p| p.exists())
-                .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
-            let paths = Paths { data, cache, dict };
-            let api = paths.api()?;
-            let data = &paths.data;
+            let paths = Paths { data, cache };
+            let models = Arc::new(Models::new(paths.data.join("models"), Registry::builtin()));
+            let api = paths.api(&models)?;
             // Only pictures the app made itself live there.
             let _ = app.asset_protocol_scope().allow_directory(paths.covers(), false);
-            let models = Arc::new(Models::new(data.join("models"), Registry::builtin()));
             let auto = Arc::new(Mutex::new(AutoDto::new(AutoState::Idle, &models)));
             let (wake, woken) = std::sync::mpsc::channel();
             let downloads = Downloads::default();
-            {
-                let (handle, models, downloads, auto) = (app.handle().clone(), models.clone(), downloads.clone(), auto.clone());
-                std::thread::spawn(move || auto_download(handle, models, downloads, auto, woken));
-            }
             let (covers, covers_woken) = std::sync::mpsc::channel();
             {
-                let handle = app.handle().clone();
-                std::thread::spawn(move || make_covers(handle, ffmpeg(), covers_woken));
+                let (handle, models) = (app.handle().clone(), models.clone());
+                std::thread::spawn(move || make_covers(handle, models, covers_woken));
             }
             app.manage(App {
                 api: Mutex::new(Some(api)),
                 paths,
-                ffmpeg: ffmpeg(),
-                models,
-                downloads,
-                auto,
+                models: models.clone(),
+                downloads: downloads.clone(),
+                auto: auto.clone(),
                 wake,
                 covers,
                 engines: Arc::default(),
                 full_place: Mutex::default(),
                 jobs: Arc::default(),
             });
+            let handle = app.handle().clone();
+            std::thread::spawn(move || auto_download(handle, models, downloads, auto, woken));
             desktop::start(app.handle());
             Ok(())
         })

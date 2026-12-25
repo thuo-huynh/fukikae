@@ -3,6 +3,7 @@ import { api, errorText } from "../api";
 import { Icon } from "../Icons";
 import type { Lookup as Found, Word } from "../types";
 import { useToast } from "../ui";
+import { ModelOffer, useModelReady } from "./Jobs";
 import { useVoice } from "./Voice";
 
 /** Each one may fail with the error Rust sent; the Lookup says it. */
@@ -25,6 +26,8 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
   const [busy, setBusy] = useState(false);
   const voice = useVoice();
   const toast = useToast();
+  // A dictionary that arrives while the Lookup is open is asked at once.
+  const dictionaryReady = useModelReady("dictionary");
 
   useEffect(() => {
     let live = true;
@@ -40,7 +43,7 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
     return () => {
       live = false;
     };
-  }, [lemma, word.lemmaReading]);
+  }, [lemma, word.lemmaReading, dictionaryReady]);
 
   const entry = found?.entries[0];
   const saved = found?.saved ?? null;
@@ -106,11 +109,12 @@ export function Lookup({ word, focusOn, onSave, onCorrectReading, onMeaning, onU
             ) : entry ? (
               entry.senses.slice(0, 3).map((s, i) => <span key={i} className="sense">{s.glosses.join("; ")}</span>)
             ) : (
-              <span className="muted">{found.hasDictionary ? "Không có trong từ điển. Bạn vẫn lưu được với nghĩa tự ghi." : "Chưa có từ điển trên máy."}</span>
+              <span className="muted">{found.hasDictionary ? "Không có trong từ điển. Bạn vẫn lưu được với nghĩa tự ghi." : "Từ điển chưa tải xong. Bạn vẫn lưu được với nghĩa tự ghi."}</span>
             )}
           </dd>
         </dl>
       )}
+      {found && !found.hasDictionary && <ModelOffer id="dictionary" what="từ điển để hiện nghĩa" />}
       <form
         className="stack"
         onSubmit={(e) => {

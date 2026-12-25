@@ -6,7 +6,7 @@ fn open(name: &str) -> Api {
     let d = std::env::temp_dir().join(format!("fukikae-reminder-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    Api::open(&d, None).unwrap()
+    Api::open(&d).unwrap()
 }
 
 fn save_a_word(api: &Api) -> i64 {

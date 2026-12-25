@@ -14,14 +14,17 @@ export interface Call {
   args: Args;
 }
 
-const models = ["speech", "translation", "voice"].map((id) => ({ id, name: id, purpose: "", size: 100, done: 100, state: "ready", held: false }));
+const PARTS = ["words", "dictionary", "ytdlp", "pdf", "ffmpeg"];
+/** What Rust lists when `missing` is not downloaded yet. */
+export const modelsWithout = (...missing: string[]) =>
+  [...PARTS, "speech", "translation", "voice"].map((id) => ({ id, name: id, purpose: "", size: 100, done: missing.includes(id) ? 40 : 100, state: missing.includes(id) ? "partial" : "ready", part: PARTS.includes(id), held: false }));
 
 /** What Rust says on a PC that is set up, with one Source studied halfway. */
 const usual: Record<string, Answer> = {
   settings: [],
   interrupted: [],
-  data_info: { dataDir: "C:\\data", hasDictionary: true, version: "0.0.0" },
-  models,
+  data_info: { dataDir: "C:\\data", version: "0.0.0" },
+  models: modelsWithout(),
   model_auto: { state: "idle", id: null, done: 0, total: 0, shortBy: 0, error: null },
   home: () => fixtures.home(),
   library: () => [fixtures.item()],

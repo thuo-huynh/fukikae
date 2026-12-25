@@ -4,7 +4,9 @@ use fukikae_api::{Api, ApiError, KindDto};
 fn api(name: &str) -> Api {
     let d = std::env::temp_dir().join(format!("fukikae-api-doc-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
-    Api::open(&d, None).unwrap()
+    let mut api = Api::open(&d).unwrap();
+    api.load_words(std::env::var("FUKIKAE_UNIDIC").unwrap().as_ref()).expect("run scripts/fetch-unidic.sh");
+    api
 }
 
 #[test]

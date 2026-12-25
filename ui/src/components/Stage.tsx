@@ -44,6 +44,7 @@ export function StageLine({ line, roles, isSaved, active, onWord }: { line: Pick
   };
   return (
     <div className="stage-line" lang="ja" style={lineSize(line.ja)}>
+      {groups.length === 0 && line.ja}
       {groups.map((g) => (
         <span key={g[0]} className="sw-group">
           {g.map(draw)}
