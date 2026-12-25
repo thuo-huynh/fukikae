@@ -26,10 +26,10 @@ const empty = typeof location !== "undefined" && location.search.includes("empty
 const LIB: LibraryItem[] = empty
   ? []
   : [
-      { id: 1, kind: "localVideo", title: "京都の古いお寺を歩く", durationMs: 824_000, lineCount: 96, savedCount: 3, progressIdx: 22, lastStudiedAt: new Date().toISOString(), jaOrigin: "file", viOrigin: "machine" },
-      { id: 3, kind: "youtube", title: "京都の朝さんぽ", durationMs: 600_000, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "youtube", viOrigin: "youtube" },
-      { id: 4, kind: "text", title: "Bài đọc: 京都のお寺", durationMs: null, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "file", viOrigin: null },
-      { id: 2, kind: "localVideo", title: "Anime tập 03", durationMs: 1_420_000, lineCount: 310, savedCount: 8, progressIdx: 120, lastStudiedAt: "2026-12-12T10:00:00Z", jaOrigin: "embedded", viOrigin: "file" },
+      { id: 1, kind: "localVideo", title: "京都の古いお寺を歩く", durationMs: 824_000, lineCount: 96, savedCount: 3, progressIdx: 22, lastStudiedAt: new Date().toISOString(), jaOrigin: "file", viOrigin: "machine", cover: "/sample/kyoto.jpg" },
+      { id: 3, kind: "youtube", title: "京都の朝さんぽ", durationMs: 600_000, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "youtube", viOrigin: "youtube", cover: "/sample/torii.jpg" },
+      { id: 4, kind: "text", title: "Bài đọc: 京都のお寺", durationMs: null, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "file", viOrigin: null, cover: null },
+      { id: 2, kind: "localVideo", title: "Anime tập 03", durationMs: 1_420_000, lineCount: 310, savedCount: 8, progressIdx: 120, lastStudiedAt: "2026-12-12T10:00:00Z", jaOrigin: "embedded", viOrigin: "file", cover: "/sample/train.jpg" },
     ];
 
 let saved: SavedWord[] = empty
@@ -70,7 +70,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
   const r = (x: unknown) => x as T;
   switch (cmd) {
     case "home": {
-      const h: Home = { dueCount: Math.max(0, saved.length - reviewed), dueWords: saved.slice(reviewed).map((w) => w.lemma), library: LIB };
+      const h: Home = { dueCount: Math.max(0, saved.length - reviewed), dueWords: saved.slice(reviewed, reviewed + 3).map((w) => ({ lemma: w.lemma, reading: w.reading, example: w.examples[0]?.ja ?? null })), library: LIB, current: LIB.length ? LINES[4] : null };
       return r(h);
     }
     case "library":

@@ -35,7 +35,19 @@ export type IconName =
   | "close"
   | "speaker"
   | "minus"
-  | "plus";
+  | "plus"
+  | "panel"
+  | "arrow"
+  | "play"
+  | "pause"
+  | "palette"
+  | "mini"
+  | "loop"
+  | "focus"
+  | "down"
+  | "download"
+  | "upload"
+  | "warn";
 
 export function IconSprite() {
   return (
@@ -90,4 +102,16 @@ const SPRITE = `
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M16 9a4 4 0 0 1 0 6"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><path d="M4.5 5.5H19.5V18.5H4.5ZM9.5 5.5V18.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12H19M13.5 6.5L19 12L13.5 17.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5V18.5L18.5 12Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5V18.5M15.5 5.5V18.5"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 4A8 8 0 1 0 12 20C13.5 20 13.5 18.5 13 17.6C12.4 16.4 13.2 15 14.6 15H16.5A3.5 3.5 0 0 0 20 11.5C20 7.3 16.4 4 12 4M8 11H8.01M11 7.8H11.01M15 8.5H15.01"/></symbol>
+    <symbol id="i-mini" viewBox="0 0 24 24"><path d="M4.5 5.5H19.5V18.5H4.5ZM12 12H17V16H12Z"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M5 11V10A3.5 3.5 0 0 1 8.5 6.5H18M15 3.5L18 6.5L15 9.5M19 13V14A3.5 3.5 0 0 1 15.5 17.5H6M9 20.5L6 17.5L9 14.5"/></symbol>
+    <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V5H8M16 5H20V9M20 15V19H16M8 19H4V15M8.5 12H15.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5L12 15.5L18 9.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5V15M7.5 11L12 15.5L16.5 11M5 19.5H19"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V5M7.5 9L12 4.5L16.5 9M5 19.5H19"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 5L20 19H4ZM12 10.5V14M12 16.6H12.01"/></symbol>
 `;

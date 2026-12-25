@@ -15,7 +15,7 @@ import { setNowPlaying } from "../playing";
 import { useSettings } from "../settings";
 import { Key, useShortcut } from "../shortcuts";
 import { useVoice } from "../components/Voice";
-import { KIND, subsLabel } from "./Home";
+import { KIND, subsLabel } from "../library";
 
 type View = "both" | "vi" | "jp";
 type Mode = "watch" | "loop" | "shadow" | "listen";

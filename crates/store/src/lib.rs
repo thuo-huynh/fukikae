@@ -133,6 +133,8 @@ pub struct LibraryItem {
     pub last_studied_at: Option<DateTime<Utc>>,
     pub ja_origin: Option<TrackOrigin>,
     pub vi_origin: Option<TrackOrigin>,
+    /// The learner's file, or the YouTube id.
+    pub origin_uri: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -534,7 +536,8 @@ impl Store {
                        JOIN track t ON t.id = l.track_id WHERE t.source_id = s.id),
                     (SELECT idx FROM line WHERE id = s.progress_line_id AND track_id = ja.id),
                     (SELECT origin FROM track WHERE id = ja.id),
-                    (SELECT origin FROM track WHERE id = vi.id)
+                    (SELECT origin FROM track WHERE id = vi.id),
+                    s.origin_uri
              FROM source s LEFT JOIN ja ON ja.source_id = s.id LEFT JOIN vi ON vi.source_id = s.id
              ORDER BY s.last_studied_at IS NULL, s.last_studied_at DESC, s.id DESC",
         )?;
@@ -550,6 +553,7 @@ impl Store {
                 progress_idx: r.get::<_, Option<i64>>(7)?.map(|i| i as usize),
                 ja_origin: r.get::<_, Option<String>>(8)?.as_deref().and_then(TrackOrigin::parse),
                 vi_origin: r.get::<_, Option<String>>(9)?.as_deref().and_then(TrackOrigin::parse),
+                origin_uri: r.get(10)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

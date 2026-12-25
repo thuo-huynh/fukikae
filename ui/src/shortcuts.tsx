@@ -12,6 +12,7 @@ export const ACTIONS = {
   furigana: ["Bật tắt furigana", "F"],
   view: ["Đổi kiểu phụ đề", "V"],
   record: ["Ghi âm khi Shadowing", "S"],
+  sidebar: ["Thu gọn thanh bên", "Ctrl+B"],
   bigger: ["Phóng to giao diện", "Ctrl+="],
   smaller: ["Thu nhỏ giao diện", "Ctrl+-"],
 } as const satisfies Record<string, readonly [string, string]>;

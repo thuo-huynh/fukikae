@@ -23,7 +23,7 @@ const usual: Record<string, Answer> = {
   data_info: { dataDir: "C:\\data", hasDictionary: true, version: "0.0.0" },
   models,
   model_auto: { state: "idle", id: null, done: 0, total: 0, shortBy: 0, error: null },
-  home: () => ({ dueCount: 1, dueWords: ["発見"], library: [fixtures.item()] }),
+  home: () => fixtures.home(),
   library: () => [fixtures.item()],
   study: () => fixtures.study(),
   saved_words: () => [fixtures.saved()],

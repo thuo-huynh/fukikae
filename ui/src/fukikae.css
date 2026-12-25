@@ -27,19 +27,9 @@
 .pop-reading-row .field{flex:1}
 .pop-src{display:flex;justify-content:space-between;align-items:center;gap:8px}
 
-.toast{display:flex;align-items:center;gap:14px}
-.toast-undo{border:0;background:none;color:var(--hl-yellow);font:inherit;font-weight:700;padding:0;cursor:pointer}
 
-.soon-note{margin:8px 2px 0}
-.drop-first{padding:28px 20px}
 
-.drop-veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(2px)}
-.drop-veil-card{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;padding:28px 32px;text-align:center;background:var(--paper);border:2px dashed var(--pen);border-radius:var(--r-xl);box-shadow:var(--shadow-2)}
-.crash-note{position:fixed;right:24px;bottom:24px;z-index:55;display:flex;flex-direction:column;gap:8px;max-width:440px;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:var(--r-xl);box-shadow:var(--shadow-2)}
-.crash-note ul{margin:0;padding-left:18px}
-.crash-note p{margin:0}
 
-.thumb{display:grid;place-items:center;background:var(--pen-tint);color:var(--pen)}
 
 /* Japanese size setting */
 :root[data-ja-size="m"] .jp-line{font-size:24px}
@@ -89,7 +79,6 @@ p.pdf-frame{display:grid;place-items:center;margin:0}
 .model-offer .btn{align-self:flex-start}
 
 /* Automatic Model download, above every screen (ADR 0010) */
-.main{min-width:0}
 .auto-bar{display:flex;align-items:center;gap:12px;margin:12px 24px 0 20px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .auto-bar .ico{flex:none}
 .auto-bar .auto-text{flex:1 1 auto;min-width:0}

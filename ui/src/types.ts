@@ -15,12 +15,17 @@ export interface LibraryItem {
   lastStudiedAt: string | null;
   jaOrigin: Origin | null;
   viOrigin: Origin | null;
+  /** A picture on disk, once there is one. */
+  cover: string | null;
 }
 
 export interface Home {
   dueCount: number;
-  dueWords: string[];
+  /** The first few Due Cards. */
+  dueWords: { lemma: string; reading: string; example: string | null }[];
   library: LibraryItem[];
+  /** The Line to go on with in the first Source of the library. */
+  current: Line | null;
 }
 
 export interface Ruby { text: string; reading: string | null }

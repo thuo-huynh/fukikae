@@ -1,5 +1,5 @@
 // Answers in the shape Rust sends (crates/api/src/dto.rs).
-import type { LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "../src/types";
+import type { Home, LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "../src/types";
 
 export const word = (surface: string, reading: string, role: Role | null = null, more: Partial<Word> = {}): Word => ({
   surface,
@@ -39,6 +39,15 @@ export const item = (more: Partial<LibraryItem> = {}): LibraryItem => ({
   lastStudiedAt: "2026-12-24T10:00:00Z",
   jaOrigin: "file",
   viOrigin: "machine",
+  cover: null,
+  ...more,
+});
+
+export const home = (more: Partial<Home> = {}): Home => ({
+  dueCount: 1,
+  dueWords: [{ lemma: "発見", reading: "はっけん", example: LINES[1].ja }],
+  library: [item()],
+  current: LINES[1],
   ...more,
 });
 

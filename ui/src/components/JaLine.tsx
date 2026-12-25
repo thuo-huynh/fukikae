@@ -33,7 +33,7 @@ function wordTitle(w: Word, saved: boolean) {
  */
 export function JaLine(props: {
   words: Word[];
-  isSaved: (w: Word) => boolean;
+  isSaved?: (w: Word) => boolean;
   onWord?: (idx: number, el: HTMLElement) => void;
   activeIdx?: number | null;
   highlight?: { lemma: string; reading: string };
@@ -41,7 +41,7 @@ export function JaLine(props: {
   return (
     <>
       {props.words.map((w, i) => {
-        const saved = props.isSaved(w);
+        const saved = props.isSaved?.(w) ?? false;
         const hit = props.highlight && w.lemma === props.highlight.lemma && w.lemmaReading === props.highlight.reading;
         const cls = wordClass(w, saved, hit);
         if (!props.onWord || w.role === "particle" || PUNCT.test(w.surface)) {

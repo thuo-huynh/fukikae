@@ -12,6 +12,7 @@ use wana_kana::ConvertJapanese;
 
 pub mod import;
 pub mod models;
+mod covers;
 mod settings;
 mod dto;
 
@@ -99,6 +100,8 @@ impl Serialize for ApiError {
     }
 }
 
+pub use covers::CoverJob;
+
 pub type Result<T> = std::result::Result<T, ApiError>;
 
 pub struct Api {
@@ -106,6 +109,7 @@ pub struct Api {
     store: Store,
     dict: Option<Dictionary>,
     analyzer: Analyzer,
+    covers: std::path::PathBuf,
 }
 
 impl Api {
@@ -117,7 +121,7 @@ impl Api {
             Some(p) if p.exists() => Some(Dictionary::open(p)?),
             _ => None,
         };
-        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)? })
+        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)?, covers: std::env::temp_dir().join("fukikae-covers") })
     }
 
     // ---------- sources ----------
@@ -266,17 +270,26 @@ impl Api {
     }
 
     pub fn library(&self) -> Result<Vec<LibraryItemDto>> {
-        Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
+        Ok(self
+            .store
+            .library()?
+            .into_iter()
+            .map(|l| {
+                let cover = self.cover(l.id, &l.origin_uri);
+                LibraryItemDto::new(l, cover)
+            })
+            .collect())
     }
 
     /// Removes a Source, its Recordings' files and the playable copy the app made of its
     /// video in `media_cache`. The learner's own file and Saved words stay.
     pub fn delete_source(&self, source_id: i64, media_cache: &Path) -> Result<()> {
         let recordings = self.store.source_recordings(source_id)?;
-        let media = self.store.source(source_id)?.media_path;
+        let source = self.store.source(source_id)?;
         self.store.delete_source(source_id)?;
+        let _ = std::fs::remove_file(self.cover_file(source_id, &source.origin_uri));
         // The same video added twice shares one copy.
-        if let Some(m) = media.filter(|m| Path::new(m).starts_with(media_cache))
+        if let Some(m) = source.media_path.filter(|m| Path::new(m).starts_with(media_cache))
             && !self.store.media_in_use(&m)?
         {
             let _ = std::fs::remove_file(m);
@@ -326,9 +339,23 @@ impl Api {
         let due = self.store.due_cards(now)?;
         Ok(HomeDto {
             due_count: due.len(),
-            due_words: due.iter().take(6).map(|d| d.lemma.clone()).collect(),
+            due_words: due.iter().take(3).map(|d| DueWordDto { lemma: d.lemma.clone(), reading: d.reading.clone(), example: d.example.as_ref().map(|e| e.ja.clone()) }).collect(),
+            current: self.current_line()?,
             library: self.library()?,
         })
+    }
+
+    /// Where the learner stopped in the Source studied last. A Source never studied starts at
+    /// its first Line.
+    fn current_line(&self) -> Result<Option<LineDto>> {
+        let Some(last) = self.store.library()?.into_iter().next() else { return Ok(None) };
+        let line = self.store.study_lines(last.id)?.into_iter().nth(last.progress_idx.unwrap_or(0));
+        line.map(|l| self.line(l)).transpose()
+    }
+
+    fn line(&self, l: fukikae_store::StudyLine) -> Result<LineDto> {
+        let words = self.words(l.id, &l.ja)?;
+        Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
     }
 
     pub fn study(&self, source_id: i64) -> Result<StudyDto> {
@@ -338,10 +365,7 @@ impl Api {
             .store
             .study_lines(source_id)?
             .into_iter()
-            .map(|l| {
-                let words = self.words(l.id, &l.ja)?;
-                Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
-            })
+            .map(|l| self.line(l))
             .collect::<Result<Vec<_>>>()?;
         Ok(StudyDto {
             source: SourceDto {

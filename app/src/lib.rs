@@ -28,6 +28,16 @@ struct Paths {
 }
 
 impl Paths {
+    /// Opens the database, with its dictionary and covers.
+    fn api(&self) -> Res<Api> {
+        Ok(Api::open(&self.data, self.dict.as_deref())?.with_covers(self.covers()))
+    }
+
+    /// Pictures of the library.
+    fn covers(&self) -> PathBuf {
+        self.cache.join("covers")
+    }
+
     /// Playable copies of the learner's videos.
     fn media(&self) -> PathBuf {
         self.cache.join("media")
@@ -45,6 +55,8 @@ struct App {
     /// The automatic download of the Models, and how to make it look again.
     auto: Arc<Mutex<AutoDto>>,
     wake: Sender<()>,
+    /// Asks for the covers that are missing.
+    covers: Sender<()>,
     /// Loaded once on first use, then kept for the session.
     engines: Arc<Engines>,
     /// Cancel flag of each running Job, by (kind, Source).
@@ -185,7 +197,9 @@ fn library(app: State<App>) -> Res<Vec<LibraryItemDto>> {
 fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<i64> {
     let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.media())?;
     allow_media(&handle, &prepared.media_path.display().to_string());
-    app.with(|a| a.add_import(prepared))
+    let id = app.with(|a| a.add_import(prepared))?;
+    let _ = app.covers.send(());
+    Ok(id)
 }
 
 /// pdfium ships next to the executable; in development set FUKIKAE_PDFIUM to its folder.
@@ -219,7 +233,9 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     log::info(&format!("add YouTube {id} with {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "the built-in reader".into())));
     let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions")).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
     log::info(&format!("YouTube {id}: ja={:?} vi={}", captions.ja.as_ref().map(|(k, c)| (k, c.len())), captions.vi.is_some()));
-    app.with(|a| a.add_youtube(&id, captions))
+    let source = app.with(|a| a.add_youtube(&id, captions))?;
+    let _ = app.covers.send(());
+    Ok(source)
 }
 
 #[tauri::command(async)]
@@ -357,7 +373,7 @@ fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) ->
 /// The size of everything in the window. The window itself keeps its size.
 #[tauri::command(async)]
 fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
-    window.set_zoom(f64::from(percent.clamp(80, 150)) / 100.0).map_err(|e| e.to_string())
+    window.set_zoom(f64::from(percent.clamp(80, 150)) / 100.0).map_err(|e| ApiError::Store(e.to_string()))
 }
 
 const WINDOW_COLOR: &str = "window-color.txt";
@@ -405,11 +421,12 @@ fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
     let restored = Api::restore(&app.paths.data, &from);
     // Reopen whatever is in the folder now (the backup, or the old data if restore failed).
     // One retry covers a file Windows still holds for a moment.
-    let reopened = Api::open(&app.paths.data, app.paths.dict.as_deref()).or_else(|_| {
+    let reopened = app.paths.api().or_else(|_| {
         std::thread::sleep(std::time::Duration::from_millis(300));
-        Api::open(&app.paths.data, app.paths.dict.as_deref())
+        app.paths.api()
     })?;
     *guard = Some(reopened);
+    let _ = app.covers.send(());
     restored
 }
 
@@ -628,6 +645,41 @@ fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, s
             return;
         }
     }
+}
+
+/// Makes the covers that are missing, one at a time, whenever `woken` says a Source was added.
+/// A cover that fails is left for the next start of the app: the library shows a plain one.
+fn make_covers(handle: AppHandle, ffmpeg: Ffmpeg, woken: Receiver<()>) {
+    // The window and the learner's first clicks come before covers of older Sources.
+    std::thread::sleep(Duration::from_secs(3));
+    let mut failed = std::collections::HashSet::new();
+    loop {
+        while woken.try_recv().is_ok() {}
+        for job in with_api(&handle, |a| a.missing_covers()).unwrap_or_default() {
+            if failed.contains(&job.source_id) {
+                continue;
+            }
+            match job.make(&ffmpeg) {
+                Ok(()) => {
+                    let _ = handle.emit("cover-ready", job.source_id);
+                }
+                Err(e) => {
+                    log::error(&format!("cover of source {}: {e}", job.source_id));
+                    failed.insert(job.source_id);
+                }
+            }
+        }
+        if woken.recv().is_err() {
+            return;
+        }
+    }
+}
+
+/// The main colour of a Source's cover, for an accent that follows the video.
+#[tauri::command(async)]
+fn cover_color(app: State<App>, source_id: i64) -> Res<Option<String>> {
+    // A cover not there yet is no error: the theme's own accent stays.
+    app.with(|a| a.cover_color(source_id, &app.ffmpeg))
 }
 
 #[tauri::command(async)]
@@ -920,7 +972,11 @@ pub fn run() {
                 .map(|d| d.join("dict.sqlite"))
                 .filter(|p| p.exists())
                 .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
-            let api = Api::open(&data, dict.as_deref())?;
+            let paths = Paths { data, cache, dict };
+            let api = paths.api()?;
+            let data = &paths.data;
+            // Only pictures the app made itself live there.
+            let _ = app.asset_protocol_scope().allow_directory(paths.covers(), false);
             let models = Arc::new(Models::new(data.join("models"), Registry::builtin()));
             let auto = Arc::new(Mutex::new(AutoDto::new(AutoState::Idle, &models)));
             let (wake, woken) = std::sync::mpsc::channel();
@@ -929,14 +985,20 @@ pub fn run() {
                 let (handle, models, downloads, auto) = (app.handle().clone(), models.clone(), downloads.clone(), auto.clone());
                 std::thread::spawn(move || auto_download(handle, models, downloads, auto, woken));
             }
+            let (covers, covers_woken) = std::sync::mpsc::channel();
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || make_covers(handle, ffmpeg(), covers_woken));
+            }
             app.manage(App {
                 api: Mutex::new(Some(api)),
-                paths: Paths { data, cache, dict },
+                paths,
                 ffmpeg: ffmpeg(),
                 models,
                 downloads,
                 auto,
                 wake,
+                covers,
                 engines: Arc::default(),
                 jobs: Arc::default(),
             });
@@ -990,6 +1052,7 @@ pub fn run() {
             translate_source,
             cancel_job,
             speak,
+            cover_color,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Fukikae")

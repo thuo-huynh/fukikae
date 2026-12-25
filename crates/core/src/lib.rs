@@ -1,5 +1,6 @@
 //! Pure domain logic for Fukikae. No I/O.
 pub mod align;
+pub mod color;
 pub mod analyze;
 pub mod dictation;
 pub mod document;
