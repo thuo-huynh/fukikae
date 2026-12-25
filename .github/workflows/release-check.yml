@@ -9,10 +9,10 @@ on:
     inputs:
       from:
         description: Version to upgrade from
-        default: v0.6.1
+        default: v0.8.0
       to:
         description: Version to check
-        default: v0.7.0
+        default: v0.9.0
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/release-check.ps1 -Kind ${{ matrix.kind }} -From "${{ inputs.from || 'v0.6.1' }}" -To "${{ inputs.to || 'v0.7.0' }}"
+        run: ./scripts/release-check.ps1 -Kind ${{ matrix.kind }} -From "${{ inputs.from || 'v0.8.0' }}" -To "${{ inputs.to || 'v0.9.0' }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

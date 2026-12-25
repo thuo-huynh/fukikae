@@ -73,14 +73,17 @@ if ($left = $old | Where-Object { Test-Path "$dir\$_" }) { throw "old files left
 
 # torii.log, or fukikae.log up to 0.8.
 $log = "$data\logs\*.log"
+# Parts the old version already fetched are not announced again by the new one.
+$earlier = [string](Get-Content -Raw $log -ErrorAction SilentlyContinue)
 Remove-Item $log -ErrorAction SilentlyContinue
 Use-App $dir "after" {
-  $text = [string](Get-Content -Raw $log -ErrorAction SilentlyContinue)
-  $wanted = $parts | ForEach-Object { "model $_ ready" }
+  $text = $earlier + [string](Get-Content -Raw $log -ErrorAction SilentlyContinue)
+  # Closed between the download and its line in the log, a Part only says "in use" at the next start.
+  $wanted = $parts | ForEach-Object { "model $_ ready|$_ in use" }
   if ($Kind -eq "portable") { $wanted += "voice", "speech", "translation" | ForEach-Object { "model $_ ready" } }
   -not ($wanted | Where-Object { $text -notmatch $_ })
 }
-$text = [string](Get-Content -Raw $log)
+$text = $earlier + [string](Get-Content -Raw $log)
 if ($text -notmatch "words in use" -or $text -notmatch "dictionary in use") { throw "a dictionary was not put to use" }
 
 if ($Kind -ne "portable") {
