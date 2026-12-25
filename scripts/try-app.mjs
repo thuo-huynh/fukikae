@@ -34,11 +34,17 @@ async function until(what, f, seconds = 20) {
 class App {
   static async start(...args) {
     const app = new App();
-    app.process = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, stdio: "ignore" });
+    app.process = spawn(exe, args, { stdio: "ignore" });
+    let seen;
     const page = await until("the page of the app", async () => {
-      const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json(), () => []);
+      const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json(), (e) => ((seen = String(e.cause ?? e)), []));
+      if (pages.length) seen = pages.map((p) => `${p.type} ${p.url}`);
       return pages.find((p) => p.type === "page" && p.url.includes("tauri.localhost"));
-    }, 60);
+    }, 60).catch((e) => {
+      console.log("seen:", seen, "running:", app.running);
+      console.log(powershell(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' OR Name='fukikae.exe'" | ForEach-Object { $_.CommandLine }; Get-Content '${data}\\logs\\*' -Tail 30`));
+      throw e;
+    });
     app.socket = new WebSocket(page.webSocketDebuggerUrl);
     app.waiting = new Map();
     app.socket.onmessage = ({ data }) => {
@@ -108,6 +114,8 @@ const OUTSIDE = `[...document.querySelectorAll("button, video, .timeline, .ja")]
 const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 
 screen(100);
+// The variable for this in the environment is ignored for an administrator, which GitHub's account is.
+powershell(`$at = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'; New-Item -Force $at | Out-Null; Set-ItemProperty $at 'fukikae.exe' '--remote-debugging-port=${PORT} --remote-allow-origins=*'`);
 let app = await App.start();
 const settings = Object.fromEntries(await app.call("settings"));
 check("tray, start with Windows and reminder are off at first", ["tray", "autostart", "reminder"].every((k) => settings[k] === "off"));
@@ -239,8 +247,9 @@ await app.key("Escape", "Escape", 27);
 
 // ---------- tray, start with Windows, reminder (#24) ----------
 
-const RUN = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const startsWithWindows = () => powershell(`(Get-ItemProperty '${RUN}').Torii`);
+// For an administrator, which GitHub's account is, the entry is for the whole computer.
+const RUN = ":\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const startsWithWindows = (name = "Torii") => powershell(`foreach ($root in 'HKCU', 'HKLM') { (Get-ItemProperty ($root + '${RUN}') -ErrorAction SilentlyContinue).${name} }`);
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Mở cùng Windows"]`);
 await wait(1000);
@@ -254,8 +263,11 @@ const second = spawn(exe, [], { stdio: "ignore" });
 await wait(5000);
 check("a second start brings the window back and ends", second.exitCode !== null && (await app.window("is_visible")), second.exitCode);
 await app.kill();
+// As it was left there when the app was called Fukikae (ADR 0019).
+powershell(`foreach ($root in 'HKCU', 'HKLM') { if (-not (Test-Path ($root + '${RUN}'))) { New-Item -Force ($root + '${RUN}') | Out-Null }; Set-ItemProperty ($root + '${RUN}') 'Fukikae' '"${exe}" --hidden' }`);
 app = await App.start("--hidden");
 await wait(2000);
+check("under its present name only", startsWithWindows("Fukikae") === "" && startsWithWindows().includes("--hidden"));
 check("started with Windows it waits in the tray", app.running && !(await app.window("is_visible")));
 
 const study = await app.call("study", { id: source });

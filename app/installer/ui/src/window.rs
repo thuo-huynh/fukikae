@@ -77,6 +77,8 @@ const TICK: usize = 1;
 const APPLY: u32 = WM_APP + 1;
 /// To a window of NSIS that it has just shown.
 const HIDE: u32 = WM_APP + 2;
+/// To NSIS's dialog: close, now that NSIS gave up. Only its own procedure can hand that on to NSIS.
+const LEAVE: u32 = WM_APP + 3;
 /// NSIS's own, to the page with the progress bar: the work is over (exehead/Main.h).
 const NSIS_DONE: u32 = WM_USER + 4;
 
@@ -540,6 +542,7 @@ unsafe extern "system" fn parent_proc(
             press("close");
             return 0;
         }
+        LEAVE => return DefSubclassProc(window, WM_COMMAND, IDCANCEL as usize, 0),
         // Enter and Esc arrive here, whichever loop is running.
         WM_COMMAND => {
             command(w & 0xffff);
@@ -636,7 +639,7 @@ fn press(id: &str) {
         if id == "retry" {
             run_again();
         }
-        unsafe { DefSubclassProc(parent, WM_COMMAND, IDCANCEL as usize, 0) };
+        unsafe { PostMessageW(parent, LEAVE, 0, 0) };
     }
     unsafe { PostMessageW(parent, WM_NULL, 0, 0) };
 }
@@ -716,19 +719,14 @@ pub fn ask(screen: Screen) -> Answer {
     }
 }
 
-/// Esc anywhere, and Enter on a tick box. Windows leaves them to NSIS's own Cancel and Next, which
-/// NSIS has disabled by the time the last screen shows.
+/// Esc anywhere. Windows leaves it to NSIS's own Cancel, which NSIS has disabled by the time the
+/// last screen shows.
 unsafe fn answered_by_key(message: &MSG) -> bool {
-    if message.message != WM_KEYDOWN {
-        return false;
+    let esc = message.message == WM_KEYDOWN && message.wParam == VK_ESCAPE as usize;
+    if esc {
+        command(IDCANCEL as usize);
     }
-    let id = match message.wParam as u16 {
-        VK_ESCAPE => IDCANCEL,
-        VK_RETURN if (FIRST_CHECK..FOLDER).contains(&(GetDlgCtrlID(GetFocus()) as usize)) => IDOK,
-        _ => return false,
-    };
-    command(id as usize);
-    true
+    esc
 }
 
 pub fn progress(title: String, text: String, failed: Screen) {
@@ -1264,6 +1262,27 @@ unsafe extern "system" fn control_proc(
             return 0;
         }
         WM_ERASEBKGND => return 1,
+        // Enter presses what has the focus, and on a tick box the first button. Windows would leave
+        // it to NSIS's own default button, which is Cancel once NSIS gave up.
+        WM_GETDLGCODE if l != 0 => {
+            let key = &*(l as *const MSG);
+            if key.message == WM_KEYDOWN && key.wParam == VK_RETURN as usize {
+                return DefSubclassProc(window, message, w, l) | DLGC_WANTMESSAGE as isize;
+            }
+        }
+        WM_KEYDOWN if w == VK_RETURN as usize => {
+            // Not again for a key held down: that would answer the next screen too.
+            if l & (1 << 30) != 0 {
+                return 0;
+            }
+            let id = GetDlgCtrlID(window) as usize;
+            command(if (FIRST_CHECK..FOLDER).contains(&id) {
+                IDOK as usize
+            } else {
+                id
+            });
+            return 0;
+        }
         // Empty places of the bar drag the window; a text there is none.
         WM_MOUSEMOVE => {
             hot(true);

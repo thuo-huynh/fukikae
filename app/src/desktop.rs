@@ -138,12 +138,15 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 /// would be started twice.
 #[cfg(windows)]
 fn forget_old_name() {
-    use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
-    for key in ["Run", "Explorer\\StartupApproved\\Run"] {
-        if let Ok(key) = winreg::RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey_with_flags(format!("Software\\Microsoft\\Windows\\CurrentVersion\\{key}"), KEY_SET_VALUE)
-        {
-            let _ = key.delete_value("Fukikae");
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_SET_VALUE};
+    // For the whole computer when an administrator ran the app; only one can take that away.
+    for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+        for key in ["Run", "Explorer\\StartupApproved\\Run"] {
+            if let Ok(key) = winreg::RegKey::predef(root)
+                .open_subkey_with_flags(format!("Software\\Microsoft\\Windows\\CurrentVersion\\{key}"), KEY_SET_VALUE)
+            {
+                let _ = key.delete_value("Fukikae");
+            }
         }
     }
 }
