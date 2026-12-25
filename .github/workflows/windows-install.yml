@@ -4,7 +4,7 @@ name: Windows install
 # app and waits until it has fetched its Parts and Models by itself (ADR 0010, 0015). About 1.7 GB.
 on:
   pull_request:
-    paths: ['app/**', 'crates/models/**', 'crates/media/**', 'crates/core/src/analyze.rs', 'crates/api/src/parts.rs', 'crates/dict/**', 'Cargo.toml', 'scripts/**', '.github/workflows/windows-install.yml', '.github/workflows/release.yml']
+    paths: ['app/**', 'crates/models/**', 'crates/media/**', 'crates/speech/**', 'crates/core/src/analyze.rs', 'crates/api/src/parts.rs', 'crates/dict/**', 'Cargo.toml', 'scripts/**', '.github/workflows/windows-install.yml', '.github/workflows/release.yml']
   workflow_dispatch:
 
 concurrency:
