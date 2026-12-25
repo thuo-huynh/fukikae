@@ -1,4 +1,4 @@
-//! Offline Model files (ADR 0007).
+//! Files the app downloads: offline Models (ADR 0007) and the Parts it needs itself (ADR 0015).
 //!
 //! Every file has a pinned URL, size and sha256 in the registry. A file is
 //! downloaded to `<name>.part`, resumed with an HTTP Range request, checked,
@@ -68,6 +68,9 @@ impl FileSpec {
 pub struct Model {
     pub id: String,
     pub name: String,
+    /// The app itself needs it (dictionaries, ffmpeg…): comes first and cannot be removed.
+    #[serde(default)]
+    pub part: bool,
     pub files: Vec<FileSpec>,
 }
 
@@ -157,6 +160,10 @@ impl Models {
     pub fn download(&self, id: &str, progress: &mut dyn FnMut(u64, u64), pause: &AtomicBool) -> Result<()> {
         let model = self.model(id)?;
         let folder = self.dir.join(&model.id);
+        if !model.local_files().any(|f| is_done(&folder, f) || part_len(&folder, f) > 0) {
+            // Whatever is there belongs to an older version of the app. A file still in use stays.
+            let _ = fs::remove_dir_all(&folder);
+        }
         fs::create_dir_all(&folder)?;
         let total = model.size();
         let mut base = 0;

@@ -27,7 +27,7 @@ fn video_without_japanese(api: &Api, dir: &Path) -> i64 {
 #[test]
 fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
     let dir = workdir("whisper");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = video_without_japanese(&api, &dir);
 
     let job = api.begin_captions(id).unwrap();
@@ -50,7 +50,7 @@ fn whisper_lines_can_be_studied_while_the_rest_is_still_running() {
 #[test]
 fn captions_are_only_made_for_video() {
     let dir = workdir("doc");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = api.add_text("", "春が来た。").unwrap();
     assert!(matches!(api.begin_captions(id), Err(ApiError::CaptionsNeedVideo)));
 }
@@ -58,7 +58,7 @@ fn captions_are_only_made_for_video() {
 #[test]
 fn machine_translation_fills_only_lines_without_vietnamese() {
     let dir = workdir("mt");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = api.add_text("", "春が来た。\n桜が咲いている。\nきれいですね！").unwrap();
     let lines = api.study(id).unwrap().lines;
     api.set_learner_translation(lines[1].id, "Hoa anh đào đang nở.").unwrap();
@@ -81,7 +81,7 @@ fn machine_translation_fills_only_lines_without_vietnamese() {
 #[test]
 fn a_learner_edit_survives_retranslation() {
     let dir = workdir("edit");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = api.add_text("", "春が来た。").unwrap();
     let line = api.study(id).unwrap().lines[0].id;
     api.add_machine_translation(line, "Mùa xuân đã tới.").unwrap();
@@ -96,7 +96,7 @@ fn a_learner_edit_survives_retranslation() {
 #[test]
 fn machine_translations_survive_pairing_with_a_vietnamese_file() {
     let dir = workdir("keepmt");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = video_without_japanese(&api, &dir);
     let job = api.begin_captions(id).unwrap();
     api.add_caption(job.track_id, 0, 1_400, "お寺に行きました。").unwrap();
@@ -116,7 +116,7 @@ fn machine_translations_survive_pairing_with_a_vietnamese_file() {
 #[test]
 fn a_caption_run_that_made_no_lines_leaves_nothing_behind() {
     let dir = workdir("empty");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = video_without_japanese(&api, &dir);
     let job = api.begin_captions(id).unwrap();
 
@@ -128,7 +128,7 @@ fn a_caption_run_that_made_no_lines_leaves_nothing_behind() {
 #[test]
 fn a_youtube_video_without_japanese_gets_captions_from_its_audio() {
     let dir = workdir("yt");
-    let api = Api::open(&dir.join("data"), None).unwrap();
+    let api = Api::open(&dir.join("data")).unwrap();
     let id = api.add_youtube("dQw4w9WgXcQ", fukikae_youtube::Captions { title: "Vlog".into(), duration_ms: Some(61_000), ja: None, vi: None }).unwrap();
 
     assert_eq!(api.caption_media(id).unwrap(), CaptionMedia::Youtube("dQw4w9WgXcQ".into()));

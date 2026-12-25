@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, errorText, inTauri, onEvent } from "./api";
 import { Icon, IconSprite, type IconName } from "./Icons";
 import { AutoDownloadBar } from "./components/Models";
+import { ModelOffer, untilReady } from "./components/Jobs";
 import { importPlan } from "./lib";
 import { LibraryProvider, percent, useLibrary } from "./library";
 import { SettingsProvider, useSettings } from "./settings";
@@ -20,9 +21,16 @@ import { ThemeEditor } from "./screens/ThemeEditor";
 import { Words } from "./screens/Words";
 import { hush } from "./voice";
 import { SettingsScreen } from "./screens/Settings";
+import type { PartId } from "./types";
+
+/** What opening something needs, and how the learner is told that it is still downloading. */
+const NEEDS: Partial<Record<PartId, string>> = { ffmpeg: "bộ xử lý video", pdf: "bộ đọc PDF", ytdlp: "phần lấy phụ đề YouTube" };
 
 export type Importer = {
   busy: string | null;
+  /** The Part a Source waits for; it opens by itself once that is downloaded. */
+  waiting: PartId | null;
+  stopWaiting: () => void;
   error: string | null;
   open: (paths: string[]) => void;
   openYoutube: (link: string) => Promise<boolean>;
@@ -34,11 +42,30 @@ function useImporter(studying: number | null): Importer {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const clearError = useCallback(() => setError(null), []);
+  const [waiting, setWaiting] = useState<PartId | null>(null);
+  const wait = useRef<AbortController | null>(null);
+  const stopWaiting = useCallback(() => wait.current?.abort(), []);
   const toast = useToast();
-  const run = useCallback(async (label: string, work: () => Promise<number | void>) => {
+  const available = useCallback(async (need: PartId) => {
+    wait.current?.abort();
+    const giveUp = (wait.current = new AbortController());
+    const ready = untilReady(need, giveUp.signal);
+    const now = await api.models();
+    if ((now.find((m) => m.id === need)?.state ?? "ready") === "ready") return true;
+    setWaiting(need);
+    try {
+      // Ahead of the queue, unless the learner paused it.
+      if ((await api.modelAuto()).state === "downloading") await api.modelDownload(need);
+      return await ready;
+    } finally {
+      setWaiting(null);
+    }
+  }, []);
+  const run = useCallback(async (label: string, work: () => Promise<number | void>, need?: PartId) => {
     setError(null);
     setBusy(label);
     try {
+      if (need && !(await available(need))) return false;
       const id = await work();
       if (typeof id === "number") go({ name: "study", id });
       return true;
@@ -48,7 +75,7 @@ function useImporter(studying: number | null): Importer {
     } finally {
       setBusy(null);
     }
-  }, []);
+  }, [available]);
   const open = useCallback(
     async (paths: string[]) => {
       const plan = importPlan(paths, studying);
@@ -56,9 +83,9 @@ function useImporter(studying: number | null): Importer {
       if (plan.kind === "none") {
         setError("File này không mở được. Chọn video (.mp4, .mkv, .webm, .mov) kèm phụ đề (.srt, .ass, .vtt), hoặc một file PDF.");
       } else if (plan.kind === "video") {
-        await run(name(plan.files[0]), () => api.importFiles(plan.files));
+        await run(name(plan.files[0]), () => api.importFiles(plan.files), "ffmpeg");
       } else if (plan.kind === "pdf") {
-        await run(name(plan.path), () => api.importPdf(plan.path));
+        await run(name(plan.path), () => api.importPdf(plan.path), "pdf");
       } else {
         const ok = await run("phụ đề", () => api.attachSubtitles(plan.sourceId, plan.files));
         if (ok) {
@@ -69,7 +96,7 @@ function useImporter(studying: number | null): Importer {
     },
     [studying, run, toast],
   );
-  const openYoutube = useCallback((link: string) => run("video YouTube", () => api.addYoutube(link)), [run]);
+  const openYoutube = useCallback((link: string) => run("video YouTube", () => api.addYoutube(link), "ytdlp"), [run]);
   const openText = useCallback(async (title: string, text: string) => {
     try {
       go({ name: "study", id: await api.addText(title, text) });
@@ -78,7 +105,7 @@ function useImporter(studying: number | null): Importer {
       return errorText(e);
     }
   }, []);
-  return { busy, error, open, openYoutube, openText, clearError };
+  return { busy, waiting, stopWaiting, error, open, openYoutube, openText, clearError };
 }
 
 function Sidebar({ at, open, onToggle }: { at: Route["name"]; open: boolean; onToggle: () => void }) {
@@ -196,7 +223,7 @@ function CrashNote() {
 /** Files dropped anywhere on the window open as a new Source. */
 function DropVeil({ importer, studying }: { importer: Importer; studying: boolean }) {
   const [dragging, setDragging] = useState(false);
-  const { open, busy } = importer;
+  const { open, busy, waiting } = importer;
   useEffect(() => {
     if (!inTauri) return;
     const off = getCurrentWebview().onDragDropEvent((e) => {
@@ -214,7 +241,17 @@ function DropVeil({ importer, studying }: { importer: Importer; studying: boolea
   return (
     <div className="drop-veil" role="status">
       <div className="state">
-        {busy ? (
+        {waiting ? (
+          <>
+            <span className="spinner" aria-hidden="true" />
+            <h2>Chưa tải xong {NEEDS[waiting]}</h2>
+            <p className="muted">Tải xong app sẽ tự mở {busy}.</p>
+            <ModelOffer id={waiting} what={NEEDS[waiting]!} />
+            <button className="btn btn-quiet" type="button" onClick={importer.stopWaiting}>
+              Để sau
+            </button>
+          </>
+        ) : busy ? (
           <>
             <span className="spinner" aria-hidden="true" />
             <h2>Đang chuẩn bị {busy}</h2>

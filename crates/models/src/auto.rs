@@ -1,4 +1,4 @@
-//! Downloading every Model without being asked (ADR 0010).
+//! Downloading every Part and Model without being asked (ADR 0010, 0015).
 //!
 //! [`Models::plan`] decides the next step from the files on disk, so it gives the
 //! same answer after a restart. A Model the learner removed or paused is *held*
@@ -10,12 +10,13 @@ use std::path::{Path, PathBuf};
 
 use crate::{Models, Result, Status};
 
-/// Smallest first, then in the order a video needs them: captions, then translation.
-pub const AUTO_ORDER: &[&str] = &["voice", "speech", "translation"];
+/// Parts first, in the order a learner meets them. Then the Models, smallest first and in the
+/// order a video needs them: captions, then translation.
+pub const AUTO_ORDER: &[&str] = &["words", "dictionary", "ytdlp", "pdf", "ffmpeg", "voice", "speech", "translation"];
 
 /// Room left free beyond the download itself: archives unpack to more than their size,
 /// and a system drive filled to the last byte breaks other programs.
-pub const SPARE_BYTES: u64 = 400_000_000;
+pub const SPARE_BYTES: u64 = 700_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Plan {
@@ -37,9 +38,16 @@ impl Models {
         self.dir.join("auto.paused")
     }
 
+    fn is_part(&self, id: &str) -> bool {
+        self.model(id).is_ok_and(|m| m.part)
+    }
+
     /// Keeps the Model from being downloaded automatically until [`Models::release`].
+    /// A Part is never held: the app cannot do without it.
     pub fn hold(&self, id: &str) -> Result<()> {
-        self.model(id)?;
+        if self.model(id)?.part {
+            return Ok(());
+        }
         mark(&self.dir, &self.held_marker(id))
     }
 
@@ -52,7 +60,8 @@ impl Models {
     }
 
     pub fn pause_auto(&self) -> Result<()> {
-        mark(&self.dir, &self.paused_marker())
+        fs::create_dir_all(&self.dir)?;
+        Ok(fs::write(self.paused_marker(), PAUSED_ALL)?)
     }
 
     pub fn resume_auto(&self) -> Result<()> {
@@ -61,6 +70,11 @@ impl Models {
 
     pub fn auto_paused(&self) -> bool {
         self.paused_marker().exists()
+    }
+
+    /// Up to 0.6 the Parts came with the installer, so a pause made then was about the Models only.
+    fn paused(&self, id: &str) -> bool {
+        self.auto_paused() && !(self.is_part(id) && fs::read(self.paused_marker()).is_ok_and(|text| text.is_empty()))
     }
 
     /// Ids still to download automatically, in order.
@@ -85,15 +99,25 @@ impl Models {
         })
     }
 
+    /// Bytes still to download.
+    fn left(&self, id: &str) -> u64 {
+        let size = self.model(id).map(|m| m.size()).unwrap_or(0);
+        match self.status(id) {
+            Ok(Status::Ready) => 0,
+            Ok(Status::Partial { done, .. }) => size.saturating_sub(done),
+            _ => size,
+        }
+    }
+
     /// What to do next, given the free bytes on the Models' drive.
     pub fn plan(&self, free: u64) -> Plan {
         let wanted = self.wanted();
-        let Some(next) = wanted.first() else { return Plan::Nothing };
-        if self.auto_paused() {
+        let Some(&next) = wanted.first() else { return Plan::Nothing };
+        if self.paused(next) {
             return Plan::Paused;
         }
-        let (done, total) = self.auto_bytes();
-        let need = total - done + SPARE_BYTES;
+        // A drive too full for every Model may still have room for the Parts.
+        let need = SPARE_BYTES + wanted.iter().filter(|id| !self.is_part(next) || self.is_part(id)).map(|id| self.left(id)).sum::<u64>();
         if free < need {
             return Plan::NoSpace { short_by: need - free };
         }
@@ -107,6 +131,9 @@ impl Models {
         fs4::available_space(&self.dir).unwrap_or(u64::MAX)
     }
 }
+
+/// Content of the pause marker when it covers the Parts too.
+const PAUSED_ALL: &str = "all";
 
 fn mark(dir: &Path, marker: &Path) -> Result<()> {
     fs::create_dir_all(dir)?;

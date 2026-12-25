@@ -5,7 +5,7 @@ use fukikae_core::dictation::{check, reading_of};
 
 fn analyzer() -> &'static Analyzer {
     static A: OnceLock<Analyzer> = OnceLock::new();
-    A.get_or_init(|| Analyzer::new().expect("dictionary loads"))
+    A.get_or_init(|| Analyzer::open(std::env::var("FUKIKAE_UNIDIC").unwrap().as_ref()).expect("run scripts/fetch-unidic.sh"))
 }
 
 fn line(text: &str) -> Vec<fukikae_core::analyze::Word> {

@@ -3,7 +3,7 @@
 use fukikae_models::{Error, Models, Status};
 use serde::Serialize;
 
-use crate::ApiError;
+use crate::{parts, ApiError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,12 +25,19 @@ pub struct ModelDto {
     /// Bytes already downloaded.
     pub done: u64,
     pub state: ModelState,
+    /// The app needs it: always downloaded, never removed.
+    pub part: bool,
     /// Removed or paused by the learner: not downloaded automatically.
     pub held: bool,
 }
 
 fn purpose(id: &str) -> &'static str {
     match id {
+        "words" => "Tách câu thành từ, ghi furigana và tô màu ngữ pháp.",
+        "dictionary" => "Tra nghĩa từ, không cần mạng.",
+        "ytdlp" => "Lấy phụ đề và âm thanh của video YouTube.",
+        "pdf" => "Đọc chữ trong file PDF.",
+        "ffmpeg" => "Mở và chuyển định dạng video trên máy, làm ảnh bìa.",
         "speech" => "Tạo phụ đề tiếng Nhật cho video chưa có phụ đề.",
         "translation" => "Dịch máy câu tiếng Nhật sang tiếng Việt khi chưa có bản dịch.",
         "voice" => "Đọc to từ và câu cho PDF, văn bản và khi ôn tập.",
@@ -78,14 +85,18 @@ pub fn model_list(models: &Models) -> Vec<ModelDto> {
         .registry()
         .models
         .iter()
+        // On Linux some Parts come from the system.
+        .filter(|m| m.local_files().next().is_some())
         .map(|m| {
             let size = m.size();
             let (state, done) = match models.status(&m.id) {
+                // Downloaded, but a last step is still running.
+                Ok(Status::Ready) if m.id == "dictionary" && parts::dictionary(models).is_none() => (ModelState::Partial, size),
                 Ok(Status::Ready) => (ModelState::Ready, size),
                 Ok(Status::Partial { done, .. }) => (ModelState::Partial, done),
                 _ => (ModelState::Missing, 0),
             };
-            ModelDto { id: m.id.clone(), name: m.name.clone(), purpose: purpose(&m.id).into(), size, done, state, held: models.held(&m.id) }
+            ModelDto { id: m.id.clone(), name: m.name.clone(), purpose: purpose(&m.id).into(), size, done, state, part: m.part, held: models.held(&m.id) }
         })
         .collect()
 }

@@ -72,13 +72,31 @@ export function useJob(kind: JobKind, sourceId: number, onLines: () => void) {
   return { job, start, cancel };
 }
 
+/** Something not on the list has nothing to download on this system. */
+const isReady = (ms: ModelInfo[], id: ModelInfo["id"]) => (ms.find((m) => m.id === id)?.state ?? "ready") === "ready";
+
+/** Resolves once `id` is downloaded: true, or false when `signal` gave up waiting. */
+export async function untilReady(id: ModelInfo["id"], signal: AbortSignal): Promise<boolean> {
+  const check = async () => isReady(await api.models(), id);
+  return new Promise((done, failed) => {
+    const off = onEvent("model-done", () => void look());
+    const end = (ready: boolean) => {
+      off();
+      done(ready);
+    };
+    const look = () => check().then((ready) => ready && end(true), failed);
+    signal.addEventListener("abort", () => end(false));
+    void look();
+  });
+}
+
 /** Whether a Model is downloaded, refreshed when a download finishes. */
 export function useModelReady(id: ModelInfo["id"]): boolean | null {
   const [ready, setReady] = useState<boolean | null>(null);
   useEffect(() => {
     const check = () =>
       api.models().then(
-        (ms) => setReady(ms.find((m) => m.id === id)?.state === "ready"),
+        (ms) => setReady(isReady(ms, id)),
         () => setReady(false),
       );
     check();
@@ -150,7 +168,7 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
       offD();
     };
   }, [id, also]);
-  if (!info) return null;
+  if (!info || info.state === "ready") return null;
   const downloading = busy || (auto?.state === "downloading" && auto.id === id);
   // The app fetches it by itself after the Model it is on now; the button skips the queue.
   const queued = !downloading && !info.held && auto?.state === "downloading";
@@ -171,7 +189,7 @@ export function ModelOffer({ id, what, also }: { id: ModelInfo["id"]; what: stri
     <div className="model-offer">
       <p className="small">
         <Icon name="chip" /> Cần {what} ({formatBytes(info.size)})
-        {extra ? ` và mô hình dịch máy (${formatBytes(extra.size)})` : ""}, tải một lần rồi dùng không cần mạng.
+        {extra ? ` và mô hình dịch máy (${formatBytes(extra.size)})` : ""}, chỉ tải một lần.
         {queued ? " App đang tự tải, sắp tới lượt." : ""}
       </p>
       {downloading ? (

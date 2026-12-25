@@ -47,9 +47,9 @@ Each line plays in sync with the video. Click a line to jump to it, loop it, slo
 - **Dictation (Luyện nghe)**: the Japanese is hidden; type what you hear in kana or kanji and see which parts you got right.
 - PDF and pasted text have no recording, so both modes read the line with the offline voice.
 
-## Offline models (fetched automatically)
+## What the app fetches by itself
 
-The app downloads these by itself the first time it starts, in the background and once (about 1.6 GB); after that they run on your computer with no internet. There is nothing else to install. **Settings → Từ điển và mô hình** lists them and lets you remove one. Every file is checked against a pinned sha256 and downloads resume where they stopped.
+The installer is small because it brings only the app. The first time it starts, it downloads the rest in the background, once; after that everything except YouTube runs on your computer with no internet. There is nothing else to install. First come the parts the app itself needs (about 170 MB): the UniDic and JMdict dictionaries, yt-dlp, PDFium and ffmpeg. If you open something whose part is still on its way, the app says so and carries on when it arrives. Then come the offline models (about 1.6 GB). **Settings → Từ điển và mô hình** lists everything and lets you remove a model. Every file is checked against a pinned sha256 and downloads resume where they stopped.
 
 | Model | What it adds | Size |
 |---|---|---|
@@ -81,7 +81,7 @@ Fonts, corners, text sizes and every shortcut can be changed too, and each choic
 
 | Platform | How |
 |---|---|
-| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. ffmpeg, yt-dlp, pdfium, onnxruntime and the dictionary are included. |
+| **Windows 10/11 (x64)** | `Fukikae_x.y.z_x64_en-US.msi` or `Fukikae_x.y.z_x64-setup.exe` from [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), or `Fukikae_x.y.z_x64-portable.zip` to run without installing. The app downloads its dictionaries, ffmpeg, yt-dlp and PDFium by itself on first start. |
 
 > **Windows:** the installer is not signed yet, so SmartScreen may warn about an unknown publisher. Choose **More info → Run anyway**.
 
@@ -101,18 +101,17 @@ Needs Rust, Node 22, ffmpeg (and yt-dlp, for YouTube) on PATH for development, p
 npm --prefix ui install
 npm --prefix ui run dev        # UI alone in the browser, with sample data
 cd app && ../ui/node_modules/.bin/tauri dev   # the desktop app
+scripts/fetch-unidic.sh        # once: the UniDic dictionary for the tests (46 MB)
 cargo test --workspace         # Rust tests (media tests need an ffmpeg with libx264)
 npm --prefix ui test           # UI tests
 ```
 
-The first Rust build downloads the UniDic dictionary for Lindera (about 45 MB). Without `dict.sqlite` the app still runs, and lookups show only the reading. To build the dictionary and fetch the Windows ffmpeg exactly as a release does:
+The app downloads its dictionaries by itself, in development too. To build the installers as a release does:
 
 ```bash
-scripts/prepare-release.sh     # app/binaries/ffmpeg*.exe, app/resources/dict.sqlite
+scripts/prepare-release.sh     # app/resources: onnxruntime.dll and the Visual C++ runtime
 cd app && ../ui/node_modules/.bin/tauri build --config tauri.release.conf.json
 ```
-
-In development, point the app at a dictionary with `FUKIKAE_DICT=/path/to/dict.sqlite`.
 
 ### Repository layout
 
@@ -127,7 +126,7 @@ crates/media    ffmpeg: probe, remux for WebView2, embedded subtitles
 crates/doc      PDF text through pdfium, vertical and image-only detection
 crates/youtube  YouTube link parsing, captions and audio through yt-dlp, built-in fallback (kept in one place)
 docs/           Spec, decisions (docs/adr), tickets, design, README images
-scripts/        prepare-release.sh, screenshots.mjs
+scripts/        prepare-release.sh, fetch-unidic.sh, screenshots.mjs
 ```
 
 Vocabulary used in code and docs is in [CONTEXT.md](CONTEXT.md); the full spec is [docs/spec.md](docs/spec.md).

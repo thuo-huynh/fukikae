@@ -108,10 +108,14 @@ _Avoid_: Picture-in-picture, popup player
 One search over Sources, Lines and Saved words, opened with Ctrl+K.
 _Avoid_: Command palette
 
-### Offline models
+### Offline models and Parts
+
+**Part**:
+Something the app itself needs and downloads before the Models: a dictionary, or the tool that opens videos, YouTube links or PDFs. The learner cannot remove one.
+_Avoid_: Dependency, component, package
 
 **Model**:
-An offline component the app runs locally: speech recognition, translation, or voice. The app fetches every Model by itself; the learner never installs one. The dictionary ships with the app and is not a Model.
+An offline component the app runs locally: speech recognition, translation, or voice. The app fetches every Model by itself; the learner never installs one. A dictionary is a Part, not a Model.
 _Avoid_: AI, engine, package, add-on
 
 **Held Model**:

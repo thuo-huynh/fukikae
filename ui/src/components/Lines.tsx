@@ -36,7 +36,7 @@ const Row = memo(function Row({ line: l, i, current, masked, view, doc, saved, o
         <div>
           {view !== "vi" && (
             <p className="lj" lang="ja">
-              <JaLine words={l.words} isSaved={(w) => isSavedWord(saved, w)} />
+              <JaLine ja={l.ja} words={l.words} isSaved={(w) => isSavedWord(saved, w)} />
             </p>
           )}
           {view !== "jp" && <p className="lv">{l.vi?.text ?? <span className="muted">Chưa có bản Việt</span>}</p>}
@@ -113,7 +113,7 @@ export function NearLines({
               <>
                 {view !== "vi" && (
                   <p className="near-ja" lang="ja">
-                    <JaLine words={l.words} />
+                    <JaLine ja={l.ja} words={l.words} />
                   </p>
                 )}
                 {view !== "jp" && (

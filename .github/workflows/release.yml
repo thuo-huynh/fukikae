@@ -93,14 +93,13 @@ jobs:
         with:
           ref: main
           path: .release-tools
-      - name: Fetch ffmpeg and build the dictionary
+      - name: Fetch the DLLs that ship with the app
         shell: bash
         run: .release-tools/scripts/prepare-release.sh
       - name: Build installers
         working-directory: app
         run: ../ui/node_modules/.bin/tauri build --config tauri.release.conf.json
-      # Portable build: the same exe with ffmpeg, ffprobe and the dictionary
-      # beside it, which is where the app looks for them. Unzip and run.
+      # Portable build: the same exe with the same DLLs beside it. Unzip and run.
       - name: Pack portable zip
         shell: pwsh
         run: |
@@ -108,11 +107,6 @@ jobs:
           $dir = "portable/Fukikae"
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item target/release/fukikae.exe "$dir/Fukikae.exe"
-          Copy-Item app/binaries/ffmpeg-x86_64-pc-windows-msvc.exe "$dir/ffmpeg.exe"
-          Copy-Item app/binaries/ffprobe-x86_64-pc-windows-msvc.exe "$dir/ffprobe.exe"
-          Copy-Item app/binaries/yt-dlp-x86_64-pc-windows-msvc.exe "$dir/yt-dlp.exe"
-          Copy-Item app/resources/dict.sqlite "$dir/dict.sqlite"
-          Copy-Item app/resources/pdfium.dll "$dir/pdfium.dll"
           Copy-Item app/resources/onnxruntime.dll "$dir/onnxruntime.dll"
           Copy-Item app/resources/msvcp140*.dll, app/resources/vcruntime140*.dll $dir
           Copy-Item LICENSE.md "$dir/LICENSE.md"
@@ -121,13 +115,16 @@ jobs:
 
           Run Fukikae.exe. No install needed.
           Keep every file of this folder together.
-          On first start the app downloads its models (captions, translation, voice, about 1.6 GB) by itself into %APPDATA%\app.fukikae.desktop\models.
+          On first start the app downloads the rest by itself: dictionaries, ffmpeg, yt-dlp and PDFium first
+          (about 170 MB), then the captions, translation and voice models (about 1.6 GB).
+          The app says so when you open something whose part is not here yet.
           Needs Microsoft Edge WebView2 (built into Windows 10/11).
           Your library and saved words live in %APPDATA%\app.fukikae.desktop.
 
           Chay Fukikae.exe, khong can cai dat.
           Giu tat ca file trong thu muc nay cung nhau.
-          Lan mo dau, app tu tai mo hinh tao phu de, dich may, giong doc (khoang 1,6 GB).
+          Lan mo dau, app tu tai ngam phan con lai: tu dien, ffmpeg, yt-dlp, PDFium truoc (khoang 170 MB),
+          roi toi mo hinh tao phu de, dich may, giong doc (khoang 1,6 GB). Phan nao chua xong app se bao.
           Du lieu (thu vien, tu da luu) nam o %APPDATA%\app.fukikae.desktop.
           "@ | Set-Content "$dir/README.txt"
           Compress-Archive -Path $dir -DestinationPath "target/release/bundle/Fukikae_${v}_x64-portable.zip"

@@ -1,10 +1,10 @@
 //! Offline dictionary: JMdict glosses and Hán Việt readings in one SQLite file.
 //!
-//! `build` turns jmdict-simplified JSON and Unihan_Readings.txt into `dict.sqlite`;
-//! the app ships that file and opens it read-only with [`Dictionary::open`].
+//! The app downloads jmdict-simplified's JSON (ADR 0015), [`build`] turns it into one SQLite
+//! file, and [`Dictionary::open`] opens that read-only.
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::BufReader;
 use std::path::Path;
 
 use rusqlite::{params, Connection, OpenFlags};
@@ -147,8 +147,21 @@ struct JmGloss {
     text: String,
 }
 
-/// Builds `out` from jmdict-simplified JSON (English) and Unihan_Readings.txt.
-pub fn build(jmdict: &Path, unihan: &Path, out: &Path) -> Result<()> {
+/// Kanji and their Hán Việt readings, one pair a line: Unihan's kVietnamese (scripts/hanviet.py).
+const HAN_VIET: &str = include_str!("../data/hanviet.tsv");
+
+/// Builds `out` from jmdict-simplified JSON (English). `out` appears only once it is complete.
+pub fn build(jmdict: &Path, out: &Path) -> Result<()> {
+    let part = out.with_extension("part");
+    match std::fs::remove_file(&part) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    fill(jmdict, &part)?;
+    Ok(std::fs::rename(&part, out)?)
+}
+
+fn fill(jmdict: &Path, out: &Path) -> Result<()> {
     let jm: JmFile = serde_json::from_reader(BufReader::new(File::open(jmdict)?))?;
     let mut conn = Connection::open(out)?;
     conn.execute_batch(
@@ -191,12 +204,8 @@ pub fn build(jmdict: &Path, unihan: &Path, out: &Path) -> Result<()> {
             }
         }
         let mut ins_hv = tx.prepare("INSERT OR REPLACE INTO hanviet(ch, readings) VALUES (?1, ?2)")?;
-        for line in BufReader::new(File::open(unihan)?).lines() {
-            let line = line?;
-            let mut cols = line.split('\t');
-            let (Some(cp), Some("kVietnamese"), Some(readings)) = (cols.next(), cols.next(), cols.next()) else { continue };
-            let Some(ch) = cp.strip_prefix("U+").and_then(|h| u32::from_str_radix(h, 16).ok()).and_then(char::from_u32) else { continue };
-            ins_hv.execute(params![ch.to_string(), readings.to_uppercase()])?;
+        for (ch, readings) in HAN_VIET.lines().filter_map(|l| l.split_once('\t')) {
+            ins_hv.execute(params![ch, readings])?;
         }
     }
     tx.commit()?;

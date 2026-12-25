@@ -6,12 +6,17 @@ import type { AutoDownload, ModelInfo } from "../types";
 import { Confirm, useToast } from "../ui";
 
 const LOOK: Record<ModelInfo["id"], { icon: IconName; title: string }> = {
+  words: { icon: "text", title: "Tách từ và furigana" },
+  dictionary: { icon: "book", title: "Từ điển JMdict và Hán Việt" },
+  ytdlp: { icon: "yt", title: "Phụ đề YouTube" },
+  pdf: { icon: "doc", title: "Đọc file PDF" },
+  ffmpeg: { icon: "film", title: "Mở video trên máy" },
   speech: { icon: "wave", title: "Tạo phụ đề tiếng Nhật" },
   translation: { icon: "translate", title: "Dịch sang tiếng Việt" },
   voice: { icon: "voice", title: "Đọc to bằng giọng Nhật" },
 };
 
-const PART: Record<ModelInfo["id"], string> = { speech: "phần tạo phụ đề", translation: "phần dịch máy", voice: "giọng đọc" };
+const PART: Record<ModelInfo["id"], string> = { words: "bộ tách từ", dictionary: "từ điển", ytdlp: "phần lấy phụ đề YouTube", pdf: "bộ đọc PDF", ffmpeg: "bộ xử lý video", speech: "phần tạo phụ đề", translation: "phần dịch máy", voice: "giọng đọc" };
 
 /** Where the automatic download of the Models stands. */
 export function useAutoDownload(): AutoDownload | null {
@@ -25,7 +30,7 @@ export function useAutoDownload(): AutoDownload | null {
   return auto;
 }
 
-/** Slim bar above every screen while the Models download by themselves (ADR 0010). */
+/** Slim bar above every screen while the Parts and Models download by themselves (ADR 0010). */
 export function AutoDownloadBar() {
   const auto = useAutoDownload();
   const toast = useToast();
@@ -35,14 +40,14 @@ export function AutoDownloadBar() {
   const going = state === "downloading" || state === "waitingNetwork";
   const text =
     state === "downloading"
-      ? `Đang tải ${id ? PART[id] : "các phần còn thiếu"}. Bạn cứ học bình thường.`
+      ? `Đang tải ${id ? PART[id] : "các phần còn thiếu"}. Phần nào chưa xong app sẽ báo, các phần khác vẫn dùng được.`
       : state === "waitingNetwork"
         ? "Mất kết nối. App sẽ tự tải tiếp khi có mạng."
         : state === "noSpace"
-          ? `Ổ đĩa sắp đầy. Dọn thêm ${formatBytes(auto.shortBy)} để tải phần phụ đề, dịch máy và giọng đọc.`
+          ? `Ổ đĩa sắp đầy. Dọn thêm ${formatBytes(auto.shortBy)} để tải các phần còn thiếu.`
           : state === "paused"
-            ? "Đã tạm dừng tải phần phụ đề, dịch máy và giọng đọc."
-            : (auto.error ?? "Không tải được mô hình.");
+            ? "Đã tạm dừng tải. Các phần chưa tải xong sẽ chưa dùng được."
+            : (auto.error ?? "Không tải được các phần còn thiếu.");
   return (
     <div className={`auto-bar${state === "noSpace" || state === "failed" ? " warn" : ""}`} role="status">
       <Icon name={state === "downloading" || state === "paused" ? "chip" : "info"} />
@@ -145,10 +150,12 @@ export function ModelRows() {
               </span>
             ) : null}
             {m.state === "ready" ? (
-              <button className="btn btn-quiet" type="button" onClick={() => setRemoving(m)}>
-                Xoá
-              </button>
-            ) : busy ? (
+              !m.part && (
+                <button className="btn btn-quiet" type="button" onClick={() => setRemoving(m)}>
+                  Xoá
+                </button>
+              )
+            ) : m.part && busy ? null : busy ? (
               <button className="btn btn-quiet" type="button" onClick={() => pause(m)}>
                 Tạm dừng
               </button>

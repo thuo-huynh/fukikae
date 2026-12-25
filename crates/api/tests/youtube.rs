@@ -6,7 +6,7 @@ use fukikae_youtube::{Captions, Kind};
 fn api(name: &str) -> (Api, std::path::PathBuf) {
     let d = std::env::temp_dir().join(format!("fukikae-api-yt-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
-    (Api::open(&d, None).unwrap(), d)
+    (Api::open(&d).unwrap(), d)
 }
 
 fn cue(s: u64, e: u64, t: &str) -> Cue {

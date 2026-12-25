@@ -21,7 +21,7 @@ fn own(api: &Api) -> Vec<Value> {
 }
 
 fn with(dir: &Path, themes: &[Value]) -> Api {
-    let api = Api::open(dir, None).unwrap();
+    let api = Api::open(dir).unwrap();
     api.set_setting("own_themes", &json!(themes).to_string()).unwrap();
     api
 }
@@ -32,7 +32,7 @@ fn an_exported_theme_comes_back_on_another_pc() {
     let file = dir.join("sakura.json");
     with(&dir.join("a"), &[sakura()]).export_theme("own-9", &file).unwrap();
 
-    let other = Api::open(&dir.join("b"), None).unwrap();
+    let other = Api::open(&dir.join("b")).unwrap();
     let id = other.import_theme(&file).unwrap();
     let mut wanted = sakura();
     wanted["id"] = json!(id);
@@ -83,8 +83,8 @@ fn a_file_that_is_not_a_sound_theme_changes_nothing() {
 #[test]
 fn a_damaged_theme_is_left_out_and_the_others_stay() {
     let dir = workdir("damaged");
-    drop(Api::open(&dir, None).unwrap());
+    drop(Api::open(&dir).unwrap());
     let store = fukikae_store::Store::open(&dir.join("fukikae.sqlite")).unwrap();
     store.set_setting("own_themes", &json!([{"id":"own-1","name":"Hỏng"}, sakura()]).to_string()).unwrap();
-    assert_eq!(own(&Api::open(&dir, None).unwrap()), [sakura()]);
+    assert_eq!(own(&Api::open(&dir).unwrap()), [sakura()]);
 }

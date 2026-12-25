@@ -32,7 +32,7 @@ fn video(store: &Store, title: &str, lines: &[(&str, &str)], vi: TrackOrigin) ->
 
 fn setup(name: &str) -> (Api, i64) {
     let dir = workdir(name);
-    let api = Api::open(&dir, None).unwrap();
+    let api = Api::open(&dir).unwrap();
     let store = Store::open(&dir.join("fukikae.sqlite")).unwrap();
     let id = video(
         &store,
@@ -87,7 +87,7 @@ fn only_so_many_of_each_kind_and_nothing_for_a_blank_question() {
 #[ignore = "a measurement, only meaningful with --release"]
 fn fifty_thousand_lines_answer_within_a_tenth_of_a_second() {
     let dir = workdir("speed");
-    let api = Api::open(&dir, None).unwrap();
+    let api = Api::open(&dir).unwrap();
     let store = Store::open(&dir.join("fukikae.sqlite")).unwrap();
     let lines = [("新しい発見があります。", "Lần nào cũng có điều mới để khám phá."), ("今日は京都の古いお寺に行きました。", "Hôm nay mình đã đến một ngôi chùa cổ ở Kyoto.")].repeat(500);
     for i in 0..50 {
