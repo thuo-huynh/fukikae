@@ -247,8 +247,8 @@ await app.key("Escape", "Escape", 27);
 
 // ---------- tray, start with Windows, reminder (#24) ----------
 
-const RUN = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const startsWithWindows = () => powershell(`(Get-ItemProperty '${RUN}').Fukikae`);
+// For an administrator, which GitHub's account is, the entry is for the whole computer.
+const startsWithWindows = () => powershell(`foreach ($root in 'HKCU', 'HKLM') { (Get-ItemProperty ($root + ':\\Software\\Microsoft\\Windows\\CurrentVersion\\Run') -ErrorAction SilentlyContinue).Fukikae }`);
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Mở cùng Windows"]`);
 await wait(1000);
