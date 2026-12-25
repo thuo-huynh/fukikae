@@ -356,7 +356,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   return (
     <main className={`study is-${layout}${layout === "mini" ? ` mini-${miniStyle}` : ""}${doc ? " study-doc" : ""}${furi ? "" : " furi-off"}${roles ? "" : " roles-off"}`}>
       {layout === "normal" && (
-        <header className="study-bar">
+        <header className="study-bar" data-tauri-drag-region="deep">
           <div className="study-title">
             {back}
             <div>
@@ -385,7 +385,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
         </header>
       )}
       {layout === "focus" && (
-        <header className="study-bar">
+        <header className="study-bar" data-tauri-drag-region="deep">
           <button className="icon-btn" type="button" aria-label="Thoát chế độ tập trung" title="Thoát chế độ tập trung (Esc)" onClick={toggleFocus}>
             <Icon name="down" />
           </button>

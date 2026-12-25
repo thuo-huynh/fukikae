@@ -1,7 +1,7 @@
 /* ---------- the Study screen: picture and current Line left, Lines right, controls below ---------- */
 .study{height:100%;display:grid;grid-template:"bar bar" 60px "left side" minmax(0,1fr) "keys keys" auto / minmax(0,1fr) clamp(320px,31vw,440px)}
 .study h2{font-size:22px}
-.study-bar{grid-area:bar;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding:0 20px 0 14px}
+.study-bar{grid-area:bar;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding:0 calc(var(--win) + 10px) 0 14px}
 .study-title{display:flex;align-items:center;gap:8px;min-width:0}
 .study-title>div{min-width:0}
 .study-title h1{font-size:16px;font-weight:700;letter-spacing:0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -209,7 +209,7 @@ button.sw.active :is(small,rt,.sw-text){color:inherit}
 .near-line[aria-current] .near-vi{font-size:21px;font-weight:500}
 .near .w{--role:transparent;color:inherit}
 .is-focus{grid-template:"bar bar" 60px "left side" minmax(0,1fr) "keys side" auto "foot foot" 24px / minmax(0,46fr) minmax(0,54fr);column-gap:44px;padding:0 40px}
-.is-focus .study-bar{margin:0 -40px;padding:0 24px;grid-template-columns:auto 1fr auto}
+.is-focus .study-bar{margin:0 -40px;padding:0 calc(var(--win) + 14px) 0 24px;grid-template-columns:auto 1fr auto}
 .is-focus .study-left{padding:0}
 .is-focus .watch{flex:0 1 min(calc(46vw*9/16),52vh);margin-top:auto}
 .is-focus .transport{border:0;padding:6px 0 0;display:block;margin-bottom:auto;padding-bottom:5vh}
@@ -234,7 +234,7 @@ button.sw.active :is(small,rt,.sw-text){color:inherit}
 .is-mini .step kbd{display:none}
 .is-mini .step{padding:0 11px}
 .is-mini .play{width:42px;height:42px}
-.mini-strip{grid-template:"left side keys" minmax(0,1fr) / calc(100vh*16/9) minmax(0,1fr) auto}
+.mini-strip{grid-template:"left side keys" minmax(0,1fr) / calc((100vh - 32px)*16/9) minmax(0,1fr) auto}
 .mini-strip .transport{align-self:center;padding:0 8px 0 0}
 .mini-strip .near{padding:6px 14px}
 .mini-square{grid-template:"left" calc(100vw*9/16) "side" minmax(0,1fr) "keys" auto / minmax(0,1fr)}
