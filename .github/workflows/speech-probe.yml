@@ -1,18 +1,20 @@
 name: Speech probe
-# Throwaway branch, never merged: compares offline caption models, like models-smoke.
+# Throwaway branch, never merged: runs the app's own captions code on the test recordings.
 on:
   push:
     branches: [speech-probe]
 permissions:
   contents: read
 jobs:
-  probe:
+  app:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        what: [cohere-nano]
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/speech_probe.sh ${{ matrix.what }}
+        with: { path: probe }
+      - uses: actions/checkout@v4
+        with: { ref: better-captions, path: app }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: app }
+      - run: bash probe/scripts/app_probe.sh

@@ -181,7 +181,14 @@ for name, a, refs, gaps in sets:
         for t, s, e in rows[:45]: print(f"  {s:7.2f} {e:7.2f} {t.strip()}")
     if what == "turbo" and name == "tv":
         print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
-    if what.startswith("cohere"):
+    if what == "app":
+        t0 = time.time(); r = subprocess.run([*os.environ["HEAR"].split(), f"/tmp/{name}.wav"], check=True, capture_output=True, text=True); wall = time.time() - t0
+        ls = [l.split("\t") for l in r.stdout.splitlines()]; ls = [(t, int(a_) / 1000, int(b) / 1000) for a_, b, t in ls]
+        pieces = [(c, s + (e - s) * i / len(t), s + (e - s) * (i + 1) / len(t)) for t, s, e in ls for i, c in enumerate(t)]
+        score(f"app {name}", pieces, refs, gaps, secs, wall); print(r.stderr)
+        for t, s, e in ls: print(f"  {s:7.2f} {e:7.2f} {t}")
+        print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
+    elif what.startswith("cohere"):
         eng = Cohere(what.split("-")[1]) if name == "tv" else eng
         V = [("28/1.5", {}), ("20/1.0", dict(longest=20, gap=1.0)), ("15/0.7", dict(longest=15, gap=.7)), ("10/0.5", dict(longest=10, gap=.5)), ("alone", dict(longest=20, gap=0)),
              ("15/0.7 thr.3", dict(longest=15, gap=.7, thr=.3)), ("15/0.7 pad400", dict(longest=15, gap=.7, pad=400)), ("10/0.5 thr.3 pad400", dict(longest=10, gap=.5, thr=.3, pad=400))]
