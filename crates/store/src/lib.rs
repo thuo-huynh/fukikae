@@ -56,6 +56,8 @@ pub enum TrackOrigin {
     Embedded,
     File,
     Youtube,
+    /// Made from speech on this computer. Whisper was the first Model to do it, and its
+    /// name stays in the database.
     Whisper,
     Machine,
 }
@@ -390,7 +392,7 @@ impl Store {
         Ok(n > 0)
     }
 
-    /// Adds one Line at the end of a Track (Whisper hands Lines over one by one).
+    /// Adds one Line at the end of a Track (captions made from speech arrive one by one).
     pub fn append_line(&self, track_id: i64, cue: &Cue) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO line(track_id, idx, start_ms, end_ms, text)

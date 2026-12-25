@@ -33,6 +33,7 @@ pub enum OriginDto {
     Embedded,
     File,
     Youtube,
+    /// Made from speech on this computer. Whisper was the first Model to do it.
     Whisper,
     Machine,
 }
@@ -306,7 +307,7 @@ pub struct RecordingDto {
     pub path: String,
 }
 
-/// A Whisper run in progress: where its Lines go and what to listen to.
+/// A captions run in progress: where its Lines go and what to listen to.
 #[derive(Debug, Clone)]
 pub struct CaptionJob {
     pub track_id: i64,

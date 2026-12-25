@@ -272,7 +272,7 @@ impl Ffmpeg {
             .ok_or(MediaError::NoEncoder)
     }
 
-    /// The first audio stream as 16 kHz mono f32 samples, what Whisper reads.
+    /// The first audio stream as 16 kHz mono f32 samples, what the speech Model reads.
     /// Read from ffmpeg as it decodes, so a long film is not held twice in memory.
     pub fn speech_audio(&self, input: &Path) -> Result<Vec<f32>> {
         use std::io::Read;

@@ -1,6 +1,6 @@
 //! YouTube captions through the unofficial InnerTube player endpoint (ADR 0002).
 //! The video itself is never downloaded; for a video without Japanese captions the
-//! audio stream alone is fetched for Whisper (ADR 0008) and deleted afterwards.
+//! audio stream alone is fetched to make captions (ADR 0008) and deleted afterwards.
 //! YouTube changes this endpoint from time to time, so all of it lives here, and the
 //! app always offers a subtitle file instead.
 use std::fs::File;
@@ -306,7 +306,7 @@ pub fn fetch(video_id: &str) -> Result<Captions, YtError> {
     Ok(Captions { title: p.title, duration_ms: p.duration_ms, ja, vi })
 }
 
-/// Downloads only the audio stream of a video to `dest`, for Whisper. `progress(done, total)`
+/// Downloads only the audio stream of a video to `dest`, to make captions. `progress(done, total)`
 /// counts bytes; setting `cancel` stops it and removes what was fetched.
 pub fn download_audio(video_id: &str, dest: &Path, progress: &mut dyn FnMut(u64, u64), cancel: &AtomicBool) -> Result<(), YtError> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();

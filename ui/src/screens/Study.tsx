@@ -104,7 +104,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const captions = useJob("captions", id, () => void load());
   const translate = useJob("translate", id, () => void load());
   const mtReady = useModelReady("translation", "translation-best");
-  const speechReady = useModelReady("speech");
+  const speechReady = useModelReady("speech", "speech-light");
   const wordsReady = useModelReady("words");
   const ffmpegReady = useModelReady("ffmpeg");
   const ytdlpReady = useModelReady("ytdlp");
@@ -510,9 +510,9 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
                 </div>
               )}
               {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy để dịch các câu chưa có tiếng Việt" />}
-              {offer && kind === "localVideo" && src.jaOrigin === "whisper" && (
+              {offer && !doc && src.jaOrigin === "whisper" && (
                 <div className="offer">
-                  <span className="small">Phụ đề do Whisper tạo. Nếu lần trước bị dừng giữa chừng, tạo lại để có đủ cả video.</span>
+                  <span className="small">Phụ đề này do Fukikae tự nghe và tạo. Nếu còn sai nhiều hoặc lần trước bị dừng giữa chừng, bạn có thể tạo lại.</span>
                   <button className="btn btn-quiet sm" type="button" onClick={captions.start}>
                     <Icon name="wave" /> Tạo lại
                   </button>

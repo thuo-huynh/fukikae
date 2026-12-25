@@ -27,7 +27,7 @@ fukikae/
     core/      pure domain: subtitles, alignment, tokens, grammar roles, furigana, scheduling, dictation, language detection
     store/     SQLite schema, migrations, repositories (rusqlite)
     media/     ffmpeg sidecar: probe, remux, extract audio, extract embedded subtitles
-    models/    model manager (download, verify, remove), whisper, translation, voice
+    models/    model manager (download, verify, remove), speech, translation, voice
     youtube/   captions adapter (one module, expected to break; ADR 0002)
     dict/      JMdict + Hán Việt lookup over a prebuilt SQLite file
   app/         Tauri 2 shell: commands, events, file dialogs, asset protocol
@@ -38,7 +38,7 @@ fukikae/
 Rules:
 - `core` has no I/O. Everything testable without a window.
 - The UI never touches files or the database. It calls Tauri commands and listens to events (job progress, new Lines appended).
-- Long work (remux, Whisper, translation, downloads) runs as a Job with progress events and cancellation.
+- Long work (remux, captions, translation, downloads) runs as a Job with progress events and cancellation.
 
 ### Libraries (pin exact versions at scaffold time)
 
@@ -51,7 +51,7 @@ Rules:
 | Kana/romaji | `wana_kana` | Dictation input normalisation |
 | Database | `rusqlite` (bundled) + `rusqlite_migration` | One file in the data folder |
 | Media | ffmpeg (LGPL shared build), a Part the app downloads (ADR 0015) | About 80 MB |
-| Speech | `whisper-rs` (whisper.cpp, CPU), model `ggml-large-v3-turbo-q5_0` (about 550 MB) | Local video, and YouTube videos without Japanese captions (audio only, ADR 0007, 0008) |
+| Speech | Cohere Transcribe 2 2B (4-bit ONNX) and Silero VAD through `ort`, onnxruntime downloaded with the Model (about 1.4 GB, ADR 0016). Nano (450 MB) is optional, for weak computers, and used when the 2B is absent | Local video, and YouTube videos without Japanese captions (audio only, ADR 0007, 0008) |
 | Translation | Hy-MT2 1.8B (GGUF Q4), or 7B when the learner downloads it, in a local `llama-server` process | ADR 0014. NLLB and TranslateGemma 4B dropped: stiffer or less reliable |
 | Voice | VOICEVOX CORE 0.16 C API, loaded at run time | ADR 0007. Original audio first, VOICEVOX second. Credit "VOICEVOX:<voice>" |
 | PDF | `pdfium-render` | Horizontal text only in v1 |
@@ -125,8 +125,8 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Editing a VI Line writes `learner_translation`; it wins on every render and survives re-translation.
 
 ### 5.7 Captions for local video without subtitles (M3)
-- Extract 16 kHz mono audio with ffmpeg, run Whisper (language ja), append Lines as segments finish so the learner can start on finished Lines.
-- If the Whisper Model is missing, show the "download about 550 MB or use my .srt" state.
+- Extract 16 kHz mono audio with ffmpeg, find where someone speaks, write that down (language ja), break it into Lines at sentences and phrases (`core::lines`), append them as they finish so the learner can start on finished Lines.
+- If the speech Model is missing, show the "download about 1.4 GB or use my .srt" state.
 
 ### 5.8 YouTube (M2)
 - Parse video id from watch, youtu.be, shorts URLs. Invalid link → inline error under the input.
@@ -158,7 +158,7 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 
 ### 5.12 Models and Settings
 - Model manager: list, download with resume and sha256 check, pause, remove (with confirm). Downloads from Hugging Face and GitHub releases over HTTPS; every file has a pinned size and sha256 (ADR 0007).
-- Models: Whisper (speech), Hy-MT2 (translation), VOICEVOX (voice). The Visual C++ runtime ships with the app; the Models are downloaded.
+- Models: Cohere Transcribe 2 2B, or the optional Nano (speech), Hy-MT2 (translation), VOICEVOX (voice). The Visual C++ runtime ships with the app; the Models are downloaded.
 - The app downloads every Part, then every Model by itself, starting at first launch: UniDic, JMdict, yt-dlp, PDFium, ffmpeg (ADR 0015), then voice, speech, translation (ADR 0010). A feature whose Part is missing says so in place and goes on when it arrives. A slim bar above every screen shows progress with a pause button and never blocks studying. A dropped connection resumes by itself. With less free space than the download plus 700 MB, nothing is fetched and the bar says how much to free.
 - A Model the learner removed or paused is held: it is not fetched again until asked for. Where a feature needs a missing Model, the download is offered in place, the voice included.
 - Settings are six tabs: look, subtitles, learning and review, dictionary and Models, shortcuts, data. A choice applies and is saved the moment it changes. Names, defaults and allowed values are one table in `crates/api/src/settings.rs`; a damaged value falls back to the default.

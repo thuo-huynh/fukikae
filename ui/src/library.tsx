@@ -40,7 +40,7 @@ export const KIND: Record<Kind, { label: string; icon: IconName }> = {
   text: { label: "Văn bản", icon: "text" },
 };
 
-const ORIGIN_JA: Record<Origin, string> = { embedded: "Nhật có sẵn trong video", file: "Nhật từ file", youtube: "Nhật từ YouTube", whisper: "Nhật tạo bằng Whisper", machine: "Nhật" };
+const ORIGIN_JA: Record<Origin, string> = { embedded: "Nhật có sẵn trong video", file: "Nhật từ file", youtube: "Nhật từ YouTube", whisper: "Nhật tự tạo từ tiếng nói", machine: "Nhật" };
 const ORIGIN_VI: Record<Origin, string> = { embedded: "Việt có sẵn", file: "Việt từ file", youtube: "Việt từ YouTube", whisper: "Việt", machine: "Việt dịch máy" };
 
 /** Where the subtitles of a Source come from. */

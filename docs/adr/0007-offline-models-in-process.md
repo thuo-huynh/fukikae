@@ -1,5 +1,7 @@
 # Offline Models run inside the app from downloaded files
 
+> The speech part (Whisper) is replaced by ADR 0016.
+
 Whisper, translation and voice run inside the Fukikae process, from Model files the learner downloads once through the Model manager. No Python, no separate server, no cloud call (ADR 0001).
 
 - **Speech**: `whisper-rs` compiles whisper.cpp into the app (CPU). Model `ggml-large-v3-turbo-q5_0.bin` from Hugging Face: much better Japanese than `small` for about the same download (550 MB vs 470 MB), at roughly half the speed. GPU is left for later.

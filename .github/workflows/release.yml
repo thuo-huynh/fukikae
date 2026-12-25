@@ -55,13 +55,6 @@ jobs:
     env:
       TAG: ${{ needs.tag.outputs.tag }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # whisper.cpp would otherwise be tuned to the runner's CPU (AVX-512 on Azure) and
-      # crash with an illegal instruction on most home PCs. AVX2 runs on any x64 CPU since 2013.
-      GGML_NATIVE: "OFF"
-      GGML_AVX: "ON"
-      GGML_AVX2: "ON"
-      GGML_FMA: "ON"
-      GGML_F16C: "ON"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,10 +65,7 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
-      # whisper-rs-sys does not rebuild when GGML_* change, so they are part of the cache key.
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: ggml-avx2
       - run: npm ci
         working-directory: ui
       - name: Check every version matches the tag
@@ -115,7 +105,7 @@ jobs:
           Run Fukikae.exe. No install needed.
           Keep every file of this folder together.
           On first start the app downloads the rest by itself: dictionaries, ffmpeg, yt-dlp and PDFium first
-          (about 170 MB), then the captions, translation and voice models (about 1.8 GB).
+          (about 170 MB), then the captions, translation and voice models (about 2.7 GB).
           The app says so when you open something whose part is not here yet.
           Needs Microsoft Edge WebView2 (built into Windows 10/11).
           Your library and saved words live in %APPDATA%\app.fukikae.desktop.
@@ -123,7 +113,7 @@ jobs:
           Chay Fukikae.exe, khong can cai dat.
           Giu tat ca file trong thu muc nay cung nhau.
           Lan mo dau, app tu tai ngam phan con lai: tu dien, ffmpeg, yt-dlp, PDFium truoc (khoang 170 MB),
-          roi toi mo hinh tao phu de, dich may, giong doc (khoang 1,8 GB). Phan nao chua xong app se bao.
+          roi toi mo hinh tao phu de, dich may, giong doc (khoang 2,7 GB). Phan nao chua xong app se bao.
           Du lieu (thu vien, tu da luu) nam o %APPDATA%\app.fukikae.desktop.
           "@ | Set-Content "$dir/README.txt"
           Compress-Archive -Path $dir -DestinationPath "target/release/bundle/Fukikae_${v}_x64-portable.zip"
