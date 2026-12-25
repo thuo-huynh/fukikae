@@ -512,7 +512,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
               {offer && noVi > 0 && mtReady === false && <ModelOffer id="translation" what="mô hình dịch máy để dịch các câu chưa có tiếng Việt" />}
               {offer && !doc && src.jaOrigin === "whisper" && (
                 <div className="offer">
-                  <span className="small">Phụ đề này do Fukikae tự nghe và tạo. Nếu còn sai nhiều hoặc lần trước bị dừng giữa chừng, bạn có thể tạo lại.</span>
+                  <span className="small">Phụ đề này do Torii tự nghe và tạo. Nếu còn sai nhiều hoặc lần trước bị dừng giữa chừng, bạn có thể tạo lại.</span>
                   <button className="btn btn-quiet sm" type="button" onClick={captions.start}>
                     <Icon name="wave" /> Tạo lại
                   </button>

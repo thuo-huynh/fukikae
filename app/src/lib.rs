@@ -819,7 +819,7 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
         return Err(ApiError::Busy("Đang tải mô hình này. Tạm dừng trước khi xoá.".into()));
     }
     if app.models.registry().models.iter().any(|m| m.part && m.id == id) {
-        return Err(ApiError::Busy("Fukikae cần phần này để chạy nên không xoá được.".into()));
+        return Err(ApiError::Busy("Torii cần phần này để chạy nên không xoá được.".into()));
     }
     let job = match id.as_str() {
         "speech" | "speech-light" => Some("captions"),
@@ -832,10 +832,10 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
     // The libraries of VOICEVOX and of the captions stay loaded until the app closes
     // (unloading them is unsafe, and Windows will not delete a loaded DLL).
     if app.models.ready(&id).is_some_and(|dir| fukikae_speech::in_use(&dir)) {
-        return Err(ApiError::Busy("Phần tạo phụ đề đã được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
+        return Err(ApiError::Busy("Phần tạo phụ đề đã được dùng. Đóng và mở lại Torii rồi xoá.".into()));
     }
     if id == "voice" && app.engines.voice.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
-        return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Fukikae rồi xoá.".into()));
+        return Err(ApiError::Busy("Giọng đọc đang được dùng. Đóng và mở lại Torii rồi xoá.".into()));
     }
     // Held first, so the automatic queue does not fetch it again.
     app.models.hold(&id)?;
@@ -1234,7 +1234,7 @@ pub fn run() {
             desktop::follow_windows,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running Fukikae")
+        .expect("error while running Torii")
         .run(|_, event| {
             // Closing the window while a Job runs is not a crash.
             if let tauri::RunEvent::Exit = event {

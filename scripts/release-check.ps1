@@ -18,12 +18,13 @@ function Install-Release($tag) {
   $file = Get-Release $tag
   if ($Kind -eq "portable") {
     Expand-Archive $file "portable\$tag"
-    return (Get-Item "portable\$tag\Fukikae").FullName
+    return (Get-Item "portable\$tag\*").FullName
   }
   $run = if ($Kind -eq "setup") { Start-Process $file -ArgumentList "/S" -Wait -PassThru }
   else { Start-Process msiexec -ArgumentList "/i", "`"$file`"", "/qn", "/l*", "msi-$tag.log" -Wait -PassThru }
   if ($run.ExitCode) { Get-Content "msi-$tag.log" -Tail 40 -ErrorAction SilentlyContinue; throw "$tag did not install: $($run.ExitCode)" }
-  $exe = Get-Item "$env:LOCALAPPDATA\Fukikae\fukikae.exe", "$env:ProgramFiles\Fukikae\fukikae.exe" -ErrorAction SilentlyContinue
+  # Called Fukikae up to 0.9 (ADR 0019); an update by setup.exe stays in that folder.
+  $exe = "$env:LOCALAPPDATA", "$env:ProgramFiles" | ForEach-Object { Get-Item "$_\Torii\fukikae.exe", "$_\Fukikae\fukikae.exe" -ErrorAction SilentlyContinue }
   if (@($exe).Count -ne 1) { throw "expected one installed app, found: $exe" }
   $exe.DirectoryName
 }
@@ -42,7 +43,7 @@ function Save-Screen($name) {
 
 # Runs the app until $until says it is done, then closes it.
 function Use-App($dir, $name, $until) {
-  $app = Start-Process "$dir\Fukikae.exe" -PassThru
+  $app = Start-Process (Get-Item "$dir\Torii.exe", "$dir\fukikae.exe" -ErrorAction SilentlyContinue | Select-Object -First 1) -PassThru
   $done = $false
   foreach ($i in 1..60) {
     Start-Sleep 5
@@ -70,8 +71,8 @@ $dir = Install-Release $To
 Show-Files $dir
 if ($left = $old | Where-Object { Test-Path "$dir\$_" }) { throw "old files left: $left" }
 
-$log = "$data\logs\fukikae.log"
-Clear-Content $log -ErrorAction SilentlyContinue
+$log = "$data\logs\torii.log"
+Remove-Item "$data\logs\*.log" -ErrorAction SilentlyContinue
 Use-App $dir "after" {
   $text = Get-Content -Raw $log -ErrorAction SilentlyContinue
   $wanted = $parts | ForEach-Object { "model $_ ready" }

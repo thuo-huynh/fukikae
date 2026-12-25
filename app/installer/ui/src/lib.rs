@@ -1,5 +1,5 @@
-//! The window of Fukikae's installer and uninstaller, called from `installer.nsi` as `fukikae_setup::…`.
-//! NSIS keeps doing the work; this covers its dialog with Fukikae's own screens (ADR 0018).
+//! The window of Torii's installer and uninstaller, called from `installer.nsi` as `fukikae_setup::…`.
+//! NSIS keeps doing the work; this covers its dialog with Torii's own screens (ADR 0018).
 
 pub mod draw;
 pub mod look;

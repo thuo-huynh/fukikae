@@ -1,4 +1,4 @@
-/* The look of Fukikae: type, controls and shared pieces. Colours come only from the theme
+/* The look of Torii: type, controls and shared pieces. Colours come only from the theme
    variables that src/themes.ts sets on the page (docs/DESIGN.md). */
 :root{
   --mono:"JetBrains Mono",Consolas,monospace;

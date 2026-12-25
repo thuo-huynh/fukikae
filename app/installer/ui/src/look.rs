@@ -1,4 +1,4 @@
-//! The colours to wear: those Fukikae left in `installer-theme.ini`, else Đêm or Ngày.
+//! The colours to wear: those Torii left in `installer-theme.ini`, else Đêm or Ngày.
 
 pub type Rgb = [u8; 3];
 

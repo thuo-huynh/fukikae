@@ -1,4 +1,4 @@
-//! A plain text log in `<data>/logs/fukikae.log`, so a failure can be traced after the fact.
+//! A plain text log in `<data>/logs/torii.log`, so a failure can be traced after the fact.
 //! Each long step also leaves a marker file while it runs: when the app is killed by
 //! something it cannot catch (an illegal instruction, out of memory), the marker survives
 //! and the next start reports which step was running.
@@ -23,9 +23,14 @@ static LOG: OnceLock<Log> = OnceLock::new();
 pub fn init(data: &Path) {
     let dir = data.join("logs");
     let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join("fukikae.log");
+    let path = dir.join("torii.log");
+    // Its name up to 0.9.
+    let _ = std::fs::remove_file(dir.join("fukikae.old.log"));
+    if !path.exists() {
+        let _ = std::fs::rename(dir.join("fukikae.log"), &path);
+    }
     if std::fs::metadata(&path).map(|m| m.len() > MAX_BYTES).unwrap_or(false) {
-        let _ = std::fs::rename(&path, dir.join("fukikae.old.log"));
+        let _ = std::fs::rename(&path, dir.join("torii.old.log"));
     }
     let file = OpenOptions::new().create(true).append(true).open(&path).ok();
     let mut interrupted = Vec::new();
@@ -40,7 +45,7 @@ pub fn init(data: &Path) {
         }
     }
     let _ = LOG.set(Log { dir, file: Mutex::new(file), interrupted });
-    info(&format!("Fukikae {} started on {} {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH));
+    info(&format!("Torii {} started on {} {}", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH));
     for step in interrupted_steps() {
         error(&format!("the previous run ended while this was running: {step}"));
     }

@@ -35,7 +35,7 @@ export function WindowBar() {
   return (
     <>
       <div className="window-strip" data-tauri-drag-region="deep">
-        Fukikae
+        Torii
       </div>
       <div className="window-buttons" role="group" aria-label="Cửa sổ">
         {button("Thu nhỏ xuống thanh tác vụ", "minimize", <path d="M0 5h10" />)}

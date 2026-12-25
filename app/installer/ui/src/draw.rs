@@ -118,7 +118,7 @@ fn grain(x: i32, y: i32) -> f32 {
     ((n >> 16) & 0xff) as f32 / 255.0 - 0.5
 }
 
-/// The Theme's background with a glow in two corners, as on Fukikae's own window.
+/// The Theme's background with a glow in two corners, as on Torii's own window.
 pub fn backdrop(width: i32, height: i32, look: &Look) -> Canvas {
     let mut canvas = Canvas::new(width, height, look.background);
     if look.glow1 == look.background && look.glow2 == look.background {

@@ -65,8 +65,8 @@ function Look() {
     if (settings.theme !== "system") set("theme", t.kind);
   };
   const importFile = async () => {
-    if (!inTauri) return toast("Chỉ nhập được trong app Fukikae");
-    const from = await openDialog({ title: "Nhập theme", filters: [{ name: "Theme của Fukikae", extensions: ["json"] }] });
+    if (!inTauri) return toast("Chỉ nhập được trong app Torii");
+    const from = await openDialog({ title: "Nhập theme", filters: [{ name: "Theme của Torii", extensions: ["json"] }] });
     if (typeof from !== "string") return;
     try {
       await api.importTheme(from);
@@ -432,7 +432,7 @@ function Keys() {
   );
 }
 
-const BACKUP = [{ name: "Sao lưu Fukikae", extensions: ["sqlite"] }];
+const BACKUP = [{ name: "Sao lưu Torii", extensions: ["sqlite"] }];
 
 function Data({ info }: { info: DataInfo | null }) {
   const toast = useToast();
@@ -441,12 +441,12 @@ function Data({ info }: { info: DataInfo | null }) {
   const tell = (e: unknown) => toast(errorText(e));
 
   const backup = async () => {
-    if (!inTauri) return toast("Chỉ dùng được trong app Fukikae");
-    const to = await saveDialog({ title: "Lưu bản sao lưu", defaultPath: `fukikae-backup-${new Date().toISOString().slice(0, 10)}.sqlite`, filters: BACKUP });
+    if (!inTauri) return toast("Chỉ dùng được trong app Torii");
+    const to = await saveDialog({ title: "Lưu bản sao lưu", defaultPath: `torii-backup-${new Date().toISOString().slice(0, 10)}.sqlite`, filters: BACKUP });
     if (to) await api.exportBackup(to).then(() => toast("Đã xuất bản sao lưu"), tell);
   };
   const pickRestore = async () => {
-    if (!inTauri) return toast("Chỉ dùng được trong app Fukikae");
+    if (!inTauri) return toast("Chỉ dùng được trong app Torii");
     const from = await openDialog({ title: "Chọn bản sao lưu", multiple: false, filters: BACKUP });
     if (typeof from === "string") setRestoreFrom(from);
   };
@@ -483,7 +483,7 @@ function Data({ info }: { info: DataInfo | null }) {
             </button>
           </div>
         </Row>
-        <Row name="Nhật ký lỗi" hint="Gửi file fukikae.log khi báo lỗi.">
+        <Row name="Nhật ký lỗi" hint="Gửi file torii.log khi báo lỗi.">
           <button className="btn btn-quiet" type="button" onClick={() => api.openLogs().catch(tell)}>
             <Icon name="text" />
             Mở nhật ký
@@ -491,7 +491,7 @@ function Data({ info }: { info: DataInfo | null }) {
         </Row>
       </section>
       <section className="credits-block">
-        <Head title="Nguồn dữ liệu và giấy phép" note={info && `Fukikae ${info.version}`} />
+        <Head title="Nguồn dữ liệu và giấy phép" note={info && `Torii ${info.version}`} />
         <ul className="credits small">
           <li>
             <b>JMdict</b> của Electronic Dictionary Research and Development Group, dùng theo giấy phép CC BY-SA 4.0.

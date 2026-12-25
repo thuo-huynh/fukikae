@@ -1,7 +1,7 @@
 // Uses the installed app on Windows the way a learner does and looks at what Windows makes of it: the
 // small window, the open dropdown, the tray, starting with Windows, the reminder and the colours left
-// for the installer. For GitHub, or a Windows account without Fukikae: it writes to its data.
-//   node scripts/try-app.mjs <folder of Fukikae.exe>
+// for the installer. For GitHub, or a Windows account without Torii: it writes to its data.
+//   node scripts/try-app.mjs <folder of fukikae.exe>
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -240,7 +240,7 @@ await app.key("Escape", "Escape", 27);
 // ---------- tray, start with Windows, reminder (#24) ----------
 
 const RUN = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-const startsWithWindows = () => powershell(`(Get-ItemProperty '${RUN}').Fukikae`);
+const startsWithWindows = () => powershell(`(Get-ItemProperty '${RUN}').Torii`);
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Mở cùng Windows"]`);
 await wait(1000);
@@ -265,7 +265,7 @@ await app.call("set_setting", { key: "reminder_time", value: "00:00" });
 await app.call("set_setting", { key: "reminder", value: "on" });
 const toasts = () => powershell(`[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('app.fukikae.desktop')).Count`);
 await wait(75_000);
-const log = readFileSync(join(data, "logs", "fukikae.log"), "utf8");
+const log = readFileSync(join(data, "logs", "torii.log"), "utf8");
 check("it reminded once, although it looked twice", toasts() === "1" && !log.includes("thông báo nhắc ôn"), toasts());
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Đóng cửa sổ thì thu xuống khay"]`);

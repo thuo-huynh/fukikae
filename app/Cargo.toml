@@ -1,6 +1,6 @@
 [package]
 name = "fukikae"
-description = "Fukikae (吹替): học tiếng Nhật qua video"
+description = "Torii (鳥居): học tiếng Nhật qua video"
 edition.workspace = true
 version.workspace = true
 license.workspace = true

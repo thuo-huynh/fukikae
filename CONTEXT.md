@@ -1,4 +1,4 @@
-# Fukikae (吹替)
+# Torii (鳥居)
 
 A desktop app for one person to learn Japanese from material they already want to watch or read: videos and documents become line-by-line bilingual study material, and words saved from them come back as review cards.
 

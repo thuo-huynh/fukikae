@@ -1,4 +1,4 @@
-# Design system: Fukikae
+# Design system: Torii
 
 How the app looks and why. The decision behind it is [ADR 0012](adr/0012-theme-system-replaces-highlighter-look.md); vocabulary is in [CONTEXT.md](../CONTEXT.md). The boards it was built from are in the [design canvas](https://claude.ai/artifact/QNpHsTgAYJHmNXKES4xsUX).
 

@@ -1,13 +1,13 @@
-# Installs, updates and uninstalls a pretend Fukikae with the real installer script, and takes
-# pictures of its screens into installer-pictures\. For GitHub, or a Windows account without Fukikae:
-# it stops where Fukikae has data. Run from the repository root, after `npm ci` in ui and
+# Installs, updates and uninstalls a pretend Torii with the real installer script, and takes
+# pictures of its screens into installer-pictures\. For GitHub, or a Windows account without Torii:
+# it stops where Torii has data. Run from the repository root, after `npm ci` in ui and
 # scripts/prepare-release.sh.
 $ErrorActionPreference = "Stop"
-$app = "$env:LOCALAPPDATA\Fukikae"
+$app = "$env:LOCALAPPDATA\Torii"
 $data = "$env:APPDATA\app.fukikae.desktop"
 $webview = "$env:LOCALAPPDATA\app.fukikae.desktop"
-$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fukikae"
-if ((Test-Path $app) -or (Test-Path $data) -or (Test-Path $webview) -or (Test-Path $key)) { throw "Fukikae is used on this account: not here" }
+$key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fukikae" # its name up to 0.9, see installer.nsi
+if ((Test-Path $app) -or (Test-Path $data) -or (Test-Path $webview) -or (Test-Path $key)) { throw "Torii is used on this account: not here" }
 
 $release = "target\release"
 if (Test-Path "$release\fukikae.exe") { throw "$release\fukikae.exe is there already: move it away first" }
@@ -26,8 +26,9 @@ try {
 } finally { Pop-Location }
 $setup = (Get-Item "$release\bundle\nsis\*_x64-setup.exe").FullName
 $msi = (Get-Item "$release\bundle\msi\*.msi").FullName
+$size = (Get-Item "$release\fukikae.exe").Length
 Remove-Item "$release\fukikae.exe"
-Write-Host ("Installer without Fukikae in it: {0:N0} KB" -f (((Get-Item $setup).Length - $filler.Length) / 1KB))
+Write-Host ("Installer without Torii in it: {0:N0} KB" -f (((Get-Item $setup).Length - $filler.Length) / 1KB))
 
 function Check($what, $holds) { if (-not $holds) { throw "WRONG: $what" }; Write-Host "ok: $what" }
 function Quietly($program, $arguments) {
@@ -44,7 +45,7 @@ function Seed {
 function Gone($path) { -not (Test-Path -LiteralPath $path) }
 function RunApp { Start-Process "$app\fukikae.exe" "-n 300 127.0.0.1" -WindowStyle Hidden -PassThru }
 
-$shortcuts = "$([Environment]::GetFolderPath('Desktop'))\Fukikae.lnk", "$([Environment]::GetFolderPath('Programs'))\Fukikae.lnk"
+$shortcuts = "$([Environment]::GetFolderPath('Desktop'))\Torii.lnk", "$([Environment]::GetFolderPath('Programs'))\Torii.lnk"
 function Shortcuts { @($shortcuts | Where-Object { Test-Path $_ }).Count }
 
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
@@ -145,19 +146,58 @@ function Reads($pattern, $picture, $seconds = 30) {
   Check "with everything in its place $($wrong -join '; ')" ($wrong.Count -eq 0)
 }
 
+# Over Fukikae, its name up to 0.9 (ADR 0019), as published. One app is left, under the new name.
+gh release download v0.8.0 --repo thuo-huynh/fukikae --pattern "*-setup.exe" --pattern "*.msi" --dir "$env:TEMP\old"
+if ($LASTEXITCODE) { throw "no older version to update" }
+$oldSetup = (Get-Item "$env:TEMP\old\*-setup.exe").FullName
+$oldMsi = (Get-Item "$env:TEMP\old\*.msi").FullName
+$oldApp = "$env:LOCALAPPDATA\Fukikae"
+$run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+function Names {
+  @(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+      Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -in "Fukikae", "Torii" } | ForEach-Object DisplayName) -join ","
+}
+function Links {
+  $places = "Desktop", "Programs", "CommonDesktopDirectory", "CommonPrograms" | ForEach-Object { [Environment]::GetFolderPath($_) }
+  (@($places | ForEach-Object { Get-ChildItem -Recurse $_ -Include "Fukikae.lnk", "Torii.lnk" } | ForEach-Object BaseName) | Sort-Object) -join ","
+}
+Check "the old setup.exe installs" ((Quietly $oldSetup "/S") -eq 0)
+Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -eq "Fukikae,Fukikae"))
+Check "updates it" ((Quietly $setup "/S") -eq 0)
+Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))
+Check "in the folder it was in" ((Test-Path "$oldApp\msvcp140.dll") -and (Gone $app) -and (Get-Item "$oldApp\fukikae.exe").Length -eq $size)
+Set-ItemProperty $run "Fukikae" "`"$oldApp\fukikae.exe`" --hidden"
+Quietly "$oldApp\uninstall.exe" "/S _?=$oldApp" | Out-Null
+Check "and uninstalls: $(Names), $(Links)" (((Names) -eq "") -and ((Links) -eq "") -and (Gone "$oldApp\fukikae.exe"))
+Check "with its start with Windows" (-not (Get-ItemProperty $run).PSObject.Properties["Fukikae"])
+Remove-Item -Recurse $oldApp -ErrorAction SilentlyContinue
+
+Check "the old .msi installs" ((Quietly msiexec "/i `"$oldMsi`" /qn") -eq 0)
+Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -eq "Fukikae,Fukikae"))
+Check "the new .msi updates it" ((Quietly msiexec "/i `"$msi`" /qn") -eq 0)
+Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))
+Check "and its folder is gone" ((Gone "$env:ProgramFiles\Fukikae\fukikae.exe") -and (Test-Path "$env:ProgramFiles\Torii\fukikae.exe"))
+Check "the .msi uninstalls" ((Quietly msiexec "/x `"$msi`" /qn") -eq 0)
+
+Check "the old .msi installs again" ((Quietly msiexec "/i `"$oldMsi`" /qn") -eq 0)
+Check "setup.exe takes its place" ((Quietly $setup "/P") -eq 0)
+Check "as Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and (Gone "$env:ProgramFiles\Fukikae\fukikae.exe") -and (Test-Path "$app\fukikae.exe") -and ((Links) -notmatch "Fukikae"))
+Quietly "$app\uninstall.exe" "/S _?=$app" | Out-Null
+Remove-Item -Recurse $app -ErrorAction SilentlyContinue
+
 # Without a window.
 Check "installs with /S" ((Quietly $setup "/S") -eq 0)
-Check "Fukikae is there" (Test-Path "$app\fukikae.exe")
+Check "Torii is there" (Test-Path "$app\fukikae.exe")
 Check "with both shortcuts" ((Shortcuts) -eq 2)
-Check "Windows lists it" ((Get-ItemProperty $key).DisplayName -eq "Fukikae")
+Check "Windows lists it" ((Get-ItemProperty $key).DisplayName -eq "Torii")
 Seed
 $running = RunApp
 Start-Sleep 1
-$update = Watch $setup "/P /UPDATE" "0-update" # as Fukikae itself starts it
+$update = Watch $setup "/P /UPDATE" "0-update" # as Torii itself starts it
 Check "updates with /P /UPDATE" ($update.code -eq 0)
 Check "its window was looked at ($($update.looks) times)" ($update.looks -ge 5)
 Check "with nothing of NSIS in it: $($update.beside)" ($update.beside.Count -eq 0)
-Check "and closed the running Fukikae for it" $running.HasExited
+Check "and closed the running Torii for it" $running.HasExited
 Check "and took away what older versions brought" ((Gone "$app\ffmpeg.exe") -and (Gone "$app\dict.sqlite") -and (Gone "$app\onnxruntime.dll"))
 Check "with the DLLs beside it" (Test-Path "$app\msvcp140.dll")
 Copy-Item "$app\uninstall.exe" "$env:TEMP\fukikae-uninstall.exe"
@@ -188,10 +228,10 @@ Start-Sleep 3
 Picture "3-same-version"
 Press "{ENTER}"
 Picture "4-app-is-open"
-Check "asks before it closes Fukikae" (-not $running.HasExited)
+Check "asks before it closes Torii" (-not $running.HasExited)
 Press "{ENTER}"
 Start-Sleep 8
-Check "closes Fukikae then" $running.HasExited
+Check "closes Torii then" $running.HasExited
 Picture "5-done-again"
 Press "+{TAB}"; Press " "; Press "+{TAB}"; Press "{ENTER}"
 Check "Enter on a box finishes" (Ended $window)
@@ -231,7 +271,7 @@ foreach ($language in 1033, 1066) {
   Reads "has to close|C.n ..ng" "$language-open"
   Press "{TAB}"; Press "{ENTER}"
   Reads "0\.1\.0" "$language-back"
-  Check "going back leaves Fukikae open" (-not $running.HasExited)
+  Check "going back leaves Torii open" (-not $running.HasExited)
   Press "{ENTER}"
   Reads "has to close|C.n ..ng" "$language-open-again"
   Press "{ENTER}"
@@ -263,14 +303,14 @@ foreach ($language in 1033, 1066) {
   Start-Sleep 2
 
   if (-not (Test-Path $run)) { New-Item -Force $run | Out-Null }
-  Set-ItemProperty $run "Fukikae" "`"$app\fukikae.exe`" --hidden"
+  Set-ItemProperty $run "Torii" "`"$app\fukikae.exe`" --hidden"
   Start-Process "$app\uninstall.exe" "/LANG=$language"
   Reads "never touched|kh.ng bao gi" "$language-uninstall"
   Press "{ENTER}"
   Reads "still on this|v.n c.n" "$language-kept"
   Press "{ENTER}"
   Check "the data is kept" ((Test-Path "$data\fukikae.sqlite") -and (Test-Path "$webview\EBWebView") -and (Gone "$app\fukikae.exe") -and (Gone $key))
-  Check "and it no longer starts with Windows" (-not (Get-ItemProperty $run).PSObject.Properties["Fukikae"])
+  Check "and it no longer starts with Windows" (-not (Get-ItemProperty $run).PSObject.Properties["Torii"])
   Start-Sleep 2
   Check "installs again after it" ((Quietly $setup "/S") -eq 0)
 
@@ -293,14 +333,14 @@ Remove-Item $app -ErrorAction SilentlyContinue
 Check "/S /DELETEAPPDATA deletes everything" ((Gone $data) -and (Gone $webview) -and (Gone $app) -and (Gone $key))
 
 # Into a folder of one's own.
-Check "installs with /D=" ((Quietly $setup "/S /D=$env:TEMP\Elsewhere\Fukikae") -eq 0)
-Check "there" ((Test-Path "$env:TEMP\Elsewhere\Fukikae\fukikae.exe") -and (Gone $app))
-Quietly "$env:TEMP\Elsewhere\Fukikae\uninstall.exe" "/S _?=$env:TEMP\Elsewhere\Fukikae" | Out-Null
+Check "installs with /D=" ((Quietly $setup "/S /D=$env:TEMP\Elsewhere\Torii") -eq 0)
+Check "there" ((Test-Path "$env:TEMP\Elsewhere\Torii\fukikae.exe") -and (Gone $app))
+Quietly "$env:TEMP\Elsewhere\Torii\uninstall.exe" "/S _?=$env:TEMP\Elsewhere\Torii" | Out-Null
 
 # Over the one of the .msi, which Windows lists as another program.
 function Listed {
   @(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
-      Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "Fukikae" }).Count
+      Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "Torii" }).Count
 }
 Check "the .msi installs" ((Quietly msiexec "/i `"$msi`" /qn") -eq 0)
 Check "Windows lists one" ((Listed) -eq 1)
@@ -330,7 +370,7 @@ Picture "10-over-the-msi-done"
 Press "{ESC}"
 Check "Esc closes it here too" (Ended $window)
 Check "installed over the .msi" (Test-Path "$app\fukikae.exe")
-Check "and only one is left" (((Listed) -eq 1) -and (Gone "$env:ProgramFiles\Fukikae\fukikae.exe"))
+Check "and only one is left" (((Listed) -eq 1) -and (Gone "$env:ProgramFiles\Torii\fukikae.exe"))
 Wear "dark"
 $window = Start-Process $setup -PassThru
 Start-Sleep 3
@@ -371,6 +411,6 @@ Press "{ENTER}"
 Check "the one without a network ends" (Ended $window)
 Reads "Install" "webview-again"
 Press "{ENTER}"
-Reads "Fukikae is ready" "webview-done" 300
+Reads "Torii is ready" "webview-done" 300
 Press "{ESC}"
 Check "WebView2 is there" ([bool](Get-ItemProperty $webview2 -ErrorAction SilentlyContinue).pv -or [bool](Get-ItemProperty "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue).pv)

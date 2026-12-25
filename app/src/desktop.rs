@@ -40,9 +40,9 @@ fn add_tray(handle: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
     let item = |id: &str, text: &str| MenuItem::with_id(handle, id, text, true, None::<&str>);
-    let menu = Menu::with_items(handle, &[&item("open", "Mở Fukikae")?, &item("review", "Ôn tập")?, &item("quit", "Thoát")?])?;
+    let menu = Menu::with_items(handle, &[&item("open", "Mở Torii")?, &item("review", "Ôn tập")?, &item("quit", "Thoát")?])?;
     let mut tray = TrayIconBuilder::with_id(TRAY)
-        .tooltip("Fukikae")
+        .tooltip("Torii")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|handle, event| match event.id.as_ref() {
@@ -107,6 +107,8 @@ pub fn start(handle: &AppHandle) {
     if let Err(e) = follow_tray(handle) {
         log::error(&e.to_string());
     }
+    #[cfg(windows)]
+    forget_old_name();
     // Written again only when wanted: without it there is nothing to repair.
     if on(handle, "autostart")
         && let Err(e) = follow_autostart(handle)
@@ -129,6 +131,20 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         // YouTube must not play where nobody can see it, and the learner expects silence.
         let _ = window.emit("window-hidden", ());
         let _ = window.hide();
+    }
+}
+
+/// Up to 0.9 the app was called Fukikae, and started with Windows under that name. Under both it
+/// would be started twice.
+#[cfg(windows)]
+fn forget_old_name() {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
+    for key in ["Run", "Explorer\\StartupApproved\\Run"] {
+        if let Ok(key) = winreg::RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey_with_flags(format!("Software\\Microsoft\\Windows\\CurrentVersion\\{key}"), KEY_SET_VALUE)
+        {
+            let _ = key.delete_value("Fukikae");
+        }
     }
 }
 
@@ -159,7 +175,7 @@ fn notify(handle: &AppHandle, due: usize) -> Result<(), String> {
     let (key, _) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
         .create_subkey(format!("Software\\Classes\\AppUserModelId\\{id}"))
         .map_err(|e| e.to_string())?;
-    key.set_value("DisplayName", &"Fukikae").map_err(|e| e.to_string())?;
+    key.set_value("DisplayName", &"Torii").map_err(|e| e.to_string())?;
     let opened = handle.clone();
     Toast::new(&id)
         .title("Đến giờ ôn tập")

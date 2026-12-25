@@ -1,4 +1,4 @@
-# Fukikae (吹替) implementation spec
+# Torii (鳥居) implementation spec
 
 Status: ready to implement, 2026-12-15. Vocabulary follows [CONTEXT.md](../CONTEXT.md). Decisions with trade-offs are in [docs/adr](adr/). Visual design: [DESIGN.md](DESIGN.md) and the [design canvas](https://claude.ai/artifact/QNpHsTgAYJHmNXKES4xsUX), whose spec is [issue 1](https://github.com/thuo-huynh/fukikae/issues/1).
 

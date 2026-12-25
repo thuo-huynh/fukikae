@@ -1,4 +1,4 @@
-//! Fukikae's own window over NSIS's dialog. The controls are real ones, so the keyboard and screen
+//! Torii's own window over NSIS's dialog. The controls are real ones, so the keyboard and screen
 //! readers know them; only how they look is drawn here.
 
 use std::cell::RefCell;
@@ -445,7 +445,7 @@ unsafe extern "system" fn hidden_proc(
     _: usize,
     _: usize,
 ) -> LRESULT {
-    // Out of sight as well as hidden: an update from Fukikae begins on the page that installs, before
+    // Out of sight as well as hidden: an update from Torii begins on the page that installs, before
     // NSIS shows its dialog, and what is shown inside a hidden dialog never asks about its place.
     if message == WM_WINDOWPOSCHANGING {
         let position = &mut *(l as *mut WINDOWPOS);
@@ -785,7 +785,7 @@ pub fn fail(text: String) {
 }
 
 /// How far NSIS says it is. Its bar counts the steps of the script, and nearly all the time goes
-/// into the one that writes Fukikae's program: then its line of text ends in how much is written.
+/// into the one that writes Torii's program: then its line of text ends in how much is written.
 unsafe fn tick() {
     let Some((page, before)) = with(|s| (s.page, s.percent)) else {
         return;

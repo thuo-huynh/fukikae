@@ -39,7 +39,7 @@ jobs:
       - name: Install
         shell: pwsh
         run: Start-Process (Get-Item target/release/bundle/nsis/*-setup.exe) -ArgumentList "/S" -Wait
-      - run: node scripts/try-app.mjs "$env:LOCALAPPDATA\Fukikae"
+      - run: node scripts/try-app.mjs "$env:LOCALAPPDATA\Torii"
         shell: pwsh
       - uses: actions/upload-artifact@v4
         if: always()

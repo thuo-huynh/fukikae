@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For the .msi. Up to 0.9 the app was called Fukikae (ADR 0019). An update takes that one away with
+     its shortcuts, and Tauri's script puts the desktop one back only when it finds it under the
+     present name: this looks for the old name too. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- Empty: naming it in tauri.release.conf.json is what brings this file in. -->
+    <ComponentGroup Id="OldName" />
+    <Property Id="OLDDESKTOPSHORTCUT" Secure="yes">
+      <DirectorySearch Id="OldDesktopShortcutSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="OldDesktopShortcutFile" Name="Fukikae.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="DESKTOPSHORTCUTEXISTS" Value="[OLDDESKTOPSHORTCUT]" After="AppSearch" Sequence="first">OLDDESKTOPSHORTCUT</SetProperty>
+  </Fragment>
+</Wix>
