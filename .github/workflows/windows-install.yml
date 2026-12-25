@@ -52,6 +52,8 @@ jobs:
       - name: Start the app, wait for its Parts and Models
         shell: pwsh
         run: |
+          # Nothing loads it at the start, but the downloaded onnxruntime and voice engine need it.
+          if (-not (Test-Path "$env:RUNNER_TEMP\Fukikae\msvcp140.dll")) { throw "MSVCP140.dll was not installed" }
           $app = Start-Process "$env:RUNNER_TEMP\Fukikae\fukikae.exe" -PassThru
           $data = "$env:APPDATA\app.fukikae.desktop"
           $whole = @{ "speech\encoder_int8h.onnx" = 340897245; "translation\Hy-MT2-1.8B-Q4_K_M.gguf" = 1133080448; "voice\0.vvm" = 58214379 }
@@ -59,11 +61,6 @@ jobs:
           foreach ($i in 1..120) {
             Start-Sleep 10
             if ($app.HasExited) { Get-Content "$data\logs\*" ; throw "the app closed with code $($app.ExitCode)" }
-            if ($i -eq 1) {
-              $own = $app.Modules | Where-Object ModuleName -match '^(msvcp|vcruntime)140' | ForEach-Object FileName
-              $own
-              if (-not ($own -match 'Fukikae\\msvcp140.dll')) { throw "MSVCP140.dll did not come from the app's folder" }
-            }
             $left = $whole.Keys | Where-Object { (Get-Item "$data\models\$_" -ErrorAction SilentlyContinue).Length -ne $whole[$_] }
             $log = Get-Content -Raw "$data\logs\fukikae.log" -ErrorAction SilentlyContinue
             $left = @($left) + @("words", "dictionary", "ytdlp", "pdf", "ffmpeg" | Where-Object { $log -notmatch "model $_ ready" }) | Where-Object { $_ }
