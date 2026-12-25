@@ -3,7 +3,7 @@ set -e
 lscpu | grep -oE "Model name.*|avx512_vnni|avx_vnni" | sort -u | paste -sd" " | sed "s/^/CPU /"
 what=$1; set_=$2; D=$RUNNER_TEMP/d; mkdir -p $D; H=https://huggingface.co
 get(){ curl -fsSL --retry 3 -o "$D/$2" "$H/$1"; }
-python3 -m venv $D/v; $D/v/bin/pip install -q numpy soundfile pyarrow tokenizers onnxruntime==1.24.1 faster-whisper sherpa-onnx 2>&1 | tail -1 &
+python3 -m venv $D/v; $D/v/bin/pip install -q numpy soundfile pyarrow tokenizers onnxruntime==$ORTV faster-whisper sherpa-onnx 2>&1 | tail -1 &
 case $set_ in
  tv) get datasets/japanese-asr/ja_asr.reazonspeech_test/resolve/main/data/test-00000-of-00002.parquet a.parquet &;;
  read) get datasets/japanese-asr/ja_asr.common_voice_8_0/resolve/main/data/test-00000-of-00001.parquet a.parquet &;;

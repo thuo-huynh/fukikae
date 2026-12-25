@@ -12,9 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cohere-2b-u8, cohere-nano-u8, cohere-nano, cohere-2b]
-        set: [talk, read]
+        what: [cohere-2b-u8]
+        set: [read]
+        ortv: [1.24.1, 1.32.0]
+        n: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/speech_probe.sh ${{ matrix.what }} ${{ matrix.set }}
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { ORTV: "${{ matrix.ortv }}", GH_TOKEN: "${{ github.token }}" }
