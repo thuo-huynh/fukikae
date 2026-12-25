@@ -95,6 +95,9 @@ function Watch($program, $arguments, $picture) {
   }
   @{ code = $process.ExitCode; looks = $looks; beside = @($beside | Select-Object -Unique) }
 }
+function Ended($process) { $process.WaitForExit(15000) }
+# The last screen comes a moment after the program is listed.
+function WaitForInstall { foreach ($i in 1..60) { Start-Sleep 1; if ((Test-Path "$app\fukikae.exe") -and (Test-Path $key)) { break } }; Start-Sleep 3 }
 function Press($keys) { [System.Windows.Forms.SendKeys]::SendWait($keys) }
 
 # Without a window.
@@ -122,17 +125,17 @@ Check "uninstalling keeps the data" ((Test-Path "$data\fukikae.sqlite") -and (Go
 Check "and takes the shortcuts away" ((Shortcuts) -eq 0)
 
 # As someone at the screen.
-Start-Process $setup
+$window = Start-Process $setup -PassThru
 Start-Sleep 3
 Picture "1-start"
 Press "{ENTER}"
-Start-Sleep 8
+WaitForInstall
 Picture "2-done"
 Press "{TAB}"; Press "{ESC}"
-Start-Sleep 1
+Check "Esc closes the last screen" (Ended $window)
 Check "installed from its window" (Test-Path "$app\fukikae.exe")
 $running = RunApp
-Start-Process $setup
+$window = Start-Process $setup -PassThru
 Start-Sleep 3
 Picture "3-same-version"
 Press "{ENTER}"
@@ -142,7 +145,8 @@ Press "{ENTER}"
 Start-Sleep 8
 Check "closes Fukikae then" $running.HasExited
 Picture "5-done-again"
-Press "{ESC}"
+Press "+{TAB}"; Press " "; Press "+{TAB}"; Press "{ENTER}"
+Check "Enter on a box finishes" (Ended $window)
 Start-Process "$app\uninstall.exe"
 Start-Sleep 4
 Picture "6-uninstall"
@@ -168,13 +172,13 @@ function Listed {
 }
 Check "the .msi installs" ((Quietly msiexec "/i `"$msi`" /qn") -eq 0)
 Check "Windows lists one" ((Listed) -eq 1)
-Start-Process $setup
+$window = Start-Process $setup -PassThru
 Start-Sleep 3
 Picture "9-over-the-msi"
 Press "{ENTER}"
-foreach ($i in 1..60) { Start-Sleep 1; if ((Test-Path "$app\fukikae.exe") -and (Test-Path $key)) { break } }
-Start-Sleep 3
+WaitForInstall
 Picture "10-over-the-msi-done"
 Press "{ESC}"
+Check "Esc closes it here too" (Ended $window)
 Check "installed over the .msi" (Test-Path "$app\fukikae.exe")
 Check "and only one is left" (((Listed) -eq 1) -and (Gone "$env:ProgramFiles\Fukikae\fukikae.exe"))

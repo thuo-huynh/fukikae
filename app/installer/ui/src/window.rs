@@ -705,12 +705,30 @@ pub fn ask(screen: Screen) -> Answer {
                 PostQuitMessage(message.wParam as i32);
                 return closed();
             }
+            if answered_by_key(&message) {
+                continue;
+            }
             if IsDialogMessageW(parent, &message) == 0 {
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
         }
     }
+}
+
+/// Esc anywhere, and Enter on a tick box. Windows leaves them to NSIS's own Cancel and Next, which
+/// NSIS has disabled by the time the last screen shows.
+unsafe fn answered_by_key(message: &MSG) -> bool {
+    if message.message != WM_KEYDOWN {
+        return false;
+    }
+    let id = match message.wParam as u16 {
+        VK_ESCAPE => IDCANCEL,
+        VK_RETURN if (FIRST_CHECK..FOLDER).contains(&(GetDlgCtrlID(GetFocus()) as usize)) => IDOK,
+        _ => return false,
+    };
+    command(id as usize);
+    true
 }
 
 pub fn progress(title: String, text: String, failed: Screen) {
