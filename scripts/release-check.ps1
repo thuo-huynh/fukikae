@@ -71,8 +71,9 @@ $dir = Install-Release $To
 Show-Files $dir
 if ($left = $old | Where-Object { Test-Path "$dir\$_" }) { throw "old files left: $left" }
 
-$log = "$data\logs\torii.log"
-Remove-Item "$data\logs\*.log" -ErrorAction SilentlyContinue
+# torii.log, or fukikae.log up to 0.9.
+$log = "$data\logs\*.log"
+Remove-Item $log -ErrorAction SilentlyContinue
 Use-App $dir "after" {
   $text = Get-Content -Raw $log -ErrorAction SilentlyContinue
   $wanted = $parts | ForEach-Object { "model $_ ready" }
