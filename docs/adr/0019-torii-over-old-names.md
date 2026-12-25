@@ -11,7 +11,7 @@ What nobody reads keeps the old name, because the learner's data and updates han
 One app must be left after an update, so:
 
 - `setup.exe` still registers itself under `Uninstall\Fukikae` and updates in the folder it finds, which stays `…\Fukikae`. A new install goes to `…\Torii`. It renames the shortcuts that are there.
-- The `.msi` has the upgrade code Tauri worked out from the old name, written down in `tauri.release.conf.json`. It must never change. `old-name.wxs` keeps the desktop shortcut.
+- The `.msi` has the upgrade code Tauri worked out from the old name, written down in `tauri.release.conf.json`. It must never change. An update by it leaves the shortcuts of the version before, so `old-name.wxs` removes those of the old name.
 - `setup.exe` over an `.msi` install looks for both names.
 - The app takes away the old "start with Windows" entry when it starts, and carries its log over to `torii.log`.
 
