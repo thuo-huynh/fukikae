@@ -158,7 +158,7 @@ ${Text} chooseFolder "Choose where to install Fukikae" "Chọn nơi cài Fukikae
 ${Text} install "Install" "Cài"
 ${Text} update "Update" "Cập nhật"
 
-${Text} sameTitle "Fukikae is already installed" "Fukikae đã được cài"
+${Text} sameTitle "Already installed" "Fukikae đã được cài"
 ${Text} sameText "This computer already has version ${VERSION}. Installing it again keeps your library, saved words and settings." "Máy này đã có phiên bản ${VERSION}. Cài lại vẫn giữ nguyên thư viện, từ đã lưu và cài đặt của bạn."
 ${Text} again "Install again" "Cài lại"
 ${Text} remove "Uninstall" "Gỡ cài đặt"
@@ -341,8 +341,17 @@ Function LookForMsi
   ${Loop}
 FunctionEnd
 
+; `/LANG=1066` shows Vietnamese on any Windows, `/LANG=1033` English: to look at both.
+!macro ChooseLanguage
+  ${GetOptions} $InstallerArgs "/LANG=" $0
+  ${IfNot} ${Errors}
+    StrCpy $LANGUAGE $0
+  ${EndIf}
+!macroend
+
 Function .onInit
   ${GetParameters} $InstallerArgs
+  !insertmacro ChooseLanguage
   ${GetOptions} $InstallerArgs "/P" $PassiveMode
   ${IfNot} ${Errors}
     StrCpy $PassiveMode 1
@@ -387,10 +396,12 @@ Function PageStart
     fukikae_setup::folder "$INSTDIR" "$(folder)" "$(change)"
     fukikae_setup::button "install" "$(install)"
   ${ElseIf} $Compared = 0
-  ${AndIf} $MsiCode == ""
     fukikae_setup::screen "$(sameTitle)" "$(sameText)"
     fukikae_setup::button "install" "$(again)"
-    fukikae_setup::button "remove" "$(remove)"
+    ; Ours is not there to uninstall when it came from the .msi.
+    ${If} $MsiCode == ""
+      fukikae_setup::button "remove" "$(remove)"
+    ${EndIf}
   ${ElseIf} $Compared = -1
     fukikae_setup::screen "$(olderTitle)" "$(olderText)"
     fukikae_setup::button "install" "$(installAnyway)"
@@ -658,6 +669,7 @@ Function un.onInit
   SetShellVarContext current
   SetRegView 64
   ${GetParameters} $InstallerArgs
+  !insertmacro ChooseLanguage
   ${GetOptions} $InstallerArgs "/P" $PassiveMode
   ${IfNot} ${Errors}
     StrCpy $PassiveMode 1

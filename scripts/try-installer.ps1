@@ -124,8 +124,11 @@ Quietly "$env:TEMP\fukikae-uninstall.exe" "/S _?=$app" | Out-Null
 Check "uninstalling keeps the data" ((Test-Path "$data\fukikae.sqlite") -and (Gone "$app\fukikae.exe") -and (Gone $key))
 Check "and takes the shortcuts away" ((Shortcuts) -eq 0)
 
-# As someone at the screen.
-$window = Start-Process $setup -PassThru
+# As someone at the screen: in Vietnamese and dark here, in English and light the rest of the time.
+$mode = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+if (-not (Test-Path $mode)) { New-Item -Force $mode | Out-Null }
+Set-ItemProperty $mode AppsUseLightTheme 0 -Type DWord
+$window = Start-Process $setup "/LANG=1066" -PassThru
 Start-Sleep 3
 Picture "1-start"
 Press "{ENTER}"
@@ -135,7 +138,7 @@ Press "{TAB}"; Press "{ESC}"
 Check "Esc closes the last screen" (Ended $window)
 Check "installed from its window" (Test-Path "$app\fukikae.exe")
 $running = RunApp
-$window = Start-Process $setup -PassThru
+$window = Start-Process $setup "/LANG=1066" -PassThru
 Start-Sleep 3
 Picture "3-same-version"
 Press "{ENTER}"
@@ -147,7 +150,7 @@ Check "closes Fukikae then" $running.HasExited
 Picture "5-done-again"
 Press "+{TAB}"; Press " "; Press "+{TAB}"; Press "{ENTER}"
 Check "Enter on a box finishes" (Ended $window)
-Start-Process "$app\uninstall.exe"
+Start-Process "$app\uninstall.exe" "/LANG=1066"
 Start-Sleep 4
 Picture "6-uninstall"
 Press "+{TAB}"; Press " "
@@ -159,6 +162,7 @@ Press "{ENTER}"
 Check "the data is deleted" ((Gone $data) -and (Gone $webview))
 Check "and the program" ((Gone $app) -and (Gone $key))
 Check "no shortcut is left" ((Shortcuts) -eq 0)
+Set-ItemProperty $mode AppsUseLightTheme 1 -Type DWord
 
 # Into a folder of one's own.
 Check "installs with /D=" ((Quietly $setup "/S /D=$env:TEMP\Elsewhere\Fukikae") -eq 0)
