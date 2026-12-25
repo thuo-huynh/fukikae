@@ -88,7 +88,7 @@ const SETTINGS: &[Setting] = &[
 ];
 pub(crate) const DAILY_CARDS: &str = "daily_cards";
 
-fn is_color(v: &str) -> bool {
+pub(crate) fn is_color(v: &str) -> bool {
     v.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
@@ -105,7 +105,15 @@ fn is_shortcuts(v: &str) -> bool {
     matches!(serde_json::from_str(v), Ok(Value::Object(m)) if m.len() <= 100 && m.values().all(|k| k.as_str().is_some_and(|k| (1..=40).contains(&k.len()))))
 }
 
-fn is_theme(t: &Value) -> bool {
+/// One damaged theme must not take the others with it.
+fn without_damaged(themes: &str) -> String {
+    match serde_json::from_str(themes) {
+        Ok(Value::Array(all)) => Value::Array(all.into_iter().filter(is_theme).collect()).to_string(),
+        _ => "[]".into(),
+    }
+}
+
+pub(crate) fn is_theme(t: &Value) -> bool {
     let text = |key: &str| t[key].as_str().unwrap_or_default();
     is_own_id(text("id"))
         && (1..=60).contains(&text("name").trim().chars().count())
@@ -136,7 +144,8 @@ impl Api {
     }
 
     fn value(&self, s: &Setting) -> Result<String> {
-        Ok(self.store.setting(s.key)?.filter(|v| s.accepts(v)).unwrap_or_else(|| s.default.to_string()))
+        let kept = self.store.setting(s.key)?.map(|v| if matches!(s.check, Check::Themes) && !s.accepts(&v) { without_damaged(&v) } else { v });
+        Ok(kept.filter(|v| s.accepts(v)).unwrap_or_else(|| s.default.to_string()))
     }
 
     /// One setting, for Rust's own use. The key must exist.

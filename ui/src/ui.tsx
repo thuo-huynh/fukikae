@@ -14,19 +14,20 @@ export const SETTINGS_TABS = {
 } as const;
 export type SettingsTab = keyof typeof SETTINGS_TABS;
 
-export type Route = { name: "home" } | { name: "library" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "words"; id?: number } | { name: "settings"; tab: SettingsTab };
+export type Route = { name: "home" } | { name: "library" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "words"; id?: number } | { name: "theme"; id: string } | { name: "settings"; tab: SettingsTab };
 
 export function parseRoute(hash: string): Route {
   const [, name, id, line] = hash.replace(/^#/, "").split("/");
   if (name === "study" && Number(id) > 0) return { name: "study", id: Number(id), line: Number(line) > 0 ? Number(line) : undefined };
   if (name === "words") return { name, id: Number(id) > 0 ? Number(id) : undefined };
+  if (name === "theme") return { name, id: id || "new" };
   if (name === "review" || name === "library") return { name };
   if (name === "settings") return { name, tab: id in SETTINGS_TABS ? (id as SettingsTab) : "look" };
   return { name: "home" };
 }
 
 export const href = (r: Route) =>
-  r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : r.name === "settings" ? `#/settings/${r.tab}` : r.name === "words" && r.id ? `#/words/${r.id}` : `#/${r.name}`;
+  r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : r.name === "settings" ? `#/settings/${r.tab}` : r.name === "theme" ? `#/theme/${r.id}` : r.name === "words" && r.id ? `#/words/${r.id}` : `#/${r.name}`;
 export const go = (r: Route) => {
   // Asked for the Line or word this address already names, after moving away from it: go there again.
   if (location.hash === href(r) && (r.name === "study" || r.name === "words")) {

@@ -60,6 +60,11 @@ export const api = {
   /** Shrinks the app's own window, or gives it back its size and place. */
   miniWindow: (style: MiniStyle) => invoke<void>("mini_window", { style }),
   fullWindow: () => invoke<void>("full_window"),
+  /** The main colour of a Source's picture; null without a picture or without a colour in it. */
+  coverColor: (sourceId: number) => invoke<string | null>("cover_color", { sourceId }),
+  exportTheme: (id: string, to: string) => invoke<void>("export_theme", { id, to }),
+  /** Adds the theme in the file and answers its id. */
+  importTheme: (from: string) => invoke<string>("import_theme", { from }),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

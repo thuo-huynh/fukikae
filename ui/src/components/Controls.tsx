@@ -41,6 +41,16 @@ export function Range({ label, value, min, max, step, show, onChange }: { label:
   );
 }
 
+/** A colour and its code. Reports while the learner is still moving in the picker. */
+export function Color({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="color">
+      <span className="num">{value.toUpperCase()}</span>
+      <input type="color" aria-label={label} value={value.toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} />
+    </label>
+  );
+}
+
 export function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
   return (
     <select className="select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>

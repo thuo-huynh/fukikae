@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText, inTauri, onEvent } from "../api";
-import { Head, Range, Row, Segmented, Select, Switch } from "../components/Controls";
+import { Color, Head, Range, Row, Segmented, Select, Switch } from "../components/Controls";
 import { JaLine } from "../components/JaLine";
 import { type View, VIEWS } from "../components/Lines";
 import { ModelRows } from "../components/Models";
@@ -12,7 +12,7 @@ import { Icon } from "../Icons";
 import { SAMPLE } from "../sample";
 import { UI_FONTS, useSettings } from "../settings";
 import { ACTIONS, clash, combo, Key, shown, useKeymap, type Action } from "../shortcuts";
-import { resolve, type Theme } from "../themes";
+import { isOwn, resolve, type Theme } from "../themes";
 import type { DataInfo, MiniStyle, Settings, VoiceStyle } from "../types";
 import { Confirm, href, SETTINGS_TABS, useToast, type SettingsTab } from "../ui";
 import { voiceReady } from "../voice";
@@ -51,14 +51,30 @@ function ThemeTile({ theme, picked, onPick }: { theme: Theme; picked: boolean; o
   );
 }
 
+/** Suggested accents. */
+const SWATCHES = [["#FF8A5C", "Cam"], ["#FFD84D", "Vàng"], ["#6BE58F", "Xanh lá"], ["#6CC8FF", "Xanh dương"], ["#FF8FC0", "Hồng"]] as const;
+
 function Look() {
-  const { settings, set, theme, themes } = useSettings();
+  const { settings, set, reload, theme, themes, adjusted } = useSettings();
+  const toast = useToast();
   const onOff = useOnOff();
   const name = (id: string) => themes.find((t) => t.id === id)?.name ?? "";
   const pick = (t: Theme) => {
     set(t.kind === "dark" ? "theme_night" : "theme_day", t.id);
     // Outside "Theo Windows", picking a theme is also picking its mode.
     if (settings.theme !== "system") set("theme", t.kind);
+  };
+  const importFile = async () => {
+    if (!inTauri) return toast("Chỉ nhập được trong app Fukikae");
+    const from = await openDialog({ title: "Nhập theme", filters: [{ name: "Theme của Fukikae", extensions: ["json"] }] });
+    if (typeof from !== "string") return;
+    try {
+      await api.importTheme(from);
+      reload();
+      toast("Đã thêm theme vào cuối danh sách");
+    } catch (e) {
+      toast(errorText(e));
+    }
   };
   const pair = [settings.theme_day, settings.theme_night];
   return (
@@ -70,8 +86,25 @@ function Look() {
       />
       <div className="themes" role="group" aria-label="Theme">
         {themes.map((t) => (
-          <ThemeTile key={t.id} theme={t} picked={settings.theme === "system" ? pair.includes(t.id) : t.id === theme.id} onPick={() => pick(t)} />
+          <div key={t.id} className="theme-cell">
+            <ThemeTile theme={t} picked={settings.theme === "system" ? pair.includes(t.id) : t.id === theme.id} onPick={() => pick(t)} />
+            {isOwn(t) && (
+              <a className="icon-btn sm" href={href({ name: "theme", id: t.id })} aria-label={`Sửa theme ${t.name}`} title="Sửa theme này">
+                <Icon name="edit" />
+              </a>
+            )}
+          </div>
         ))}
+      </div>
+      <div className="acts theme-acts">
+        <a className="btn btn-quiet" href={href({ name: "theme", id: "new" })}>
+          <Icon name="palette" />
+          Tạo theme
+        </a>
+        <button className="btn btn-quiet" type="button" onClick={importFile}>
+          <Icon name="download" />
+          Nhập từ file
+        </button>
       </div>
       <div className="sample" role="group" aria-label="Câu mẫu">
         <div className="say">
@@ -85,6 +118,28 @@ function Look() {
       <div className="set-cols">
         <section>
           <Head title="Màu" />
+          <Row
+            name="Màu nhấn"
+            hint={
+              adjusted
+                ? `Màu này khó đọc trên theme ${theme.name} nên app chỉnh thành ${adjusted}.`
+                : settings.accent === "video"
+                  ? "Lấy từ ảnh của bài khi đang học. Bài không có ảnh thì dùng màu của theme."
+                  : undefined
+            }
+          >
+            <Segmented label="Màu nhấn" value={settings.accent} onChange={(v) => set("accent", v)} options={[["theme", "Theo theme"], ["video", "Theo video"], ["own", "Tự chọn"]]} />
+          </Row>
+          {settings.accent === "own" && (
+            <Row name="Màu của bạn">
+              <span className="swatches">
+                {SWATCHES.map(([c, name]) => (
+                  <button key={c} type="button" className="swatch" style={{ background: c }} aria-label={name} title={name} aria-pressed={settings.accent_color.toUpperCase() === c} onClick={() => set("accent_color", c)} />
+                ))}
+                <Color label="Chọn màu khác" value={settings.accent_color} onChange={(v) => set("accent_color", v)} />
+              </span>
+            </Row>
+          )}
           <Row name="Ánh màu nền">
             <Segmented label="Ánh màu nền" value={settings.glow} onChange={(v) => set("glow", v)} options={[["off", "Tắt"], ["soft", "Nhẹ"], ["medium", "Vừa"], ["strong", "Đậm"]]} />
           </Row>

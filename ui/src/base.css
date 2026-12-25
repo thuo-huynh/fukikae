@@ -141,6 +141,30 @@ textarea.field{line-height:1.8;resize:vertical}
 
 /* ---------- theme choice ---------- */
 .themes{--picked:var(--accent-text);display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:22px 18px;margin:0;padding:24px 0 28px;list-style:none}
+.theme-cell{position:relative}
+.theme-cell>.icon-btn{position:absolute;right:-4px;bottom:-8px}
+.theme-acts{padding-bottom:28px}
+.color{display:inline-flex;align-items:center;gap:12px;cursor:pointer}
+.color input{width:52px;height:36px;padding:3px;border:1px solid var(--edge);border-radius:var(--r-s);background:none;cursor:pointer}
+.swatches{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
+.swatch{width:32px;height:32px;padding:0;border:1px solid var(--edge);border-radius:var(--r-full);outline-offset:3px}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.theme-name{width:min(260px,100%)}
+.theme-side{position:sticky;top:0}
+.theme-side h3{padding:26px 0 6px;font-size:18px}
+.theme-sample{display:flex;flex-direction:column;gap:14px;margin-top:20px;padding:26px 28px;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--surface)}
+.theme-sample .ja{font-size:28px;font-weight:700;line-height:1.8}
+.cover-picks{display:flex;flex-wrap:wrap;gap:8px}
+.cover-picks button{padding:0;border:0;border-radius:var(--r-s);background:none}
+.cover-picks .cover{width:72px}
+.cover-picks button:hover .cover{outline:2px solid var(--accent-text);outline-offset:2px}
+.checks{margin:0;padding:0;list-style:none}
+.checks li{display:flex;align-items:center;gap:16px;min-height:60px;border-bottom:1px solid var(--hair)}
+.checks li>span:nth-child(2){flex:1}
+.checks b,.checks small{display:block}
+.checks small{font-size:14px}
+.checks .bad{color:var(--danger);font-weight:600}
+.aa{display:grid;place-items:center;width:42px;height:34px;border:1px solid var(--edge);border-radius:var(--r-s);font-weight:700}
 .theme{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
 .theme .pic{display:flex;aspect-ratio:1.45;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r-s);color:var(--ink);background:radial-gradient(120% 120% at 95% -10%,color-mix(in srgb,var(--glow-1) 60%,transparent),transparent 70%),radial-gradient(90% 90% at 0 110%,color-mix(in srgb,var(--glow-2) 60%,transparent),transparent 70%),var(--bg);outline:2px solid transparent;outline-offset:4px}
 .theme[aria-pressed="true"] .pic{outline-color:var(--picked)}

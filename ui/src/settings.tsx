@@ -2,7 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, errorText } from "./api";
 import { useMedia } from "./media";
-import { BUILT_IN, findTheme, resolve, type GlowLevel, type Kind, type Theme } from "./themes";
+import { useVideoColor } from "./playing";
+import { BUILT_IN, findTheme, ownThemes, resolve, type GlowLevel, type Kind, type Theme } from "./themes";
 import type { Settings } from "./types";
 import { useToast } from "./ui";
 
@@ -25,7 +26,8 @@ const RADIUS: Record<string, [number, number, number, number]> = { square: [0, 0
 
 interface Ctx {
   settings: Settings;
-  set: (key: keyof Settings, value: string) => void;
+  /** Resolves to whether Rust took it. */
+  set: (key: keyof Settings, value: string) => Promise<boolean>;
   /** Reads everything again, after a backup was restored. */
   reload: () => void;
   /** Puts a theme on screen now, also when Windows would show the other kind. */
@@ -35,8 +37,12 @@ interface Ctx {
   themes: Theme[];
   /** The CSS variables of the theme on screen. */
   colors: Record<string, string>;
+  /** The accent on screen when it had to change to stay readable. */
+  adjusted: string | null;
+  /** Draws the app in a theme that is not saved; null goes back. */
+  preview: (t: Theme | null) => void;
 }
-const SettingsCtx = createContext<Ctx>({ settings: DEFAULTS, set: () => {}, reload: () => {}, showTheme: () => {}, theme: BUILT_IN[0], themes: BUILT_IN, colors: {} });
+const SettingsCtx = createContext<Ctx>({ settings: DEFAULTS, set: async () => true, reload: () => {}, showTheme: () => {}, theme: BUILT_IN[0], themes: BUILT_IN, colors: {}, adjusted: null, preview: () => {} });
 export const useSettings = () => useContext(SettingsCtx);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -58,34 +64,46 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(reload, [reload]);
 
   const set = useCallback(
-    (key: keyof Settings, value: string) => {
+    async (key: keyof Settings, value: string) => {
       const before = now.current[key];
       now.current = { ...now.current, [key]: value };
       setSettings(now.current);
-      api.setSetting(key, value).catch((e) => {
+      try {
+        await api.setSetting(key, value);
+        return true;
+      } catch (e) {
         // Refused: show what is really stored.
         setSettings((s) => (s[key] === value ? { ...s, [key]: before } : s));
         toast(errorText(e));
-      });
+        return false;
+      }
     },
     [toast],
   );
 
   const windowsDark = useMedia("(prefers-color-scheme: dark)");
   const kind: Kind = settings.theme === "system" ? (windowsDark ? "dark" : "light") : settings.theme === "light" ? "light" : "dark";
-  const themes = BUILT_IN;
-  const theme = findTheme(themes, kind === "dark" ? settings.theme_night : settings.theme_day, kind);
+  const themes = useMemo(() => [...BUILT_IN, ...ownThemes(settings.own_themes)], [settings.own_themes]);
+  const [draft, preview] = useState<Theme | null>(null);
+  const theme = draft ?? findTheme(themes, kind === "dark" ? settings.theme_night : settings.theme_day, kind);
 
-  const colors = useMemo(() => resolve(theme, { glow: settings.glow as GlowLevel }).vars, [theme, settings.glow]);
+  const video = useVideoColor();
+  // A theme being made shows its own accent.
+  const accent = draft ? null : settings.accent === "own" ? settings.accent_color : settings.accent === "video" ? video : null;
+  const { vars: colors, adjusted } = useMemo(() => {
+    const r = resolve(theme, { glow: settings.glow as GlowLevel, accent });
+    return { vars: r.vars, adjusted: r.adjusted ? r.vars["--accent"] : null };
+  }, [theme, settings.glow, accent]);
 
   useLayoutEffect(() => {
     if (!loaded) return;
     const root = document.documentElement;
     for (const [name, value] of Object.entries(colors)) root.style.setProperty(name, value);
     root.style.background = theme.bg;
+    if (draft) return;
     localStorage.setItem("fukikae:first-paint", JSON.stringify({ bg: theme.bg, scheme: theme.kind }));
     api.paintWindow(theme.bg).catch(() => {});
-  }, [loaded, theme, colors]);
+  }, [loaded, theme, colors, draft]);
 
   const { radius, ui_font, compact_list, ja_size, ja_font, ui_scale } = settings;
   useLayoutEffect(() => {
@@ -109,7 +127,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     },
     [set, kind],
   );
-  const value = useMemo(() => ({ settings, set, reload, showTheme, theme, themes, colors }), [settings, set, reload, showTheme, theme, themes, colors]);
+  const value = useMemo(() => ({ settings, set, reload, showTheme, theme, themes, colors, adjusted, preview }), [settings, set, reload, showTheme, theme, themes, colors, adjusted]);
   // Nothing is drawn in the wrong colours: the window already has last time's background.
   return <SettingsCtx.Provider value={value}>{loaded ? children : null}</SettingsCtx.Provider>;
 }

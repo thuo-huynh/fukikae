@@ -37,6 +37,24 @@ export const BUILT_IN: Theme[] = [
   day("snow", "Tuyết", "#ECEFF4", "#FFFFFF", "#232831", "#4C566A", "#2F5F9E", "#FFFFFF", "#9CC4EE", "#B9C9F2", { subject: "#17776A" }),
 ];
 
+/** The learner's own, as stored. Rust has already left out the damaged ones. */
+export const ownThemes = (stored: string): Theme[] => {
+  try {
+    return JSON.parse(stored);
+  } catch {
+    return [];
+  }
+};
+export const isOwn = (t: Pick<Theme, "id">) => t.id.startsWith("own-");
+/** `name`, or with a number when another theme has it. */
+export function freeName(name: string, others: Theme[]): string {
+  const taken = (n: string) => others.some((t) => t.name === n);
+  if (!taken(name)) return name;
+  let n = 2;
+  while (taken(`${name} ${n}`)) n++;
+  return `${name} ${n}`;
+}
+
 /** What a theme falls back to when the learner's choice is gone. */
 export const FALLBACK: Record<Kind, string> = { dark: "night", light: "day" };
 export const findTheme = (themes: Theme[], id: string, kind: Kind) => themes.find((t) => t.id === id && t.kind === kind) ?? BUILT_IN.find((t) => t.id === FALLBACK[kind])!;
@@ -71,6 +89,18 @@ function readable(c: string, on: string[], kind: Kind): string {
   }
   return end;
 }
+/** The colour pairs a learner reads, with their contrast. The app itself adjusts the accent where it is text. */
+export const pairs = (t: Theme): [string, string, string, number][] => [
+  ["Chữ trên nền", t.ink, t.bg, contrast(t.ink, t.bg)],
+  ["Chữ trên mặt nổi", t.ink, t.surface, contrast(t.ink, t.surface)],
+  ["Màu nhấn trên nền", t.accent, t.bg, contrast(t.accent, t.bg)],
+  ["Màu nhấn trên mặt nổi", t.accent, t.surface, contrast(t.accent, t.surface)],
+];
+/** The same colour a third of the way round the colour wheel, for the second glow. */
+export const across = (c: string) => {
+  const [r, g, b] = rgb(c);
+  return hex([b, r, g]);
+};
 /** Text on a button of this colour. */
 const textOn = (c: string) => {
   const best = contrast("#140C06", c) > contrast("#FFFFFF", c) ? "#140C06" : "#FFFFFF";

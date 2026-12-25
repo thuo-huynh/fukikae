@@ -183,10 +183,13 @@ const WordRow = memo(function WordRow({ word: w, now, first, onSave, onRemove }:
     row.current?.scrollIntoView?.({ block: "center" });
     row.current?.focus({ preventScroll: true });
   }, [first]);
-  const close = () => {
-    setDraft(null);
-    requestAnimationFrame(() => edit.current?.focus());
-  };
+  const close = () => setDraft(null);
+  const editing = draft != null;
+  const edited = useRef(false);
+  useEffect(() => {
+    if (edited.current && !editing) edit.current?.focus();
+    edited.current = editing;
+  }, [editing]);
   const more = w.examples.length - 1;
   return (
     <li ref={row} tabIndex={-1} aria-current={first || undefined} className="word">

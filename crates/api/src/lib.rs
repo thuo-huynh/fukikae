@@ -15,6 +15,7 @@ pub mod models;
 mod covers;
 mod search;
 mod settings;
+mod themes;
 mod dto;
 
 pub use dto::*;
@@ -71,6 +72,8 @@ pub enum ApiError {
     YoutubeAudio(String),
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
+    #[error("Không nhập được theme: {0}.")]
+    ThemeFile(String),
     #[error("Đã tạm dừng tải.")]
     ModelPaused,
     #[error("Tải mô hình bị ngắt: {0}. Bấm Tải tiếp để tải nốt phần còn lại.")]

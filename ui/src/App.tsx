@@ -15,6 +15,7 @@ import { Home } from "./screens/Home";
 import { LibraryScreen } from "./screens/Library";
 import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
+import { ThemeEditor } from "./screens/ThemeEditor";
 import { Words } from "./screens/Words";
 import { SettingsScreen } from "./screens/Settings";
 
@@ -256,7 +257,7 @@ function Shell({ route }: { route: Route }) {
       <ShortcutListener />
       <Backdrop />
       {!studying && <Topbar onFind={() => setFinding(true)} />}
-      {!studying && <Sidebar at={route.name} open={open} onToggle={toggleSidebar} />}
+      {!studying && <Sidebar at={route.name === "theme" ? "settings" : route.name} open={open} onToggle={toggleSidebar} />}
       {/* A new screen starts at its top. */}
       <div className="main" key={route.name}>
         <AutoDownloadBar />
@@ -265,6 +266,7 @@ function Shell({ route }: { route: Route }) {
         {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
         {route.name === "words" && <Words at={route.id} />}
         {route.name === "review" && <Review onDue={setDue} />}
+        {route.name === "theme" && <ThemeEditor key={route.id} id={route.id} />}
         {route.name === "settings" && <SettingsScreen tab={route.tab} />}
       </div>
       <QuickFind open={finding} onOpen={() => setFinding(true)} onClose={() => setFinding(false)} commands={commands} />

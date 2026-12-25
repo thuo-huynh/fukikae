@@ -500,6 +500,18 @@ fn export_backup(app: State<App>, to: PathBuf) -> Res<()> {
     app.with(|a| a.export(&to))
 }
 
+/// Writes one of the learner's own themes to a file they chose.
+#[tauri::command(async)]
+fn export_theme(app: State<App>, id: String, to: PathBuf) -> Res<()> {
+    app.with(|a| a.export_theme(&id, &to))
+}
+
+/// Adds the theme in a file and returns its id.
+#[tauri::command(async)]
+fn import_theme(app: State<App>, from: PathBuf) -> Res<String> {
+    app.with(|a| a.import_theme(&from))
+}
+
 /// Closes the database, swaps in the backup, and opens it again.
 #[tauri::command(async)]
 fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
@@ -1142,6 +1154,8 @@ pub fn run() {
             data_info,
             open_data_dir,
             export_backup,
+            export_theme,
+            import_theme,
             restore_backup,
             import_pdf,
             add_text,

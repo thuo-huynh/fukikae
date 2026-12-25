@@ -16,6 +16,7 @@ import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, savedKey } from "../lib";
 import { KIND, subsLabel } from "../library";
 import { usePlayback } from "../playback";
+import { setVideoColor } from "../playing";
 import { useSettings } from "../settings";
 import { Key, useKeymap, useShortcut } from "../shortcuts";
 import { matches } from "../text";
@@ -77,6 +78,17 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
       return null;
     }
   }, [id]);
+
+  const byVideo = settings.accent === "video";
+  useEffect(() => {
+    if (!byVideo) return;
+    let here = true;
+    api.coverColor(id).then((c) => here && setVideoColor(c), () => {});
+    return () => {
+      here = false;
+      setVideoColor(null);
+    };
+  }, [id, byVideo]);
 
   const lines = data?.lines ?? NONE;
   const kind = data?.source.kind ?? "localVideo";
