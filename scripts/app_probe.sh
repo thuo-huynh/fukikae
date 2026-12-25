@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+lscpu | grep -E "Model name|vnni" | grep -oE "Model name.*|avx512_vnni|avx_vnni" || true
 (sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg) >/tmp/apt.log 2>&1 &
 D=$RUNNER_TEMP/d; M=$RUNNER_TEMP/m/speech; mkdir -p $D $M; H=https://huggingface.co
 curl -sS $H/api/models/ryusei-46/cohere-transcribe-2-nano-ONNX | jq -r '"REVISION \(.sha)"'
