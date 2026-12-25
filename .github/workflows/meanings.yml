@@ -1,11 +1,15 @@
 name: Vietnamese meanings
 
 # Translates the common words of JMdict into Vietnamese with the larger Hy-MT2 and commits
-# crates/dict/data/meanings.tsv to the branch it runs on (ADR 0017). About two and a half
-# hours. Run it by hand on a branch when JMdict is updated in crates/models/registry.json.
+# crates/dict/data/meanings.tsv to the branch it runs on (ADR 0017). About an hour.
+# Only senses missing from the file are translated, so run it by hand on a branch when JMdict
+# is updated in crates/models/registry.json, and again until nothing is missing.
 
 on:
   workflow_dispatch:
+  push: # Only to make the first file; taken out before the merge.
+    branches: [vietnamese-meanings]
+    paths: [scripts/meanings.py, .github/workflows/meanings.yml]
 
 permissions:
   contents: read
@@ -13,10 +17,10 @@ permissions:
 jobs:
   translate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 350
+    timeout-minutes: 80
     strategy:
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - name: Download JMdict, llama.cpp and the Model
@@ -32,9 +36,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/m"
           server=$(find . -name llama-server -type f | head -1)
-          LD_LIBRARY_PATH=$(dirname "$server") "$server" -m ./*.gguf --port 8080 -c 8192 --parallel 4 --jinja --device none > server.log 2>&1 &
+          LD_LIBRARY_PATH=$(dirname "$server") "$server" -m ./*.gguf --port 8080 -c 8192 --parallel 4 --cache-ram 0 --jinja --device none > server.log 2>&1 &
           for _ in $(seq 150); do curl -fs http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
-          python3 "$GITHUB_WORKSPACE/scripts/meanings.py" jmdict-*.json "meanings-${{ matrix.shard }}.tsv" --shard "${{ matrix.shard }}/12" || { tail -50 server.log; exit 1; }
+          python3 "$GITHUB_WORKSPACE/scripts/meanings.py" jmdict-*.json "meanings-${{ matrix.shard }}.tsv" --shard "${{ matrix.shard }}/6" --minutes 50 --have "$GITHUB_WORKSPACE/crates/dict/data/meanings.tsv" || { tail -50 server.log; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: meanings-${{ matrix.shard }}
@@ -55,7 +59,9 @@ jobs:
           merge-multiple: true
       - name: Commit the file
         run: |
-          sort -s -t "$(printf '\t')" -k1,1n "$RUNNER_TEMP"/shards/*.tsv > crates/dict/data/meanings.tsv
+          file=crates/dict/data/meanings.tsv
+          cat "$RUNNER_TEMP"/shards/*.tsv >> $file
+          sort -s -t "$(printf '\t')" -k1,1n -o $file $file
           wc crates/dict/data/meanings.tsv
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

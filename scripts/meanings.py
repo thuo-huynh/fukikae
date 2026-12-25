@@ -1,6 +1,9 @@
 """Translates the common words of JMdict into Vietnamese with a local llama-server (ADR 0017).
 
-Usage: meanings.py JMDICT_JSON OUT.tsv [--shard I/N] [--words 成る,自然] [--url http://127.0.0.1:8080]
+Usage: meanings.py JMDICT_JSON OUT.tsv [--have FILE.tsv] [--minutes M] [--shard I/N] [--words 成る,自然]
+
+With --have, only the senses missing from that file. With --minutes, what fits in that time:
+the first sense of every word comes before the second ones, so a part is already useful.
 
 One line a sense: JMdict id, its English glosses, the Vietnamese. The English says which
 sense is meant, so the file survives an update of JMdict.
@@ -26,15 +29,17 @@ SENSES = 4
 
 
 def senses(jmdict, wanted):
-    """The senses to translate, in the dictionary's order."""
+    """The senses to translate: the first one of every word, then the second ones..."""
+    found = []
     for w in jmdict["words"]:
         forms = [f["text"] for f in w["kanji"] + w["kana"]]
         if wanted and not wanted & set(forms) or not any(f["common"] for f in w["kanji"] + w["kana"]):
             continue
-        for s in w["sense"][:SENSES]:
+        for n, s in enumerate(w["sense"][:SENSES]):
             glosses = [g["text"] for g in s["gloss"] if g["lang"] == "eng"]
             if glosses:
-                yield w["id"], forms[0], w["kana"][0]["text"], kind(s["partOfSpeech"]), glosses, s["info"]
+                found.append((n, (w["id"], forms[0], w["kana"][0]["text"], kind(s["partOfSpeech"]), glosses, s["info"])))
+    return [sense for _, sense in sorted(found, key=lambda f: f[0])]
 
 
 def with_background(word, reading, kind, glosses, info):
@@ -96,15 +101,26 @@ def main():
     a.add_argument("--shard", default="0/1")
     a.add_argument("--words", default="")
     a.add_argument("--url", default="http://127.0.0.1:8080")
+    a.add_argument("--have")
+    a.add_argument("--minutes", type=float, default=0)
     a.add_argument("--parallel", type=int, default=4)
     a = a.parse_args()
     wanted = set(filter(None, a.words.split(",")))
     i, n = map(int, a.shard.split("/"))
-    todo = list(senses(json.load(open(a.jmdict, encoding="utf-8")), wanted))[i::n]
+    have = {tuple(l.split("\t")[:2]) for l in open(a.have, encoding="utf-8")} if a.have else set()
+    todo = [s for s in senses(json.load(open(a.jmdict, encoding="utf-8")), wanted) if (s[0], "; ".join(s[4])) not in have][i::n]
     started = time.time()
     done = 0
+
+    def work(sense):
+        late = a.minutes and time.time() - started > a.minutes * 60
+        return None if late else translate(a.url, sense)
+
     with ThreadPoolExecutor(a.parallel) as pool, open(a.out, "w", encoding="utf-8") as f:
-        for n, (sense, vi) in enumerate(zip(todo, pool.map(lambda s: translate(a.url, s), todo)), 1):
+        for n, (sense, vi) in enumerate(zip(todo, pool.map(work, todo)), 1):
+            if vi is None:
+                print(f"time is up after {n - 1} of {len(todo)} senses, {done} translated", file=sys.stderr)
+                break
             if vi:
                 f.write(f"{sense[0]}\t{'; '.join(sense[4])}\t{vi}\n")
                 done += 1
