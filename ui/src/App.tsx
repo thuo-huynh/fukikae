@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { api, errorText, inTauri } from "./api";
+import { api, errorText, inTauri, onEvent } from "./api";
 import { Icon, IconSprite, type IconName } from "./Icons";
 import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
@@ -17,6 +17,7 @@ import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
 import { ThemeEditor } from "./screens/ThemeEditor";
 import { Words } from "./screens/Words";
+import { hush } from "./voice";
 import { SettingsScreen } from "./screens/Settings";
 
 export type Importer = {
@@ -241,6 +242,11 @@ function Shell({ route }: { route: Route }) {
   useEffect(() => {
     if (importer.error && !near) toast(importer.error);
   }, [importer.error, near, toast]);
+
+  // Rust says so from the tray and the reminder.
+  useEffect(() => onEvent("open-review", () => go({ name: "review" })), []);
+  useEffect(() => onEvent<string>("windows-refused", (e) => toast(e)), [toast]);
+  useEffect(() => onEvent("window-hidden", hush), []);
 
   const open = settings.sidebar === "open";
   const toggleSidebar = () => set("sidebar", open ? "closed" : "open");

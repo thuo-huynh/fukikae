@@ -1,5 +1,6 @@
 // Moving through the Lines of a Source: which one is on, what plays, and when it stops by itself.
 // The clock is kept out of React state so that only the timeline redraws while a video runs.
+import { onEvent } from "./api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { lineAt } from "./lib";
 import { setNowPlaying } from "./playing";
@@ -149,6 +150,9 @@ export function usePlayback(o: PlaybackOptions) {
     setNowPlaying(playing);
     return () => setNowPlaying(false);
   }, [playing]);
+
+  // Closed to the tray: nothing may play where nobody sees it.
+  useEffect(() => onEvent("window-hidden", () => ctl.current?.pause()), []);
 
   const attach = useCallback(
     (c: MediaCtl | null) => {

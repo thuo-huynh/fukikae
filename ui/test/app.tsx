@@ -34,7 +34,7 @@ const usual: Record<string, Answer> = {
   recordings: [],
 };
 /** Commands that answer nothing. */
-const silent = /^(set_|save_|correct_|delete_|unsave|grade|model_|cancel_|attach_|open_|translate_|make_|convert_|export_|restore_|paint_|plugin:|mini_window|full_window)/;
+const silent = /^(set_|save_|correct_|delete_|unsave|grade|model_|cancel_|attach_|open_|translate_|make_|convert_|export_|restore_|paint_|plugin:|mini_window|full_window|follow_windows)/;
 
 /**
  * `answers` maps a command to its answer, or to a function of its arguments. Throw a string

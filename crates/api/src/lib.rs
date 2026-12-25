@@ -13,6 +13,7 @@ use wana_kana::ConvertJapanese;
 pub mod import;
 pub mod models;
 mod covers;
+mod reminder;
 mod search;
 mod settings;
 mod themes;
@@ -72,6 +73,8 @@ pub enum ApiError {
     YoutubeAudio(String),
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
+    #[error("Windows không cho phép {0}. Lựa chọn của bạn vẫn được lưu.")]
+    Windows(String),
     #[error("Không nhập được theme: {0}.")]
     ThemeFile(String),
     #[error("Đã tạm dừng tải.")]

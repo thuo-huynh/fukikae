@@ -274,6 +274,11 @@ function VoiceSection() {
 
 function Learning() {
   const { settings, set } = useSettings();
+  const toast = useToast();
+  /** Saved first; Windows may still say no, and then the learner hears why. */
+  const windows = async (key: "tray" | "autostart", on: boolean) => {
+    if (await set(key, on ? "on" : "off")) api.followWindows().catch((e) => toast(errorText(e)));
+  };
   const onOff = useOnOff();
   return (
     <div className="set-cols">
@@ -304,8 +309,21 @@ function Learning() {
         <Row name="Tự phát câu gốc khi lật thẻ" hint="Không có âm gốc thì dùng giọng đọc, nếu đã tải.">
           {onOff("autoplay_example", "Tự phát câu gốc khi lật thẻ")}
         </Row>
+        <Row name="Nhắc ôn mỗi ngày" hint="Tối đa một lần mỗi ngày, khi có thẻ đến hạn. Chỉ nhắc khi app đang mở hoặc nằm ở khay hệ thống.">
+          {settings.reminder === "on" && <input className="field time" type="time" aria-label="Giờ nhắc ôn" value={settings.reminder_time} onChange={(e) => e.target.value && set("reminder_time", e.target.value)} />}
+          {onOff("reminder", "Nhắc ôn mỗi ngày")}
+        </Row>
       </section>
       <VoiceSection />
+      <section>
+        <Head title="Windows" />
+        <Row name="Đóng cửa sổ thì thu xuống khay" hint="App vẫn chạy để nhắc ôn. Thoát hẳn bằng nút phải chuột trên biểu tượng ở khay.">
+          <Switch label="Đóng cửa sổ thì thu xuống khay" on={settings.tray === "on"} onChange={(on) => windows("tray", on)} />
+        </Row>
+        <Row name="Mở cùng Windows" hint={settings.tray === "on" ? "App nằm sẵn ở khay, không hiện cửa sổ." : "Bật thêm dòng trên nếu muốn app nằm sẵn ở khay."}>
+          <Switch label="Mở cùng Windows" on={settings.autostart === "on"} onChange={(on) => windows("autostart", on)} />
+        </Row>
+      </section>
       <section>
         <Head title="Cửa sổ nhỏ" />
         <Row
@@ -450,6 +468,7 @@ function Data({ info }: { info: DataInfo | null }) {
     try {
       await api.restoreBackup(from);
       toast("Đã khôi phục dữ liệu");
+      api.followWindows().catch(tell);
       location.hash = "#/home";
     } catch (e) {
       tell(e);

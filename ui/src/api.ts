@@ -65,6 +65,8 @@ export const api = {
   exportTheme: (id: string, to: string) => invoke<void>("export_theme", { id, to }),
   /** Adds the theme in the file and answers its id. */
   importTheme: (from: string) => invoke<string>("import_theme", { from }),
+  /** Makes the tray and the start with Windows match the settings. */
+  followWindows: () => invoke<void>("follow_windows"),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

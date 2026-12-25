@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, errorText, mediaUrl } from "../api";
+import { api, errorText, mediaUrl, onEvent } from "../api";
 import { Cover } from "../components/Cover";
 import { JaLine } from "../components/JaLine";
 import { Popup } from "../components/Popup";
@@ -60,8 +60,11 @@ function YouTubeClip({ lineId, onReady, onFail }: { lineId: number; onReady: (pl
     api.clip(lineId).then((c) => setClip({ id: c.mediaPath, start: c.startMs, end: c.endMs }), onFail);
     return () => window.clearInterval(timer.current);
   }, [lineId, onFail]);
+  const player = useRef<MediaCtl | null>(null);
+  useEffect(() => onEvent("window-hidden", () => player.current?.pause()), []);
   if (!clip) return null;
   const ready = (c: MediaCtl) => {
+    player.current = c;
     c.seek(clip.start);
     c.pause();
     onReady(() => {
@@ -104,6 +107,13 @@ function useSound(card: ReviewCard | undefined) {
       hush();
     };
   }, [card?.savedWordId, clip.stop]);
+
+  const quiet = useCallback(() => {
+    clip.stop();
+    hush();
+    early.current = false;
+  }, [clip.stop]);
+  useEffect(() => onEvent("window-hidden", quiet), [quiet]);
 
   /** `asked`: the learner pressed the button, so say what is wrong. */
   const play = (asked: boolean) => {

@@ -16,6 +16,7 @@ use fukikae_models::{Models, Plan, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+mod desktop;
 mod log;
 use log::Step;
 
@@ -1073,6 +1074,14 @@ fn voices(app: State<App>) -> Res<Vec<VoiceStyle>> {
 
 pub fn run() {
     tauri::Builder::default()
+        // First, so a second start ends before it touches the data.
+        .plugin(tauri_plugin_single_instance::init(|handle, args, _| {
+            if !args.iter().any(|a| a == desktop::HIDDEN) {
+                desktop::open(handle);
+            }
+        }))
+        .plugin(tauri_plugin_autostart::Builder::new().arg(desktop::HIDDEN).build())
+        .on_window_event(desktop::on_window_event)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -1081,7 +1090,6 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let last = std::fs::read_to_string(data.join(WINDOW_COLOR)).ok();
                 let _ = window.set_background_color(Some(last.as_deref().and_then(color).unwrap_or(tauri::window::Color(11, 10, 14, 255))));
-                window.show()?;
             }
             let cache = app.path().app_cache_dir()?;
             let dict = app
@@ -1122,6 +1130,7 @@ pub fn run() {
                 full_place: Mutex::default(),
                 jobs: Arc::default(),
             });
+            desktop::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1179,6 +1188,7 @@ pub fn run() {
             speak,
             voices,
             cover_color,
+            desktop::follow_windows,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Fukikae")
