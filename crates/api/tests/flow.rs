@@ -112,6 +112,7 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     let ex = card.example.as_ref().unwrap();
     assert_eq!(ex.ja, "お寺に行きました。");
     assert_eq!(ex.source_title, "京都");
+    assert_eq!(ex.vi.as_ref().map(|v| (v.text.as_str(), v.machine)), Some(("Mình đã đến chùa.", false)));
     assert!(ex.words.iter().any(|w| w.lemma == "行く"), "the example is analysed to highlight the word");
     assert!(card.next_due_ms[0] < card.next_due_ms[2]);
 
@@ -121,7 +122,9 @@ fn a_looked_up_word_is_saved_reviewed_and_rescheduled() {
     assert_eq!(clip.end_ms - clip.start_ms, 1_400);
     assert!(clip.media_path.ends_with(".fk.mp4"));
 
+    assert!(api.saved_words().unwrap()[0].due_at <= now);
     api.grade(card.saved_word_id, Grade::Good, now).unwrap();
+    assert!(api.saved_words().unwrap()[0].due_at > now);
     assert!(api.review_queue(now).unwrap().is_empty());
     assert_eq!(api.home(now).unwrap().due_count, 0);
 }
@@ -143,4 +146,26 @@ fn reading_corrections_and_offsets_stick() {
     assert_eq!(view.lines[0].start_ms, line.start_ms + 300);
     assert_eq!(view.lines[0].words[idx].reading, "おでら");
     assert_eq!(view.lines[0].vi.as_ref().unwrap().text, "Mình đến chùa rồi.");
+}
+
+#[test]
+fn home_shows_the_line_the_learner_stopped_at() {
+    let dir = std::env::temp_dir().join(format!("fukikae-api-home-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let api = Api::open(&dir, None).unwrap();
+    let now = chrono::Utc::now();
+    assert!(api.home(now).unwrap().current.is_none());
+
+    let old = api.add_text("古い", "今日は寒いです。明日は暑いです。").unwrap();
+    let new = api.add_text("新しい", "庭が静かです。").unwrap();
+    let home = api.home(now).unwrap();
+    // Nothing studied yet: the newest Source, from its start.
+    assert_eq!((home.library[0].id, home.current.unwrap().ja.as_str()), (new, "庭が静かです。"));
+
+    let second = api.study(old).unwrap().lines[1].id;
+    api.set_progress(old, second).unwrap();
+    let home = api.home(now).unwrap();
+    let line = home.current.unwrap();
+    assert_eq!((home.library[0].id, line.id, line.ja.as_str()), (old, second, "明日は暑いです。"));
+    assert!(!line.words.is_empty());
 }

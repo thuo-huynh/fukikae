@@ -37,7 +37,7 @@ fn saving_two_forms_of_a_word_keeps_one_saved_word_with_two_examples() {
     assert_eq!((w.lemma.as_str(), w.meaning_vi.as_str()), ("行く", "đi"));
     let texts: Vec<_> = w.examples.iter().map(|e| e.ja.as_str()).collect();
     assert_eq!(texts, vec!["朝早く行ったので", "お寺に行きました。"], "most recent first");
-    assert_eq!(store.due_cards(t0 + Duration::minutes(2)).unwrap().len(), 1);
+    assert_eq!(store.due_cards(t0 + Duration::minutes(2), 200).unwrap().len(), 1);
 }
 
 #[test]
@@ -45,14 +45,14 @@ fn a_reviewed_card_leaves_the_queue_until_it_is_due_again() {
     let (store, _, lines) = setup();
     let t0 = Utc.with_ymd_and_hms(2026, 12, 15, 9, 0, 0).unwrap();
     let id = store.save_word(&iku(lines[0], 261_000), t0).unwrap();
-    let due = store.due_cards(t0).unwrap();
+    let due = store.due_cards(t0, 200).unwrap();
     assert_eq!(due[0].saved_word_id, id);
     assert_eq!(due[0].example.as_ref().unwrap().ja, "お寺に行きました。");
 
     store.record_review(id, Grade::Good, t0).unwrap();
-    assert!(store.due_cards(t0 + Duration::minutes(1)).unwrap().is_empty());
+    assert!(store.due_cards(t0 + Duration::minutes(1), 200).unwrap().is_empty());
     assert_eq!(store.reviews_in_last_day(t0 + Duration::minutes(1)).unwrap(), 1);
-    assert_eq!(store.due_cards(t0 + Duration::days(60)).unwrap().len(), 1);
+    assert_eq!(store.due_cards(t0 + Duration::days(60), 200).unwrap().len(), 1);
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn deleting_a_source_keeps_its_saved_words() {
     let words = store.saved_words().unwrap();
     assert_eq!(words.len(), 1);
     assert!(words[0].examples.is_empty());
-    assert_eq!(store.due_cards(t0 + Duration::seconds(1)).unwrap().len(), 1);
+    assert_eq!(store.due_cards(t0 + Duration::seconds(1), 200).unwrap().len(), 1);
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn unsaving_removes_the_card_and_editing_changes_the_meaning() {
     assert_eq!(store.saved_words().unwrap()[0].meaning_vi, "đi, đến");
     store.unsave(id).unwrap();
     assert!(store.saved_words().unwrap().is_empty());
-    assert!(store.due_cards(t0 + Duration::seconds(1)).unwrap().is_empty());
+    assert!(store.due_cards(t0 + Duration::seconds(1), 200).unwrap().is_empty());
 }
 
 #[test]
@@ -89,6 +89,6 @@ fn the_grade_preview_matches_where_grading_sends_the_card() {
     let preview = store.grade_preview(id, now).unwrap();
     assert!(preview[0] < preview[2] && preview[2] < preview[3]);
     store.record_review(id, Grade::Good, now).unwrap();
-    assert!(store.due_cards(preview[2] - Duration::seconds(1)).unwrap().is_empty());
-    assert_eq!(store.due_cards(preview[2]).unwrap().len(), 1);
+    assert!(store.due_cards(preview[2] - Duration::seconds(1), 200).unwrap().is_empty());
+    assert_eq!(store.due_cards(preview[2], 200).unwrap().len(), 1);
 }

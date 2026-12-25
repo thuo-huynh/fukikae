@@ -12,9 +12,15 @@ use wana_kana::ConvertJapanese;
 
 pub mod import;
 pub mod models;
+mod covers;
+mod reminder;
+mod search;
+mod settings;
+mod themes;
 mod dto;
 
 pub use dto::*;
+pub use search::*;
 pub use fukikae_core::review::Grade;
 pub use fukikae_youtube::ytdlp::YtDlp;
 
@@ -67,6 +73,10 @@ pub enum ApiError {
     YoutubeAudio(String),
     #[error("Chưa tải {0}. Vào Cài đặt, mục Từ điển và mô hình, để tải về.")]
     ModelMissing(String),
+    #[error("Windows không cho phép {0}. Lựa chọn của bạn vẫn được lưu.")]
+    Windows(String),
+    #[error("Không nhập được theme: {0}.")]
+    ThemeFile(String),
     #[error("Đã tạm dừng tải.")]
     ModelPaused,
     #[error("Tải mô hình bị ngắt: {0}. Bấm Tải tiếp để tải nốt phần còn lại.")]
@@ -98,21 +108,16 @@ impl Serialize for ApiError {
     }
 }
 
-pub type Result<T> = std::result::Result<T, ApiError>;
+pub use covers::CoverJob;
 
-/// Settings the window may read and write, with their defaults.
-pub const SETTINGS: &[(&str, &[&str])] = &[
-    ("theme", &["light", "dark", "system"]),
-    ("ja_size", &["m", "l", "xl"]),
-    ("default_furigana", &["on", "off"]),
-    ("default_roles", &["on", "off"]),
-];
+pub type Result<T> = std::result::Result<T, ApiError>;
 
 pub struct Api {
     data_dir: std::path::PathBuf,
     store: Store,
     dict: Option<Dictionary>,
     analyzer: Analyzer,
+    covers: std::path::PathBuf,
 }
 
 impl Api {
@@ -124,7 +129,7 @@ impl Api {
             Some(p) if p.exists() => Some(Dictionary::open(p)?),
             _ => None,
         };
-        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)? })
+        Ok(Api { data_dir: data_dir.to_path_buf(), store, dict, analyzer: Analyzer::new().map_err(ApiError::Analyzer)?, covers: std::env::temp_dir().join("fukikae-covers") })
     }
 
     // ---------- sources ----------
@@ -273,17 +278,26 @@ impl Api {
     }
 
     pub fn library(&self) -> Result<Vec<LibraryItemDto>> {
-        Ok(self.store.library()?.into_iter().map(LibraryItemDto::from).collect())
+        Ok(self
+            .store
+            .library()?
+            .into_iter()
+            .map(|l| {
+                let cover = self.cover(l.id, &l.origin_uri);
+                LibraryItemDto::new(l, cover)
+            })
+            .collect())
     }
 
     /// Removes a Source, its Recordings' files and the playable copy the app made of its
     /// video in `media_cache`. The learner's own file and Saved words stay.
     pub fn delete_source(&self, source_id: i64, media_cache: &Path) -> Result<()> {
         let recordings = self.store.source_recordings(source_id)?;
-        let media = self.store.source(source_id)?.media_path;
+        let source = self.store.source(source_id)?;
         self.store.delete_source(source_id)?;
+        let _ = std::fs::remove_file(self.cover_file(source_id, &source.origin_uri));
         // The same video added twice shares one copy.
-        if let Some(m) = media.filter(|m| Path::new(m).starts_with(media_cache))
+        if let Some(m) = source.media_path.filter(|m| Path::new(m).starts_with(media_cache))
             && !self.store.media_in_use(&m)?
         {
             let _ = std::fs::remove_file(m);
@@ -330,12 +344,26 @@ impl Api {
     }
 
     pub fn home(&self, now: DateTime<Utc>) -> Result<HomeDto> {
-        let due = self.store.due_cards(now)?;
+        let due = self.store.due_cards(now, self.daily_cards()?)?;
         Ok(HomeDto {
             due_count: due.len(),
-            due_words: due.iter().take(6).map(|d| d.lemma.clone()).collect(),
+            due_words: due.iter().take(3).map(|d| DueWordDto { lemma: d.lemma.clone(), reading: d.reading.clone(), example: d.example.as_ref().map(|e| e.ja.clone()) }).collect(),
+            current: self.current_line()?,
             library: self.library()?,
         })
+    }
+
+    /// Where the learner stopped in the Source studied last. A Source never studied starts at
+    /// its first Line.
+    fn current_line(&self) -> Result<Option<LineDto>> {
+        let Some(last) = self.store.library()?.into_iter().next() else { return Ok(None) };
+        let line = self.store.study_lines(last.id)?.into_iter().nth(last.progress_idx.unwrap_or(0));
+        line.map(|l| self.line(l)).transpose()
+    }
+
+    fn line(&self, l: fukikae_store::StudyLine) -> Result<LineDto> {
+        let words = self.words(l.id, &l.ja)?;
+        Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
     }
 
     pub fn study(&self, source_id: i64) -> Result<StudyDto> {
@@ -345,10 +373,7 @@ impl Api {
             .store
             .study_lines(source_id)?
             .into_iter()
-            .map(|l| {
-                let words = self.words(l.id, &l.ja)?;
-                Ok(LineDto { id: l.id, start_ms: l.start_ms, end_ms: l.end_ms, ja: l.ja, words, vi: l.vi.map(|v| ViDto { text: v.text, machine: v.machine }), page: l.page })
-            })
+            .map(|l| self.line(l))
             .collect::<Result<Vec<_>>>()?;
         Ok(StudyDto {
             source: SourceDto {
@@ -461,14 +486,19 @@ impl Api {
 
     // ---------- review ----------
 
+    /// The most Cards a day the learner wants.
+    fn daily_cards(&self) -> Result<usize> {
+        Ok(self.setting(settings::DAILY_CARDS)?.parse().expect("checked by the settings table"))
+    }
+
     pub fn review_queue(&self, now: DateTime<Utc>) -> Result<Vec<ReviewCardDto>> {
         self.store
-            .due_cards(now)?
+            .due_cards(now, self.daily_cards()?)?
             .into_iter()
             .map(|item| {
                 let preview = self.store.grade_preview(item.saved_word_id, now)?;
                 let example = match item.example {
-                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() }),
+                    Some(e) => Some(ExampleDto { words: self.words(e.line_id, &e.ja)?, vi: self.store.vietnamese(e.line_id)?.map(|v| ViDto { text: v.text, machine: v.machine }), line_id: e.line_id, ja: e.ja, at_ms: e.at_ms, source_id: e.source_id, source_title: e.source_title, source_kind: e.source_kind.into() }),
                     None => None,
                 };
                 let (entries, han_viet) = self.dict_info(&item.lemma, &item.reading)?;
@@ -520,23 +550,6 @@ impl Api {
         }
         std::fs::rename(&staged, &live).map_err(file_err)?;
         Ok(())
-    }
-
-    // ---------- settings ----------
-
-    pub fn settings(&self) -> Result<Vec<(String, String)>> {
-        SETTINGS
-            .iter()
-            .map(|(k, allowed)| Ok((k.to_string(), self.store.setting(k)?.unwrap_or_else(|| allowed[0].to_string()))))
-            .collect()
-    }
-
-    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
-        let ok = SETTINGS.iter().any(|(k, allowed)| *k == key && allowed.contains(&value));
-        if !ok {
-            return Err(ApiError::Setting(format!("{key}={value}")));
-        }
-        Ok(self.store.set_setting(key, value)?)
     }
 }
 

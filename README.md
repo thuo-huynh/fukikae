@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Learn Japanese from the videos and texts you already like.</b><br>
-  YouTube, local video, PDF or pasted text, with furigana, grammar highlights, one-click lookup and spaced-repetition review. On Windows.
+  YouTube, local video, PDF or pasted text, with furigana, grammar colours, one-click lookup and spaced-repetition review. On Windows.
 </p>
 
 <p align="center">
@@ -16,13 +16,13 @@
 
 <p align="center">
   <a href="https://github.com/thuo-huynh/fukikae/actions/workflows/ci.yml"><img src="https://github.com/thuo-huynh/fukikae/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/thuo-huynh/fukikae/releases/latest"><img src="https://img.shields.io/github/v/release/thuo-huynh/fukikae?color=2c4bb0" alt="Latest release"></a>
+  <a href="https://github.com/thuo-huynh/fukikae/releases/latest"><img src="https://img.shields.io/github/v/release/thuo-huynh/fukikae?color=FF7A55" alt="Latest release"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-23252b" alt="License"></a>
 </p>
 
-![Fukikae: a video with its Japanese line, furigana, grammar highlights and a word lookup](docs/images/hero.png)
+![Fukikae: a video with its Japanese line, furigana, grammar colours and a word lookup beside it](docs/images/hero.jpg)
 
-*Fukikae* (吹替) is Japanese for dubbing. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Fukikae splits it into lines, adds furigana, colours the subject, verb and set phrases like a highlighter in a notebook, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
+*Fukikae* (吹替) is Japanese for dubbing. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Fukikae splits it into lines, adds furigana, marks the subject, verb and set phrases in colour, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
 
 ## Four kinds of source
 
@@ -33,11 +33,13 @@
 
 ## Study line by line
 
-Each line plays in sync with the video. Click a line to jump to it, loop it, slow it down, or nudge the subtitle timing by 0.1 s when a file is out of sync. The side panel shows every line in Japanese, Vietnamese or both, and you can search it.
+Each line plays in sync with the video. Click a line to jump to it, loop it, slow it down, or nudge the subtitle timing by 0.1 s when a file is out of sync. The column on the right shows every line in Japanese, Vietnamese or both, and you can search it.
 
-- **Furigana and grammar colours**: blue for the subject, pink for verbs, yellow for set phrases, grey particles, a dotted underline where the app is not sure.
-- **Lookup**: dictionary form, reading, romaji, Hán Việt for each kanji, English meanings from JMdict. Type your own Vietnamese meaning and save.
+- **Furigana and grammar colours**: a coloured underline for the subject, the verb and set phrases, each named below the word, and dotted where the app is not sure.
+- **Lookup**: dictionary form, reading, romaji, Hán Việt for each kanji, English meanings from JMdict. It opens beside the video, never over it. Type your own Vietnamese meaning and save.
 - **Your corrections stick**: fix a reading or a Vietnamese line once and it stays fixed.
+- **Focus mode** leaves only the picture and the current line. **The small window** stays on top of your other windows in one of three shapes.
+- **Quick find** (`Ctrl+K`) searches your sources, lines and saved words together, without Vietnamese accents and in romaji too.
 
 ## Practise speaking and listening
 
@@ -53,14 +55,25 @@ The app downloads these by itself the first time it starts, in the background an
 |---|---|---|
 | Whisper large-v3-turbo (q5_0) | Japanese subtitles for a video that has none; you can study the first lines while the rest is still being written | about 570 MB |
 | NLLB-200 600M (int8) | Machine translation for lines with no Vietnamese, labelled *Dịch máy*; your own edits always win | about 900 MB |
-| VOICEVOX CORE 0.16 | Japanese voice for words, PDF and text lines and review cards, credited as *VOICEVOX:四国めたん* | about 90 MB |
+| VOICEVOX CORE 0.16 | Japanese voice for words, PDF and text lines and review cards, credited by the voice's name, such as *VOICEVOX:四国めたん* | about 90 MB |
 
 ## Review what you saved
 
 | | |
 |---|---|
-| **Review cards**: the front is the sentence where you met the word; play the original clip, then grade it. ![Review](docs/images/review.png) | **Home**: continue where you stopped, see what is due today, manage your library. ![Home](docs/images/home.png) |
-| **Dark mode** for evening study. ![Dark mode](docs/images/study-dark.png) | **First run**: one screen, then open your first video. ![First run](docs/images/welcome.png) |
+| **Review cards**: the front is the sentence where you met the word; play the original clip, then grade it. ![Review](docs/images/review.jpg) | **Saved words**: search them, fix a meaning, go back to any line where you met one. ![Saved words](docs/images/words.jpg) |
+
+You choose how many cards a day. If you turn it on, Fukikae waits in the tray and reminds you once a day when cards are due.
+
+## Make it yours
+
+| | |
+|---|---|
+| **Home**: continue at the line where you stopped. ![Home](docs/images/home.jpg) | **Themes**: 13 of them, dark and light, your own accent or the video's, and an editor to make one, with a contrast check. ![Themes](docs/images/themes.jpg) |
+
+![The study screen in the light theme Pastel](docs/images/study-light.jpg)
+
+Fonts, corners, text sizes and every shortcut can be changed too, and each choice is saved the moment you make it.
 
 *Screenshots use sample data.*
 
@@ -139,7 +152,8 @@ Set the same version in `Cargo.toml`, `ui/package.json` and `app/tauri.conf.json
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) to read YouTube captions and fetch audio; the app keeps its copy up to date.
 - [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause / Apache-2.0, build from [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) to read PDF text.
 - YouTube videos play in YouTube's embedded player under YouTube's terms; Fukikae never downloads the video. For a video without Japanese captions it fetches the audio only, for Whisper, and deletes it afterwards. This goes against YouTube's terms; use it for personal study only.
-- Fonts: Be Vietnam Pro and BIZ UDPGothic, SIL Open Font License.
+- Fonts: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic and BIZ UDPMincho, SIL Open Font License.
+- The look borrows ideas from [Kumo](https://github.com/thuo-huynh/kumo), a music player by the same author.
 
 ## License
 

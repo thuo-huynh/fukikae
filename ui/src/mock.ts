@@ -1,34 +1,11 @@
 // Sample data so the UI can run in a plain browser (vite dev, screenshots). Never used inside Tauri.
-import type { AutoDownload, DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "./types";
+import { parseWords } from "./sample";
+import { matches } from "./text";
+import type { AutoDownload, DataInfo, Found, Home, LibraryItem, Line, Lookup, ReviewCard, SavedWord, Study } from "./types";
 
-const ROLE: Record<string, [Role, boolean]> = { s: ["subject", false], v: ["verb", false], f: ["setPhrase", false], u: ["setPhrase", true], p: ["particle", false] };
 const LEMMA: Record<string, [string, string]> = { 行きました: ["行く", "いく"], 行った: ["行く", "いく"], 来る: ["来る", "くる"], 来たい: ["来る", "くる"], あります: ["ある", "ある"], 少なかったです: ["少ない", "すくない"], きれいでした: ["綺麗", "きれい"] };
 
-function parseRuby(body: string) {
-  const out: { text: string; reading: string | null }[] = [];
-  let rest = body;
-  let m: RegExpMatchArray | null;
-  while ((m = rest.match(/^(.*?)([\u3400-\u9fff々]+)\[([^\]]+)\]/))) {
-    if (m[1]) out.push({ text: m[1], reading: null });
-    out.push({ text: m[2], reading: m[3] });
-    rest = rest.slice(m[0].length);
-  }
-  if (rest) out.push({ text: rest, reading: null });
-  return out;
-}
-
-function words(notation: string): Word[] {
-  return notation.split("|").map((raw) => {
-    const m = raw.match(/^([svpfu]):(.*)$/);
-    const body = m ? m[2] : raw;
-    const ruby = parseRuby(body);
-    const surface = ruby.map((r) => r.text).join("");
-    const reading = ruby.map((r) => r.reading ?? r.text).join("");
-    const [lemma, lemmaReading] = LEMMA[surface] ?? [surface, reading];
-    const [role, uncertain] = m ? ROLE[m[1]] : [null, false];
-    return { surface, reading, lemma, lemmaReading, role, uncertain, ruby };
-  });
-}
+const words = (notation: string) => parseWords(notation, LEMMA);
 
 const RAW: [number, string, string][] = [
   [261_000, "Hôm nay mình đã đến một ngôi chùa cổ ở Kyoto.", "s:今日[きょう]|p:は|京都[きょうと]|p:の|古[ふる]い|お寺[てら]|p:に|v:行[い]きました|。"],
@@ -50,19 +27,23 @@ const empty = typeof location !== "undefined" && location.search.includes("empty
 const LIB: LibraryItem[] = empty
   ? []
   : [
-      { id: 1, kind: "localVideo", title: "京都の古いお寺を歩く", durationMs: 824_000, lineCount: 96, savedCount: 3, progressIdx: 22, lastStudiedAt: new Date().toISOString(), jaOrigin: "file", viOrigin: "machine" },
-      { id: 3, kind: "youtube", title: "京都の朝さんぽ", durationMs: 600_000, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "youtube", viOrigin: "youtube" },
-      { id: 4, kind: "text", title: "Bài đọc: 京都のお寺", durationMs: null, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "file", viOrigin: null },
-      { id: 2, kind: "localVideo", title: "Anime tập 03", durationMs: 1_420_000, lineCount: 310, savedCount: 8, progressIdx: 120, lastStudiedAt: "2026-12-12T10:00:00Z", jaOrigin: "embedded", viOrigin: "file" },
+      { id: 1, kind: "localVideo", title: "京都の古いお寺を歩く", durationMs: 824_000, lineCount: 96, savedCount: 3, progressIdx: 22, lastStudiedAt: new Date().toISOString(), jaOrigin: "file", viOrigin: "machine", cover: "/sample/kyoto.jpg" },
+      { id: 3, kind: "youtube", title: "京都の朝さんぽ", durationMs: 600_000, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "youtube", viOrigin: "youtube", cover: "/sample/torii.jpg" },
+      { id: 4, kind: "text", title: "Bài đọc: 京都のお寺", durationMs: null, lineCount: 7, savedCount: 0, progressIdx: null, lastStudiedAt: null, jaOrigin: "file", viOrigin: null, cover: null },
+      { id: 2, kind: "localVideo", title: "Anime tập 03", durationMs: 1_420_000, lineCount: 310, savedCount: 8, progressIdx: 120, lastStudiedAt: "2026-12-12T10:00:00Z", jaOrigin: "embedded", viOrigin: "file", cover: "/sample/train.jpg" },
     ];
 
 let saved: SavedWord[] = empty
   ? []
   : [
-      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
-      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
-      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 1, lemma: "発見", reading: "はっけん", meaningVi: "phát hiện", dueAt: "2026-12-14T10:00:00Z", examples: [{ lineId: 5, ja: LINES[4].ja, atMs: 285_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 2, lemma: "お寺", reading: "おてら", meaningVi: "chùa", dueAt: "2026-12-14T10:00:00Z", examples: [{ lineId: 1, ja: LINES[0].ja, atMs: 261_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
+      { id: 3, lemma: "季節", reading: "きせつ", meaningVi: "", dueAt: new Date(Date.now() + 3 * 86_400_000).toISOString(), examples: [{ lineId: 7, ja: LINES[6].ja, atMs: 298_000, sourceId: 1, sourceTitle: LIB[0].title, sourceKind: "localVideo" }] },
     ];
+
+/** `?words=2000` fills the list, to see how a long one scrolls. */
+const many = Number(location.search.match(/words=(\d+)/)?.[1] ?? 0);
+if (saved.length) saved = [...saved, ...Array.from({ length: many }, (_, i) => ({ ...saved[i % 3], id: 100 + i, lemma: `${saved[i % 3].lemma}${i}` }))];
 
 const DICT: Record<string, [string, string[], string[]]> = {
   静か: ["shizuka", ["quiet", "calm", "peaceful"], ["na-adjective"]],
@@ -87,13 +68,14 @@ function lookup(lemma: string, reading: string): Lookup {
 }
 
 let reviewed = 0;
-const settings: Record<string, string> = { theme: "light", ja_size: "l", default_furigana: "on", default_roles: "on" };
+/** `?set=theme:light,theme_day:paper` opens the preview with those settings. */
+const settings: Record<string, string> = Object.fromEntries((location.search.match(/set=([^&]+)/)?.[1] ?? "").split(",").filter(Boolean).map((kv) => decodeURIComponent(kv).split(/:(.*)/)));
 
 export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}): Promise<T> {
   const r = (x: unknown) => x as T;
   switch (cmd) {
     case "home": {
-      const h: Home = { dueCount: Math.max(0, saved.length - reviewed), dueWords: saved.slice(reviewed).map((w) => w.lemma), library: LIB };
+      const h: Home = { dueCount: Math.max(0, saved.length - reviewed), dueWords: saved.slice(reviewed, reviewed + 3).map((w) => ({ lemma: w.lemma, reading: w.reading, example: w.examples[0]?.ja ?? null })), library: LIB, current: LIB.length ? LINES[4] : null };
       return r(h);
     }
     case "library":
@@ -121,7 +103,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const line = LINES.find((l) => l.id === a.lineId)!;
       let w = saved.find((x) => x.lemma === a.lemma && x.reading === a.reading);
       if (!w) {
-        w = { id: Date.now(), lemma: a.lemma as string, reading: a.reading as string, meaningVi: a.meaningVi as string, examples: [] };
+        w = { id: Date.now(), lemma: a.lemma as string, reading: a.reading as string, meaningVi: a.meaningVi as string, dueAt: new Date().toISOString(), examples: [] };
         saved = [w, ...saved];
       }
       w.examples.unshift({ lineId: line.id, ja: line.ja, atMs: a.atMs as number, sourceId: 1, sourceTitle: LIB[0]?.title ?? "", sourceKind: "localVideo" });
@@ -140,7 +122,7 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
         const l = lookup(w.lemma, w.reading);
         const ex = w.examples[0];
         const line = LINES.find((x) => x.id === ex?.lineId);
-        return { savedWordId: w.id, lemma: w.lemma, reading: w.reading, romaji: l.romaji, meaningVi: w.meaningVi, example: ex && line ? { ...ex, words: line.words } : null, hanViet: l.hanViet, entries: l.entries, nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000] };
+        return { savedWordId: w.id, lemma: w.lemma, reading: w.reading, romaji: l.romaji, meaningVi: w.meaningVi, example: ex && line ? { ...ex, words: line.words, vi: line.vi } : null, hanViet: l.hanViet, entries: l.entries, nextDueMs: [60_000, 86_400_000, 3 * 86_400_000, 8 * 86_400_000] };
       });
       return r(q);
     }
@@ -153,6 +135,12 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       return r(undefined);
     case "settings":
       return r(Object.entries(settings));
+    case "cover_color":
+      return r(({ 1: "#E0643C", 2: "#3C5AC8", 3: "#C8321E" } as Record<number, string>)[a.sourceId as number] ?? null);
+    case "set_zoom":
+      // The app zooms its window; a browser tab can only zoom the page.
+      document.documentElement.style.zoom = String((a.percent as number) / 100);
+      return r(undefined);
     case "set_setting":
       settings[a.key as string] = a.value as string;
       return r(undefined);
@@ -183,12 +171,28 @@ export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}
       const chunks = l.words.filter((w) => /[\u3040-\u30ff\u3400-\u9fff]/.test(w.surface)).map((w) => ({ surface: w.surface, reading: w.reading, ok: typed.includes(w.reading) || typed.includes(w.surface) }));
       return r({ chunks, correct: chunks.filter((c) => c.ok).length, total: chunks.length });
     }
+    case "voices":
+      return r([
+        { id: 3, speaker: "ずんだもん", style: "ノーマル", default: false },
+        { id: 2, speaker: "四国めたん", style: "ノーマル", default: true },
+        { id: 0, speaker: "四国めたん", style: "あまあま", default: false },
+      ]);
+    case "search": {
+      const typed = String(a.text);
+      const f: Found = {
+        sources: LIB.filter((l) => matches(typed, l.title)).slice(0, 6),
+        lines: LINES.filter((l) => matches(typed, l.ja, l.vi?.text ?? "")).slice(0, 6).map((l) => ({ id: l.id, sourceId: 1, sourceTitle: LIB[0].title, ja: l.ja, vi: l.vi, startMs: l.startMs })),
+        words: saved.filter((w) => matches(typed, w.lemma, w.reading, w.meaningVi)).slice(0, 6),
+      };
+      return r(f);
+    }
     case "speak":
     case "make_captions":
     case "translate_source":
       throw "Bản xem thử trên trình duyệt không chạy mô hình offline. Hãy chạy app Fukikae.";
     case "import_pdf":
     case "import_files":
+    case "import_theme":
       throw "Trong bản xem thử trên trình duyệt không mở được file. Hãy chạy app Fukikae.";
     default:
       return r(undefined);

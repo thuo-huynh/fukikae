@@ -1,17 +1,7 @@
 // The YouTube IFrame player (ADR 0006): YouTube plays inside its own frame; the app only
 // reads the time and seeks. Nothing is downloaded.
 import { useEffect, useRef } from "react";
-
-/** What the Study screen needs from any player. Times in milliseconds. */
-export interface MediaCtl {
-  time(): number;
-  paused(): boolean;
-  play(): void;
-  pause(): void;
-  seek(ms: number): void;
-  rate(r: number): void;
-  fullscreen(): void;
-}
+import type { MediaCtl } from "../playback";
 
 export function videoCtl(v: HTMLVideoElement): MediaCtl {
   return {
@@ -98,12 +88,23 @@ export function YouTubeFrame(props: {
           events: {
             onReady: () => {
               const p = player!;
+              // After a seek the player keeps answering the old time for a moment.
+              let sought: { from: number; to: number; until: number } | null = null;
               cb.current.onReady({
-                time: () => p.getCurrentTime() * 1000,
+                time: () => {
+                  const at = p.getCurrentTime() * 1000;
+                  if (sought && performance.now() < sought.until && Math.abs(at - sought.from) < 600) return sought.to;
+                  sought = null;
+                  return at;
+                },
                 paused: () => p.getPlayerState() !== 1,
                 play: () => p.playVideo(),
                 pause: () => p.pauseVideo(),
-                seek: (ms) => p.seekTo(Math.max(0, ms) / 1000, true),
+                seek: (ms) => {
+                  const from = p.getCurrentTime() * 1000;
+                  if (Math.abs(from - ms) > 600) sought = { from, to: ms, until: performance.now() + 1500 };
+                  p.seekTo(Math.max(0, ms) / 1000, true);
+                },
                 rate: (r) => p.setPlaybackRate(r),
                 fullscreen: () => void p.getIframe().requestFullscreen().catch(() => {}),
               });

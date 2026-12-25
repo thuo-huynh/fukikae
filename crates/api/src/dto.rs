@@ -62,10 +62,12 @@ pub struct LibraryItemDto {
     pub last_studied_at: Option<DateTime<Utc>>,
     pub ja_origin: Option<OriginDto>,
     pub vi_origin: Option<OriginDto>,
+    /// A picture on disk, once there is one.
+    pub cover: Option<String>,
 }
 
-impl From<LibraryItem> for LibraryItemDto {
-    fn from(l: LibraryItem) -> Self {
+impl LibraryItemDto {
+    pub(crate) fn new(l: LibraryItem, cover: Option<String>) -> Self {
         LibraryItemDto {
             id: l.id,
             kind: l.kind.into(),
@@ -77,17 +79,29 @@ impl From<LibraryItem> for LibraryItemDto {
             last_studied_at: l.last_studied_at,
             ja_origin: l.ja_origin.map(Into::into),
             vi_origin: l.vi_origin.map(Into::into),
+            cover,
         }
     }
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DueWordDto {
+    pub lemma: String,
+    pub reading: String,
+    /// The Line it was met in.
+    pub example: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HomeDto {
     pub due_count: usize,
-    /// A few due lemmas for the home card.
-    pub due_words: Vec<String>,
+    /// The first few Due Cards.
+    pub due_words: Vec<DueWordDto>,
     pub library: Vec<LibraryItemDto>,
+    /// The Line to go on with in the first Source of the library.
+    pub current: Option<LineDto>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -209,6 +223,7 @@ pub struct SavedWordDto {
     pub lemma: String,
     pub reading: String,
     pub meaning_vi: String,
+    pub due_at: DateTime<Utc>,
     pub examples: Vec<ExampleRefDto>,
 }
 
@@ -219,6 +234,7 @@ impl From<SavedWordView> for SavedWordDto {
             lemma: w.lemma,
             reading: w.reading,
             meaning_vi: w.meaning_vi,
+            due_at: w.due_at,
             examples: w
                 .examples
                 .into_iter()
@@ -234,6 +250,7 @@ pub struct ExampleDto {
     pub line_id: i64,
     pub ja: String,
     pub words: Vec<WordDto>,
+    pub vi: Option<ViDto>,
     pub at_ms: Option<i64>,
     pub source_id: i64,
     pub source_title: String,

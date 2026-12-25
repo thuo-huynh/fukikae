@@ -1,6 +1,6 @@
 // The window talks to Rust only through these calls (spec 3: the UI never touches files or the database).
 import { invoke as tauriInvoke, convertFileSrc } from "@tauri-apps/api/core";
-import type { AutoDownload, DataInfo, ModelInfo, Dictation, Recording, Grade, Home, LibraryItem, Lookup, ReviewCard, SavedWord, Settings, Study } from "./types";
+import type { AutoDownload, DataInfo, ModelInfo, Dictation, Found, Recording, Grade, Home, LibraryItem, Lookup, MiniStyle, ReviewCard, SavedWord, Settings, Study, VoiceStyle } from "./types";
 import { mockInvoke } from "./mock";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -23,6 +23,9 @@ export const api = {
   translateSource: (sourceId: number) => invoke<void>("translate_source", { sourceId }),
   cancelJob: (kind: string, sourceId: number) => invoke<void>("cancel_job", { kind, sourceId }),
   speak: (text: string) => invoke<{ path: string; credit: string }>("speak", { text }),
+  /** Every voice in the downloaded Model. */
+  voices: () => invoke<VoiceStyle[]>("voices"),
+  search: (text: string) => invoke<Found>("search", { text }),
   home: () => invoke<Home>("home"),
   library: () => invoke<LibraryItem[]>("library"),
   importFiles: (paths: string[]) => invoke<number>("import_files", { paths }),
@@ -50,6 +53,20 @@ export const api = {
   grade: (id: number, grade: Grade) => invoke<void>("grade", { id, grade }),
   settings: async () => Object.fromEntries(await invoke<[string, string][]>("settings")) as Settings,
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
+  /** The colour of the window before the page is drawn, also next time the app opens. */
+  paintWindow: (color: string) => invoke<void>("paint_window", { color }),
+  /** The size of everything in the window, in percent. */
+  setZoom: (percent: number) => invoke<void>("set_zoom", { percent }),
+  /** Shrinks the app's own window, or gives it back its size and place. */
+  miniWindow: (style: MiniStyle) => invoke<void>("mini_window", { style }),
+  fullWindow: () => invoke<void>("full_window"),
+  /** The main colour of a Source's picture; null without a picture or without a colour in it. */
+  coverColor: (sourceId: number) => invoke<string | null>("cover_color", { sourceId }),
+  exportTheme: (id: string, to: string) => invoke<void>("export_theme", { id, to }),
+  /** Adds the theme in the file and answers its id. */
+  importTheme: (from: string) => invoke<string>("import_theme", { from }),
+  /** Makes the tray and the start with Windows match the settings. */
+  followWindows: () => invoke<void>("follow_windows"),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

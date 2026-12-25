@@ -165,6 +165,27 @@ impl Ffmpeg {
         Ok(out)
     }
 
+    /// One frame as a small .jpg, for a cover: the most typical of a few seconds, a little way
+    /// in, so it is not a black opening.
+    pub fn frame(&self, input: &Path, to: &Path) -> Result<()> {
+        let at = self.probe(input)?.duration_ms.unwrap_or(0) as f64 / 1000.0 * 0.12;
+        let mut cmd = Command::new(&self.ffmpeg);
+        cmd.args(["-y", "-v", "error", "-ss", &format!("{:.2}", at.min(120.0)), "-i"]).arg(input);
+        cmd.args(["-map", "0:v:0", "-frames:v", "1", "-vf", "thumbnail=60,scale=640:-2", "-q:v", "4"]).arg(to);
+        run("ffmpeg", &mut cmd)?;
+        // ffmpeg calls it a success when there was nothing to write.
+        std::fs::metadata(to)?;
+        Ok(())
+    }
+
+    /// A picture shrunk to `width` x `height`, as RGB bytes.
+    pub fn pixels(&self, picture: &Path, width: u32, height: u32) -> Result<Vec<u8>> {
+        let mut cmd = Command::new(&self.ffmpeg);
+        cmd.args(["-v", "error", "-i"]).arg(picture);
+        cmd.args(["-vf", &format!("scale={width}:{height}"), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+        run("ffmpeg", &mut cmd)
+    }
+
     /// One embedded text subtitle stream as SRT text. Keeps the file's own timestamps
     /// (`-copyts`) so cues line up with the video even when audio starts early.
     pub fn extract_subtitle(&self, input: &Path, stream_index: u32) -> Result<String> {

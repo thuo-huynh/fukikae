@@ -1,8 +1,7 @@
 import type { Word } from "../types";
 
-const ROLE_CLASS: Record<string, string> = { subject: "hl hl-blue", verb: "hl hl-pink", setPhrase: "hl hl-yellow", particle: "part" };
-const ROLE_NAME: Record<string, string> = { subject: "chủ ngữ", verb: "động từ", setPhrase: "cụm cố định", particle: "trợ từ" };
-const PUNCT = /^[\p{P}\p{S}\s]+$/u;
+export const ROLE_NAME: Record<string, string> = { subject: "chủ ngữ", verb: "động từ", setPhrase: "cụm cố định", particle: "trợ từ" };
+export const PUNCT = /^[\p{P}\p{S}\s]+$/u;
 
 export function Ruby({ w }: { w: Word }) {
   return (
@@ -21,12 +20,9 @@ export function Ruby({ w }: { w: Word }) {
   );
 }
 
-export function wordClass(w: Word, saved: boolean) {
-  const base = saved ? "hl hl-orange" : w.role ? ROLE_CLASS[w.role] : "";
-  return `${base}${w.uncertain ? " unsure" : ""}`;
-}
+const wordClass = (w: Word, kept: boolean, hit = false) => ["w", w.role, w.uncertain && "unsure", kept && "kept", hit && "hit"].filter(Boolean).join(" ");
 
-export function wordTitle(w: Word, saved: boolean) {
+function wordTitle(w: Word, saved: boolean) {
   const role = w.role ? ROLE_NAME[w.role] + (w.uncertain ? ", app chưa chắc" : "") : "";
   return [saved ? "đã lưu" : "", role].filter(Boolean).join(" · ") || undefined;
 }
@@ -37,7 +33,7 @@ export function wordTitle(w: Word, saved: boolean) {
  */
 export function JaLine(props: {
   words: Word[];
-  isSaved: (w: Word) => boolean;
+  isSaved?: (w: Word) => boolean;
   onWord?: (idx: number, el: HTMLElement) => void;
   activeIdx?: number | null;
   highlight?: { lemma: string; reading: string };
@@ -45,16 +41,14 @@ export function JaLine(props: {
   return (
     <>
       {props.words.map((w, i) => {
-        const saved = props.isSaved(w);
+        const saved = props.isSaved?.(w) ?? false;
         const hit = props.highlight && w.lemma === props.highlight.lemma && w.lemmaReading === props.highlight.reading;
-        const cls = hit ? "hl hl-orange" : wordClass(w, saved);
+        const cls = wordClass(w, saved, hit);
         if (!props.onWord || w.role === "particle" || PUNCT.test(w.surface)) {
-          return cls ? (
+          return (
             <span key={i} className={cls} title={wordTitle(w, saved)}>
               <Ruby w={w} />
             </span>
-          ) : (
-            <Ruby key={i} w={w} />
           );
         }
         return (

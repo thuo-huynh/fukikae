@@ -257,6 +257,13 @@ fn player(agent: &ureq::Agent, video_id: &str) -> Result<Player, YtError> {
 }
 
 /// Fetches the player response and captions over the network.
+/// YouTube's own picture of a video, as JPEG bytes: the wide one, or the small one every video has.
+pub fn thumbnail(video_id: &str) -> Result<Vec<u8>, YtError> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
+    let get = |name: &str| agent.get(format!("https://i.ytimg.com/vi/{video_id}/{name}.jpg")).call().and_then(|mut r| r.body_mut().read_to_vec());
+    get("hq720").or_else(|_| get("mqdefault")).map_err(net)
+}
+
 pub fn fetch(video_id: &str) -> Result<Captions, YtError> {
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
     let p = player(&agent, video_id)?;

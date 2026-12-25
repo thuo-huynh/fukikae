@@ -1,9 +1,10 @@
 // Shadowing and Dictation panels under the current Line (spec 5.9, 5.10).
+import { Key, useShortcut } from "../shortcuts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText, inTauri, mediaUrl } from "../api";
 import { Icon } from "../Icons";
 import type { Dictation as Result, Line, Recording } from "../types";
-import { typing, useToast } from "../ui";
+import { useToast } from "../ui";
 
 /** Peaks of an audio blob, for a small waveform. */
 async function peaks(blob: Blob, n = 120): Promise<number[]> {
@@ -25,23 +26,20 @@ async function peaks(blob: Blob, n = 120): Promise<number[]> {
   }
 }
 
-function Wave({ values, label, color }: { values: number[]; label: string; color: string }) {
+function Wave({ values }: { values: number[] }) {
   return (
-    <div className="wave">
-      <span>{label}</span>
-      <svg viewBox={`0 0 ${values.length * 3} 28`} preserveAspectRatio="none" aria-hidden="true">
-        {values.map((v, i) => (
-          <rect key={i} x={i * 3} y={14 - Math.max(1, v * 13)} width="2" height={Math.max(2, v * 26)} rx="1" fill={color} />
-        ))}
-      </svg>
-    </div>
+    <svg className="wave" viewBox={`0 0 ${values.length * 3} 28`} preserveAspectRatio="none" aria-hidden="true">
+      {values.map((v, i) => (
+        <rect key={i} x={i * 3} y={14 - Math.max(1, v * 13)} width="2" height={Math.max(2, v * 26)} rx="1" />
+      ))}
+    </svg>
   );
 }
 
 const micDenied =
   "Không dùng được micro. Mở Settings của Windows → Privacy & security → Microphone, bật quyền micro cho ứng dụng máy tính, rồi thử lại.";
 
-export function ShadowPanel({ line, onPlayOriginal, canPlayOriginal }: { line: Line; onPlayOriginal: () => void; canPlayOriginal: boolean }) {
+export function ShadowPanel({ line, waits, onPlayOriginal }: { line: Line; waits: boolean; onPlayOriginal: () => void }) {
   const toast = useToast();
   const [recs, setRecs] = useState<Recording[]>([]);
   const [recording, setRecording] = useState(false);
@@ -94,111 +92,158 @@ export function ShadowPanel({ line, onPlayOriginal, canPlayOriginal }: { line: L
     }
   }, [line.id, toast]);
 
-  // S starts and stops recording.
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "s") return;
-      e.preventDefault();
-      toggle();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [toggle]);
+  useShortcut("record", toggle);
   useEffect(() => () => rec.current?.stop(), []);
 
   return (
-    <section className="mode-panel" aria-live="polite">
-      <div className="shadow-row">
-        <button className={`rec${recording ? " on" : ""}`} type="button" aria-pressed={recording} aria-label={recording ? "Dừng ghi âm (S)" : "Ghi âm (S)"} onClick={toggle}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {recording ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></>}
-          </svg>
-        </button>
-        <div className="waves">{wave ? <Wave values={wave} label="Bạn" color="var(--wave-you)" /> : <span className="muted small">{recording ? "Đang ghi… bấm S để dừng" : "Nghe câu gốc, rồi bấm S và nói theo."}</span>}</div>
-        <div className="shadow-actions">
-          <button className="btn btn-quiet sm" type="button" onClick={onPlayOriginal} disabled={!canPlayOriginal}>
-            <Icon name="speaker" />
-            Nghe gốc
-          </button>
-          <button className="btn btn-quiet sm" type="button" onClick={() => recs[0] && play(recs[0])} disabled={!recs[0]}>
-            <Icon name="mic" />
-            Nghe lại mình
-          </button>
-        </div>
+    <section className="practice" aria-label="Shadowing">
+      <div>
+        <h2>Nói theo câu này</h2>
+        <p className="muted">{waits ? "Video tự dừng sau mỗi câu để tới lượt bạn." : "Nghe câu gốc, rồi nói theo."}</p>
       </div>
-      {recs.length > 1 && (
-        <p className="mode-hint">
-          Bản ghi trước:{" "}
-          {recs.slice(1).map((r, i) => (
-            <button key={r.id} className="link-btn" type="button" onClick={() => play(r)}>
-              lần {i + 2}
+      <div className="lane">
+        <b>Gốc</b>
+        <button className="btn btn-quiet sm" type="button" aria-label="Nghe câu gốc" onClick={onPlayOriginal}>
+          <Icon name="play" />
+          Nghe
+        </button>
+      </div>
+      <div className="lane">
+        <b>Bạn</b>
+        <span className="acts">
+          {recs.length === 0 && <span className="muted small">Chưa có bản ghi cho câu này.</span>}
+          {recs.map((r, i) => (
+            <button key={r.id} className="btn btn-quiet sm" type="button" aria-label={i ? `Nghe bản ghi trước ${i}` : "Nghe bản ghi mới nhất"} onClick={() => play(r)}>
+              <Icon name="play" />
+              {i ? `Trước ${i}` : "Mới nhất"}
             </button>
           ))}
-        </p>
-      )}
+        </span>
+      </div>
+      {wave && !recording && <Wave values={wave} />}
+      <div className="acts">
+        <button className={`btn btn-primary rec${recording ? " on" : ""}`} type="button" aria-pressed={recording} onClick={toggle}>
+          <Icon name="mic" />
+          {recording ? "Dừng ghi" : "Ghi âm"} <Key of="record" />
+        </button>
+      </div>
+      <p className="sr-only" role="status">
+        {recording ? "Đang ghi âm" : ""}
+      </p>
       {err && (
         <p className="field-err" role="alert">
           <Icon name="info" />
           <span>{err}</span>
         </p>
       )}
-      {!inTauri && <p className="mode-hint">Bản xem thử trên trình duyệt không lưu bản ghi.</p>}
+      {!inTauri && <p className="muted small">Bản xem thử trên trình duyệt không lưu bản ghi.</p>}
     </section>
   );
 }
 
-export function DictationPanel({ line, onChecked }: { line: Line; onChecked: (r: Result) => void }) {
+export function DictationPanel({ line, result, onChecked, onReplay }: { line: Line; result: Result | null; onChecked: (r: Result) => void; onReplay: () => void }) {
   const [typed, setTyped] = useState("");
-  const [result, setResult] = useState<Result | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     setTyped("");
-    setResult(null);
-    input.current?.focus();
+    setErr(null);
+    input.current?.focus({ preventScroll: true });
   }, [line.id]);
+  const check = () => api.dictation(line.id, typed).then(onChecked, (e) => setErr(errorText(e)));
   return (
-    <section className="mode-panel" aria-live="polite">
+    <section className="practice" aria-label="Luyện nghe">
+      <div>
+        <h2>Nghe rồi gõ lại</h2>
+        <p className="muted">Gõ bằng kana, romaji hay kanji đều được, app chấm theo cách đọc.</p>
+      </div>
       <form
-        className="dict"
-        onSubmit={async (e) => {
+        className="stack"
+        onSubmit={(e) => {
           e.preventDefault();
-          try {
-            const r = await api.dictation(line.id, typed);
-            setResult(r);
-            onChecked(r);
-          } catch (x) {
-            setErr(errorText(x));
-          }
+          check();
         }}
       >
-        <label className="sr-only" htmlFor="dict-in">
-          Câu bạn nghe được
+        <label className="stack-label">
+          Bạn nghe được gì?
+          <textarea
+            ref={input}
+            className="field"
+            lang="ja"
+            rows={2}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter while an input method is choosing kanji belongs to the input method.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              check();
+            }}
+          />
         </label>
-        <input ref={input} id="dict-in" lang="ja" autoComplete="off" placeholder="Gõ câu vừa nghe: kana, romaji hay kanji đều được" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <button className="btn btn-primary" type="submit">
-          Kiểm tra
-        </button>
+        <div className="acts">
+          <button className="btn btn-primary" type="submit">
+            <Icon name="check" />
+            {result ? "Chấm lại" : "Chấm câu này"}
+          </button>
+          <button className="btn btn-quiet" type="button" onClick={onReplay}>
+            <Icon name="replay" />
+            Nghe lại
+          </button>
+        </div>
       </form>
-      {result && (
-        <p className="dict-result" lang="ja">
-          {result.chunks.map((c, i) => (
-            <span key={i} className={c.ok ? "ok" : "miss"} title={c.reading}>
-              {c.surface}
-            </span>
-          ))}
-          <span className="dict-score">
-            Đúng {result.correct}/{result.total} cụm
-          </span>
-        </p>
-      )}
       {err && (
         <p className="field-err" role="alert">
           <Icon name="info" />
           <span>{err}</span>
         </p>
       )}
-      <p className="mode-hint">Câu tiếng Nhật được ẩn cho tới khi bạn kiểm tra. R nghe lại, D sang câu sau.</p>
     </section>
+  );
+}
+
+/** How the typed Line compares with the real one, in place of the plain Line. */
+export function DictationResult({ result }: { result: Result }) {
+  return (
+    <div className="dictated" role="status">
+      <p>
+        <b>
+          {result.correct}/{result.total}
+        </b>{" "}
+        <span className="muted">phần nghe đúng</span>
+      </p>
+      <p lang="ja" className="dictated-line">
+        {result.chunks.map((c, i) => (
+          <span key={i} className={c.ok ? undefined : "miss"} title={c.reading}>
+            {c.surface}
+            {!c.ok && <span className="sr-only"> (sai)</span>}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** How often the current Line plays before going on. */
+export function LoopPanel({ times, round, onTimes }: { times: number; round: number; onTimes: (n: number) => void }) {
+  return (
+    <div className="loop">
+      <b>Lặp câu này</b>
+      <span className="stepper">
+        <button className="icon-btn sm" type="button" aria-label="Bớt một lần" disabled={times <= 1} onClick={() => onTimes(times - 1)}>
+          <Icon name="minus" />
+        </button>
+        <output className="num">{times} lần</output>
+        <button className="icon-btn sm" type="button" aria-label="Thêm một lần" disabled={times >= 10} onClick={() => onTimes(times + 1)}>
+          <Icon name="plus" />
+        </button>
+      </span>
+      <span className="rounds" aria-hidden="true">
+        {Array.from({ length: times }, (_, i) => (
+          <i key={i} className={i < round ? "on" : undefined} />
+        ))}
+      </span>
+      <span className="muted small">Đủ số lần sẽ tự sang câu sau</span>
+    </div>
   );
 }

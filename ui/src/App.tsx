@@ -1,14 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { api, errorText, inTauri } from "./api";
-import { Icon, IconSprite } from "./Icons";
+import { api, errorText, inTauri, onEvent } from "./api";
+import { Icon, IconSprite, type IconName } from "./Icons";
 import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
-import type { Settings } from "./types";
-import { applyTheme, DEFAULT_SETTINGS, go, href, RELOAD_EVENT, SettingsCtx, ToastProvider, useRoute, useToast } from "./ui";
+import { LibraryProvider, percent, useLibrary } from "./library";
+import { SettingsProvider, useSettings } from "./settings";
+import { Key, ShortcutListener, shown, useKeymap, useShortcut } from "./shortcuts";
+import { chooseFiles } from "./components/AddSource";
+import { type Command, QuickFind } from "./components/QuickFind";
+import { Backdrop } from "./components/Backdrop";
+import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast, type Route } from "./ui";
 import { Home } from "./screens/Home";
+import { LibraryScreen } from "./screens/Library";
 import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
+import { ThemeEditor } from "./screens/ThemeEditor";
+import { Words } from "./screens/Words";
+import { hush } from "./voice";
 import { SettingsScreen } from "./screens/Settings";
 
 export type Importer = {
@@ -20,10 +29,10 @@ export type Importer = {
   clearError: () => void;
 };
 
-
 function useImporter(studying: number | null): Importer {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const clearError = useCallback(() => setError(null), []);
   const toast = useToast();
   const run = useCallback(async (label: string, work: () => Promise<number | void>) => {
     setError(null);
@@ -68,148 +77,227 @@ function useImporter(studying: number | null): Importer {
       return errorText(e);
     }
   }, []);
-  return { busy, error, open, openYoutube, openText, clearError: () => setError(null) };
+  return { busy, error, open, openYoutube, openText, clearError };
 }
 
-function Shell() {
-  const route = useRoute();
-  const toast = useToast();
-  const importer = useImporter(route.name === "study" ? route.id : null);
-  const [due, setDue] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [crashed, setCrashed] = useState<string[]>([]);
+function Sidebar({ at, open, onToggle }: { at: Route["name"]; open: boolean; onToggle: () => void }) {
+  const { home } = useLibrary();
+  const due = home?.dueCount ?? 0;
+  const key = shown(useKeymap().sidebar).join("+");
+  const link = (route: Route, icon: IconName, text: string, badge?: ReactNode) => (
+    <a className="nav" href={href(route)} aria-current={at === route.name ? "page" : undefined} title={open ? undefined : text}>
+      <Icon name={icon} />
+      <span className="nav-text">{text}</span>
+      {badge}
+    </a>
+  );
+  const toggle = open ? "Thu gọn thanh bên" : "Mở rộng thanh bên";
+  return (
+    <nav className="sidebar" aria-label="Điều hướng chính">
+      {link({ name: "home" }, "home", "Trang chủ")}
+      {link({ name: "library" }, "shelf", "Thư viện")}
+      {link({ name: "words" }, "bookmark", "Từ đã lưu")}
+      {link(
+        { name: "review" },
+        "review",
+        "Ôn tập",
+        due > 0 && (
+          <span className="due num">
+            <span aria-hidden="true">{due > 99 ? "99+" : due}</span>
+            <span className="sr-only">{due} thẻ đến hạn</span>
+          </span>
+        ),
+      )}
+      {open && home && home.library.length > 0 && (
+        <div className="recent">
+          <h2 className="cap">Mở gần đây</h2>
+          <ul>
+            {home.library.slice(0, 5).map((l) => (
+              <li key={l.id}>
+                <a href={href({ name: "study", id: l.id })}>
+                  <span lang="ja">{l.title}</span>
+                  <span className="num">{l.lastStudiedAt ? `${percent(l)}%` : "Mới"}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <span className="grow" />
+      <div className="sidebar-foot">
+        {link({ name: "settings", tab: "look" }, "gear", "Cài đặt")}
+        <button className="icon-btn" type="button" aria-label={toggle} title={`${toggle} (${key})`} aria-expanded={open} onClick={onToggle}>
+          <Icon name="panel" />
+        </button>
+      </div>
+    </nav>
+  );
+}
 
+function Topbar({ onFind }: { onFind: () => void }) {
+  return (
+    <header className="frame-bar">
+      <a className="brand" href={href({ name: "home" })}>
+        <span lang="ja" aria-hidden="true">
+          吹
+        </span>
+        Fukikae
+      </a>
+      <button className="icon-btn sm" type="button" aria-label="Quay lại" title="Quay lại" onClick={() => history.back()}>
+        <Icon name="back" />
+      </button>
+      <button className="icon-btn sm" type="button" aria-label="Đi tới" title="Đi tới" onClick={() => history.forward()}>
+        <Icon name="next" />
+      </button>
+      <span className="grow" />
+      {!inTauri && (
+        <span className="sample-tag" title="Chạy trên trình duyệt với dữ liệu mẫu">
+          Dữ liệu mẫu
+        </span>
+      )}
+      <button className="quick-open" type="button" onClick={onFind}>
+        <Icon name="search" />
+        Tìm nhanh <Key of="find" />
+      </button>
+    </header>
+  );
+}
+
+/** Said once after the app closed in the middle of something. */
+function CrashNote() {
+  const toast = useToast();
+  const [crashed, setCrashed] = useState<string[]>([]);
   useEffect(() => {
     api.interrupted().then(setCrashed, () => {});
   }, []);
+  if (crashed.length === 0) return null;
+  return (
+    <div className="crash-note" role="alert">
+      <b>Lần trước Fukikae bị tắt đột ngột khi đang làm:</b>
+      <ul>
+        {crashed.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <p className="muted small">Chi tiết nằm trong nhật ký. Gửi file fukikae.log cho người phát triển để tìm lỗi.</p>
+      <div className="acts">
+        <button className="btn btn-quiet sm" type="button" onClick={() => api.openLogs().catch((e) => toast(errorText(e)))}>
+          Mở nhật ký
+        </button>
+        <button className="btn btn-quiet sm" type="button" onClick={() => setCrashed([])}>
+          Đóng
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  useEffect(() => {
-    api.home().then((h) => setDue(h.dueCount), () => {});
-  }, [route]);
-
-  // Files dropped anywhere on the window open as a new Source.
+/** Files dropped anywhere on the window open as a new Source. */
+function DropVeil({ importer, studying }: { importer: Importer; studying: boolean }) {
+  const [dragging, setDragging] = useState(false);
+  const { open, busy } = importer;
   useEffect(() => {
     if (!inTauri) return;
     const off = getCurrentWebview().onDragDropEvent((e) => {
       if (e.payload.type === "enter" || e.payload.type === "over") setDragging(true);
-      else if (e.payload.type === "leave") setDragging(false);
-      else if (e.payload.type === "drop") {
+      else {
         setDragging(false);
-        importer.open(e.payload.paths);
+        if (e.payload.type === "drop") open(e.payload.paths);
       }
     });
     return () => {
       off.then((f) => f());
     };
-  }, [importer.open]);
-
-  useEffect(() => {
-    if (importer.error && route.name !== "home") toast(importer.error);
-  }, [importer.error, route.name, toast]);
-
-  const nav = route.name;
+  }, [open]);
+  if (!dragging && !busy) return null;
   return (
-    <div className="app">
-      <nav className="rail" aria-label="Điều hướng chính">
-        <a className="brand" href={href({ name: "home" })} aria-label="Fukikae, trang chủ">
-          <span lang="ja">吹替</span>
-        </a>
-        <a className="rail-link" href={href({ name: "home" })} aria-current={nav === "home" ? "page" : undefined}>
-          <Icon name="home" className="" />
-          <span>Trang chủ</span>
-        </a>
-        <a className="rail-link" href={href({ name: "review" })} aria-current={nav === "review" ? "page" : undefined}>
-          <Icon name="review" className="" />
-          <span>Ôn tập</span>
-          {due > 0 && (
-            <b className="rail-badge" aria-label={`${due} thẻ đến hạn`}>
-              {due > 99 ? "99+" : due}
-            </b>
-          )}
-        </a>
-        <span className="rail-spacer" />
-        {!inTauri && <span className="rail-sample" title="Chạy trên trình duyệt với dữ liệu mẫu">Dữ liệu mẫu</span>}
-        <a className="rail-link" href={href({ name: "settings" })} aria-current={nav === "settings" ? "page" : undefined}>
-          <Icon name="gear" className="" />
-          <span>Cài đặt</span>
-        </a>
-      </nav>
-
-      <div className="main">
-        <AutoDownloadBar />
-        {route.name === "home" && <Home importer={importer} />}
-        {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
-        {route.name === "review" && <Review onDue={setDue} />}
-        {route.name === "settings" && <SettingsScreen />}
+    <div className="drop-veil" role="status">
+      <div className="state">
+        {busy ? (
+          <>
+            <span className="spinner" aria-hidden="true" />
+            <h2>Đang chuẩn bị {busy}</h2>
+            <p className="muted">Đọc phụ đề, tách câu, chuyển định dạng video nếu cần. Việc này có thể mất vài chục giây.</p>
+          </>
+        ) : (
+          <>
+            <Icon name="download" className="ico big" />
+            <h2>{studying ? "Thả phụ đề, video hoặc PDF vào đây" : "Thả video, phụ đề hoặc PDF vào đây"}</h2>
+            <p className="muted">Video .mp4 .mkv .webm .mov kèm .srt .ass .vtt tiếng Nhật và tiếng Việt, hoặc một file .pdf</p>
+          </>
+        )}
       </div>
-
-      {crashed.length > 0 && (
-        <div className="crash-note" role="alert">
-          <b>Lần trước Fukikae bị tắt đột ngột khi đang làm:</b>
-          <ul>
-            {crashed.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          <p className="muted small">Chi tiết nằm trong nhật ký. Gửi file fukikae.log cho người phát triển để tìm lỗi.</p>
-          <div className="toggles">
-            <button className="btn btn-quiet sm" type="button" onClick={() => api.openLogs().catch((e) => toast(errorText(e)))}>
-              Mở thư mục nhật ký
-            </button>
-            <button className="btn btn-quiet sm" type="button" onClick={() => setCrashed([])}>
-              Đóng
-            </button>
-          </div>
-        </div>
-      )}
-
-      {(dragging || importer.busy) && (
-        <div className="drop-veil" role="status">
-          <div className="drop-veil-card">
-            {importer.busy ? (
-              <>
-                <span className="spinner" aria-hidden="true" />
-                <b>Đang chuẩn bị {importer.busy}</b>
-                <span className="muted small">Đọc phụ đề, tách câu, chuyển định dạng video nếu cần. Việc này có thể mất vài chục giây.</span>
-              </>
-            ) : (
-              <>
-                <Icon name="film" className="ico big" />
-                <b>{route.name === "study" ? "Thả phụ đề, video hoặc PDF vào đây" : "Thả video, phụ đề hoặc PDF vào đây"}</b>
-                <span className="muted small">Video .mp4 .mkv .webm .mov kèm .srt .ass .vtt tiếng Nhật và tiếng Việt, hoặc một file .pdf</span>
-              </>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-export function App() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+function Shell({ route }: { route: Route }) {
+  const toast = useToast();
+  const importer = useImporter(route.name === "study" ? route.id : null);
+  const { setDue } = useLibrary();
+  const { settings, set } = useSettings();
+
+  // Home and the library show the error next to the box it came from.
+  const near = route.name === "home" || route.name === "library";
   useEffect(() => {
-    api.settings().then(setSettings, () => {});
-  }, []);
-  useEffect(() => {
-    applyTheme(settings.theme);
-    document.documentElement.dataset.jaSize = settings.ja_size;
-    if (settings.theme !== "system") return;
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const on = () => applyTheme("system");
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [settings.theme, settings.ja_size]);
-  const set = useCallback((k: keyof Settings, v: string) => {
-    setSettings((s) => ({ ...s, [k]: v }));
-    api.setSetting(k, v).catch(() => {});
-  }, []);
+    if (importer.error && !near) toast(importer.error);
+  }, [importer.error, near, toast]);
+
+  // Rust says so from the tray and the reminder.
+  useEffect(() => onEvent("open-review", () => go({ name: "review" })), []);
+  useEffect(() => onEvent<string>("windows-refused", (e) => toast(e)), [toast]);
+  useEffect(() => onEvent("window-hidden", hush), []);
+
+  const open = settings.sidebar === "open";
+  const toggleSidebar = () => set("sidebar", open ? "closed" : "open");
+  useShortcut("sidebar", toggleSidebar);
+  const scale = (by: number) => set("ui_scale", String(Math.min(150, Math.max(80, Number(settings.ui_scale) + by))));
+  useShortcut("bigger", () => scale(10));
+  useShortcut("smaller", () => scale(-10));
+
+  const [finding, setFinding] = useState(false);
+  const commands: Command[] = [["Mở file trên máy", "folder", () => chooseFiles(importer)]];
+  const studying = route.name === "study";
   return (
-    <SettingsCtx.Provider value={{ settings, set }}>
-      <ToastProvider>
+    <div className={`app${studying ? " app-study" : open ? "" : " app-narrow"}`}>
+      <ShortcutListener />
+      <Backdrop />
+      {!studying && <Topbar onFind={() => setFinding(true)} />}
+      {!studying && <Sidebar at={route.name === "theme" ? "settings" : route.name} open={open} onToggle={toggleSidebar} />}
+      {/* A new screen starts at its top. */}
+      <div className="main" key={route.name}>
+        <AutoDownloadBar />
+        {route.name === "home" && <Home importer={importer} />}
+        {route.name === "library" && <LibraryScreen importer={importer} />}
+        {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
+        {route.name === "words" && <Words at={route.id} />}
+        {route.name === "review" && <Review onDue={setDue} />}
+        {route.name === "theme" && <ThemeEditor key={route.id} id={route.id} />}
+        {route.name === "settings" && <SettingsScreen tab={route.tab} />}
+      </div>
+      <QuickFind open={finding} onOpen={() => setFinding(true)} onClose={() => setFinding(false)} commands={commands} />
+      <CrashNote />
+      <DropVeil importer={importer} studying={studying} />
+    </div>
+  );
+}
+
+function Routed() {
+  const route = useRoute();
+  return (
+    <LibraryProvider at={href(route)}>
+      <Shell route={route} />
+    </LibraryProvider>
+  );
+}
+
+export function App() {
+  return (
+    <ToastProvider>
+      <SettingsProvider>
         <IconSprite />
-        <Shell />
-      </ToastProvider>
-    </SettingsCtx.Provider>
+        <Routed />
+      </SettingsProvider>
+    </ToastProvider>
   );
 }

@@ -2,6 +2,6 @@
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let voice = fukikae_voice::Voice::load(std::path::Path::new(&a[1])).expect("load");
-    let wav = voice.speak(&a[3], voice.default_style()).expect("speak");
+    let wav = voice.speak(&a[3], voice.style(None)).expect("speak");
     std::fs::write(&a[2], wav).expect("write");
 }

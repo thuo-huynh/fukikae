@@ -16,6 +16,7 @@ use fukikae_models::{Models, Plan, Registry};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+mod desktop;
 mod log;
 use log::Step;
 
@@ -28,6 +29,16 @@ struct Paths {
 }
 
 impl Paths {
+    /// Opens the database, with its dictionary and covers.
+    fn api(&self) -> Res<Api> {
+        Ok(Api::open(&self.data, self.dict.as_deref())?.with_covers(self.covers()))
+    }
+
+    /// Pictures of the library.
+    fn covers(&self) -> PathBuf {
+        self.cache.join("covers")
+    }
+
     /// Playable copies of the learner's videos.
     fn media(&self) -> PathBuf {
         self.cache.join("media")
@@ -45,8 +56,12 @@ struct App {
     /// The automatic download of the Models, and how to make it look again.
     auto: Arc<Mutex<AutoDto>>,
     wake: Sender<()>,
+    /// Asks for the covers that are missing.
+    covers: Sender<()>,
     /// Loaded once on first use, then kept for the session.
     engines: Arc<Engines>,
+    /// Set while the window is shrunk.
+    full_place: Mutex<Option<FullPlace>>,
     /// Cancel flag of each running Job, by (kind, Source).
     jobs: Arc<Mutex<HashMap<JobKey, Arc<AtomicBool>>>>,
 }
@@ -185,7 +200,9 @@ fn library(app: State<App>) -> Res<Vec<LibraryItemDto>> {
 fn import_files(handle: AppHandle, app: State<App>, paths: Vec<PathBuf>) -> Res<i64> {
     let prepared = import::prepare(&app.ffmpeg, &paths, &app.paths.media())?;
     allow_media(&handle, &prepared.media_path.display().to_string());
-    app.with(|a| a.add_import(prepared))
+    let id = app.with(|a| a.add_import(prepared))?;
+    let _ = app.covers.send(());
+    Ok(id)
 }
 
 /// pdfium ships next to the executable; in development set FUKIKAE_PDFIUM to its folder.
@@ -219,7 +236,9 @@ fn add_youtube(app: State<App>, link: String) -> Res<i64> {
     log::info(&format!("add YouTube {id} with {}", tool.as_ref().map(|t| t.exe.display().to_string()).unwrap_or_else(|| "the built-in reader".into())));
     let captions = fukikae_api::fetch_youtube(&id, tool.as_ref(), &app.paths.cache.join("youtube-captions")).inspect_err(|e| log::error(&format!("YouTube {id}: {e}")))?;
     log::info(&format!("YouTube {id}: ja={:?} vi={}", captions.ja.as_ref().map(|(k, c)| (k, c.len())), captions.vi.is_some()));
-    app.with(|a| a.add_youtube(&id, captions))
+    let source = app.with(|a| a.add_youtube(&id, captions))?;
+    let _ = app.covers.send(());
+    Ok(source)
 }
 
 #[tauri::command(async)]
@@ -302,6 +321,12 @@ fn save_word(app: State<App>, lemma: String, reading: String, meaning_vi: String
     app.with(|a| a.save_word(&lemma, &reading, &meaning_vi, line_id, at_ms))
 }
 
+/// Finds Sources, Lines and Saved words.
+#[tauri::command(async)]
+fn search(app: State<App>, text: String) -> Res<fukikae_api::FoundDto> {
+    app.with(|a| a.search(&text, 6))
+}
+
 #[tauri::command(async)]
 fn saved_words(app: State<App>) -> Res<Vec<SavedWordDto>> {
     app.with(|a| a.saved_words())
@@ -336,6 +361,110 @@ fn settings(app: State<App>) -> Res<Vec<(String, String)>> {
 fn set_setting(app: State<App>, key: String, value: String) -> Res<()> {
     app.with(|a| a.set_setting(&key, &value))
 }
+
+/// "#RRGGBB" as a window colour.
+fn color(hex: &str) -> Option<tauri::window::Color> {
+    let n = u32::from_str_radix(hex.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()?;
+    let [_, r, g, b] = n.to_be_bytes();
+    Some(tauri::window::Color(r, g, b, 255))
+}
+
+/// The background shown before the page draws. The last one is kept in a small file so the
+/// next start has it before the database opens; losing the file costs one frame.
+#[tauri::command(async)]
+fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) -> Res<()> {
+    if let Some(c) = self::color(&color) {
+        let _ = window.set_background_color(Some(c));
+        let _ = std::fs::write(app.paths.data.join(WINDOW_COLOR), &color);
+    }
+    Ok(())
+}
+/// The size of everything in the window. The window itself keeps its size.
+#[tauri::command(async)]
+fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
+    window.set_zoom(f64::from(percent.clamp(80, 150)) / 100.0).map_err(|e| ApiError::Store(e.to_string()))
+}
+
+/// Where the window was before it was shrunk.
+struct FullPlace {
+    position: tauri::PhysicalPosition<i32>,
+    size: tauri::PhysicalSize<u32>,
+    maximized: bool,
+}
+
+/// Size and smallest size of each style of the small window, at 100 %. The smallest square and wide
+/// ones still give a 16:9 player 200 px of height, the least YouTube allows.
+fn mini_size(style: &str) -> Option<([f64; 2], [f64; 2])> {
+    match style {
+        "strip" => Some(([760.0, 128.0], [600.0, 104.0])),
+        "square" => Some(([400.0, 470.0], [360.0, 400.0])),
+        "wide" => Some(([800.0, 330.0], [660.0, 300.0])),
+        _ => None,
+    }
+}
+
+fn window_error(e: tauri::Error) -> ApiError {
+    ApiError::Store(format!("không đổi được cửa sổ: {e}"))
+}
+
+/// Shrinks the app's own window, so the video goes on without loading again. Called again it
+/// changes the style, keeping the lower right corner where it is.
+#[tauri::command(async)]
+fn mini_window(window: tauri::WebviewWindow, app: State<App>, style: String) -> Res<()> {
+    let (size, least) = mini_size(&style).ok_or_else(|| ApiError::Setting(format!("mini_style = {style}")))?;
+    let (zoom, on_top) = app.with(|a| Ok((a.setting("ui_scale")?.parse::<f64>().unwrap_or(100.0) / 100.0, a.setting("mini_on_top")? == "on")))?;
+    let mut full = app.full_place.lock().unwrap_or_else(|p| p.into_inner());
+    let work = window.current_monitor().map_err(window_error)?.map(|m| *m.work_area());
+    // The lower right corner the learner left the small window at.
+    let corner = match *full {
+        Some(_) => {
+            let (at, size) = (window.outer_position().map_err(window_error)?, window.outer_size().map_err(window_error)?);
+            Some((at.x + size.width as i32, at.y + size.height as i32))
+        }
+        None => None,
+    };
+    if full.is_none() {
+        let maximized = window.is_maximized().map_err(window_error)?;
+        if window.is_fullscreen().map_err(window_error)? {
+            window.set_fullscreen(false).map_err(window_error)?;
+        }
+        if maximized {
+            window.unmaximize().map_err(window_error)?;
+        }
+        *full = Some(FullPlace { position: window.outer_position().map_err(window_error)?, size: window.inner_size().map_err(window_error)?, maximized });
+    }
+    window.set_min_size(Some(tauri::LogicalSize::new(least[0] * zoom, least[1] * zoom))).map_err(window_error)?;
+    let scale = window.scale_factor().map_err(window_error)?;
+    let new: tauri::PhysicalSize<u32> = tauri::LogicalSize::new(size[0] * zoom, size[1] * zoom).to_physical(scale);
+    window.set_size(new).map_err(window_error)?;
+    if let Some(work) = work {
+        let outer = window.outer_size().map_err(window_error)?;
+        let gap = (16.0 * scale) as i32;
+        let (right, bottom) = corner.unwrap_or((work.position.x + work.size.width as i32 - gap, work.position.y + work.size.height as i32 - gap));
+        let x = (right - outer.width as i32).max(work.position.x);
+        let y = (bottom - outer.height as i32).max(work.position.y);
+        window.set_position(tauri::PhysicalPosition::new(x, y)).map_err(window_error)?;
+    }
+    window.set_always_on_top(on_top).map_err(window_error)
+}
+
+/// Gives the window back its size and place.
+#[tauri::command(async)]
+fn full_window(window: tauri::WebviewWindow, app: State<App>) -> Res<()> {
+    let Some(full) = app.full_place.lock().unwrap_or_else(|p| p.into_inner()).take() else { return Ok(()) };
+    window.set_always_on_top(false).map_err(window_error)?;
+    // Place first: on a monitor with another scale Windows resizes the window when it arrives.
+    window.set_position(full.position).map_err(window_error)?;
+    window.set_size(full.size).map_err(window_error)?;
+    let least = window.config().app.windows.first().map(|w| (w.min_width.unwrap_or(0.0), w.min_height.unwrap_or(0.0)));
+    window.set_min_size(least.map(|(w, h)| tauri::LogicalSize::new(w, h))).map_err(window_error)?;
+    if full.maximized {
+        window.maximize().map_err(window_error)?;
+    }
+    Ok(())
+}
+
+const WINDOW_COLOR: &str = "window-color.txt";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -372,6 +501,18 @@ fn export_backup(app: State<App>, to: PathBuf) -> Res<()> {
     app.with(|a| a.export(&to))
 }
 
+/// Writes one of the learner's own themes to a file they chose.
+#[tauri::command(async)]
+fn export_theme(app: State<App>, id: String, to: PathBuf) -> Res<()> {
+    app.with(|a| a.export_theme(&id, &to))
+}
+
+/// Adds the theme in a file and returns its id.
+#[tauri::command(async)]
+fn import_theme(app: State<App>, from: PathBuf) -> Res<String> {
+    app.with(|a| a.import_theme(&from))
+}
+
 /// Closes the database, swaps in the backup, and opens it again.
 #[tauri::command(async)]
 fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
@@ -380,11 +521,12 @@ fn restore_backup(app: State<App>, from: PathBuf) -> Res<()> {
     let restored = Api::restore(&app.paths.data, &from);
     // Reopen whatever is in the folder now (the backup, or the old data if restore failed).
     // One retry covers a file Windows still holds for a moment.
-    let reopened = Api::open(&app.paths.data, app.paths.dict.as_deref()).or_else(|_| {
+    let reopened = app.paths.api().or_else(|_| {
         std::thread::sleep(std::time::Duration::from_millis(300));
-        Api::open(&app.paths.data, app.paths.dict.as_deref())
+        app.paths.api()
     })?;
     *guard = Some(reopened);
+    let _ = app.covers.send(());
     restored
 }
 
@@ -603,6 +745,41 @@ fn auto_download(handle: AppHandle, models: Arc<Models>, downloads: Downloads, s
             return;
         }
     }
+}
+
+/// Makes the covers that are missing, one at a time, whenever `woken` says a Source was added.
+/// A cover that fails is left for the next start of the app: the library shows a plain one.
+fn make_covers(handle: AppHandle, ffmpeg: Ffmpeg, woken: Receiver<()>) {
+    // The window and the learner's first clicks come before covers of older Sources.
+    std::thread::sleep(Duration::from_secs(3));
+    let mut failed = std::collections::HashSet::new();
+    loop {
+        while woken.try_recv().is_ok() {}
+        for job in with_api(&handle, |a| a.missing_covers()).unwrap_or_default() {
+            if failed.contains(&job.source_id) {
+                continue;
+            }
+            match job.make(&ffmpeg) {
+                Ok(()) => {
+                    let _ = handle.emit("cover-ready", job.source_id);
+                }
+                Err(e) => {
+                    log::error(&format!("cover of source {}: {e}", job.source_id));
+                    failed.insert(job.source_id);
+                }
+            }
+        }
+        if woken.recv().is_err() {
+            return;
+        }
+    }
+}
+
+/// The main colour of a Source's cover, for an accent that follows the video.
+#[tauri::command(async)]
+fn cover_color(app: State<App>, source_id: i64) -> Res<Option<String>> {
+    // A cover not there yet is no error: the theme's own accent stays.
+    app.with(|a| a.cover_color(source_id, &app.ffmpeg))
 }
 
 #[tauri::command(async)]
@@ -857,7 +1034,8 @@ struct Speech {
 fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
     let _step = Step::begin("voice", "đọc bằng VOICEVOX");
     let voice = app.engines.voice(&app.models).inspect_err(|e| log::error(&format!("voice: {e}")))?;
-    let style = voice.default_style();
+    // Empty while the learner has not picked a voice.
+    let style = voice.style(app.with(|a| a.setting("voice"))?.parse().ok());
     let credit = voice.speaker_of(style).map(|s| s.credit()).unwrap_or_else(|| "VOICEVOX".into());
     let dir = app.paths.cache.join("voice");
     let mut h: u64 = 0xcbf29ce484222325;
@@ -875,13 +1053,44 @@ fn speak(handle: AppHandle, app: State<App>, text: String) -> Res<Speech> {
     Ok(Speech { path: path.display().to_string(), credit })
 }
 
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceStyle {
+    id: u32,
+    speaker: String,
+    style: String,
+    /// The one used when the learner has not picked any.
+    default: bool,
+}
+
+/// Every voice in the downloaded Model.
+#[tauri::command(async)]
+fn voices(app: State<App>) -> Res<Vec<VoiceStyle>> {
+    let _step = Step::begin("voice", "nạp giọng đọc VOICEVOX");
+    let voice = app.engines.voice(&app.models)?;
+    let usual = voice.style(None);
+    Ok(voice.speakers().iter().flat_map(|s| s.styles.iter().map(move |st| VoiceStyle { id: st.id, speaker: s.name.clone(), style: st.name.clone(), default: st.id == usual })).collect())
+}
+
 pub fn run() {
     tauri::Builder::default()
+        // First, so a second start ends before it touches the data.
+        .plugin(tauri_plugin_single_instance::init(|handle, args, _| {
+            if !args.iter().any(|a| a == desktop::HIDDEN) {
+                desktop::open(handle);
+            }
+        }))
+        .plugin(tauri_plugin_autostart::Builder::new().arg(desktop::HIDDEN).build())
+        .on_window_event(desktop::on_window_event)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             log::init(&data);
+            if let Some(window) = app.get_webview_window("main") {
+                let last = std::fs::read_to_string(data.join(WINDOW_COLOR)).ok();
+                let _ = window.set_background_color(Some(last.as_deref().and_then(color).unwrap_or(tauri::window::Color(11, 10, 14, 255))));
+            }
             let cache = app.path().app_cache_dir()?;
             let dict = app
                 .path()
@@ -890,7 +1099,11 @@ pub fn run() {
                 .map(|d| d.join("dict.sqlite"))
                 .filter(|p| p.exists())
                 .or_else(|| std::env::var_os("FUKIKAE_DICT").map(PathBuf::from).filter(|p| p.exists()));
-            let api = Api::open(&data, dict.as_deref())?;
+            let paths = Paths { data, cache, dict };
+            let api = paths.api()?;
+            let data = &paths.data;
+            // Only pictures the app made itself live there.
+            let _ = app.asset_protocol_scope().allow_directory(paths.covers(), false);
             let models = Arc::new(Models::new(data.join("models"), Registry::builtin()));
             let auto = Arc::new(Mutex::new(AutoDto::new(AutoState::Idle, &models)));
             let (wake, woken) = std::sync::mpsc::channel();
@@ -899,17 +1112,25 @@ pub fn run() {
                 let (handle, models, downloads, auto) = (app.handle().clone(), models.clone(), downloads.clone(), auto.clone());
                 std::thread::spawn(move || auto_download(handle, models, downloads, auto, woken));
             }
+            let (covers, covers_woken) = std::sync::mpsc::channel();
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || make_covers(handle, ffmpeg(), covers_woken));
+            }
             app.manage(App {
                 api: Mutex::new(Some(api)),
-                paths: Paths { data, cache, dict },
+                paths,
                 ffmpeg: ffmpeg(),
                 models,
                 downloads,
                 auto,
                 wake,
+                covers,
                 engines: Arc::default(),
+                full_place: Mutex::default(),
                 jobs: Arc::default(),
             });
+            desktop::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -927,6 +1148,7 @@ pub fn run() {
             set_translation,
             lookup,
             save_word,
+            search,
             saved_words,
             set_meaning,
             unsave,
@@ -934,9 +1156,15 @@ pub fn run() {
             grade,
             settings,
             set_setting,
+            paint_window,
+            set_zoom,
+            mini_window,
+            full_window,
             data_info,
             open_data_dir,
             export_backup,
+            export_theme,
+            import_theme,
             restore_backup,
             import_pdf,
             add_text,
@@ -958,6 +1186,9 @@ pub fn run() {
             translate_source,
             cancel_job,
             speak,
+            voices,
+            cover_color,
+            desktop::follow_windows,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Fukikae")

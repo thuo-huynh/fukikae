@@ -98,6 +98,16 @@ pub struct ViText {
     pub machine: bool,
 }
 
+/// A Line found by its text. No `start_ms` in a document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LineHit {
+    pub line_id: i64,
+    pub source_id: i64,
+    pub ja: String,
+    pub vi: Option<ViText>,
+    pub start_ms: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StudyLine {
     pub id: i64,
@@ -133,6 +143,8 @@ pub struct LibraryItem {
     pub last_studied_at: Option<DateTime<Utc>>,
     pub ja_origin: Option<TrackOrigin>,
     pub vi_origin: Option<TrackOrigin>,
+    /// The learner's file, or the YouTube id.
+    pub origin_uri: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -249,6 +261,12 @@ CREATE TABLE setting(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 "#, r#"
 ALTER TABLE line ADD COLUMN page INTEGER;
 "#];
+
+/// A text column without copying it.
+fn text<'a>(row: &'a rusqlite::Row, column: usize) -> rusqlite::Result<&'a str> {
+    let v = row.get_ref(column)?;
+    v.as_str().map_err(|e| rusqlite::Error::FromSqlConversionFailure(column, v.data_type(), Box::new(e)))
+}
 
 pub struct Store {
     conn: Connection,
@@ -523,6 +541,41 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The first `limit` Lines that `wanted` accepts, by their Japanese and their Vietnamese text.
+    /// Looks through the Track being studied of every Source, in the order of the library.
+    pub fn find_lines(&self, limit: usize, mut wanted: impl FnMut(&str, &str) -> bool) -> Result<Vec<LineHit>> {
+        let mut sources = self.conn.prepare(
+            "SELECT s.id, max(t.id), s.offset_ms FROM source s JOIN track t ON t.source_id = s.id AND t.lang = 'ja'
+             GROUP BY s.id ORDER BY s.last_studied_at IS NULL, s.last_studied_at DESC, s.id DESC",
+        )?;
+        let sources: Vec<(i64, i64, i64)> = sources.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
+        let mut lines = self.conn.prepare(
+            "SELECT l.id, l.text, coalesce(lt.text, v.text, ''), l.start_ms + ?2,
+                    lt.text IS NULL AND (SELECT origin FROM track WHERE id = v.track_id) = 'machine'
+             FROM line l
+             LEFT JOIN learner_translation lt ON lt.ja_line_id = l.id
+             LEFT JOIN line_pair p ON p.ja_line_id = l.id
+             LEFT JOIN line v ON v.id = p.vi_line_id
+             WHERE l.track_id = ?1 ORDER BY l.idx",
+        )?;
+        let mut hits = Vec::new();
+        for (source_id, track, offset) in sources {
+            let mut rows = lines.query([track, offset])?;
+            while let Some(r) = rows.next()? {
+                let (ja, vi) = (text(r, 1)?, text(r, 2)?);
+                if !wanted(ja, vi) {
+                    continue;
+                }
+                let machine = r.get::<_, Option<bool>>(4)?.unwrap_or(false);
+                hits.push(LineHit { line_id: r.get(0)?, source_id, ja: ja.into(), vi: (!vi.is_empty()).then(|| ViText { text: vi.into(), machine }), start_ms: r.get(3)? });
+                if hits.len() == limit {
+                    return Ok(hits);
+                }
+            }
+        }
+        Ok(hits)
+    }
+
     /// Every Source, most recently studied first, then newest added.
     pub fn library(&self) -> Result<Vec<LibraryItem>> {
         let mut q = self.conn.prepare(
@@ -534,7 +587,8 @@ impl Store {
                        JOIN track t ON t.id = l.track_id WHERE t.source_id = s.id),
                     (SELECT idx FROM line WHERE id = s.progress_line_id AND track_id = ja.id),
                     (SELECT origin FROM track WHERE id = ja.id),
-                    (SELECT origin FROM track WHERE id = vi.id)
+                    (SELECT origin FROM track WHERE id = vi.id),
+                    s.origin_uri
              FROM source s LEFT JOIN ja ON ja.source_id = s.id LEFT JOIN vi ON vi.source_id = s.id
              ORDER BY s.last_studied_at IS NULL, s.last_studied_at DESC, s.id DESC",
         )?;
@@ -550,6 +604,7 @@ impl Store {
                 progress_idx: r.get::<_, Option<i64>>(7)?.map(|i| i as usize),
                 ja_origin: r.get::<_, Option<String>>(8)?.as_deref().and_then(TrackOrigin::parse),
                 vi_origin: r.get::<_, Option<String>>(9)?.as_deref().and_then(TrackOrigin::parse),
+                origin_uri: r.get(10)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)

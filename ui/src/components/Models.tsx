@@ -5,10 +5,10 @@ import { formatBytes } from "../lib";
 import type { AutoDownload, ModelInfo } from "../types";
 import { Confirm, useToast } from "../ui";
 
-const LOOK: Record<ModelInfo["id"], { icon: IconName; tone: string }> = {
-  speech: { icon: "wave", tone: "k-ear" },
-  translation: { icon: "translate", tone: "k-tr" },
-  voice: { icon: "voice", tone: "k-voice" },
+const LOOK: Record<ModelInfo["id"], { icon: IconName; title: string }> = {
+  speech: { icon: "wave", title: "Tạo phụ đề tiếng Nhật" },
+  translation: { icon: "translate", title: "Dịch sang tiếng Việt" },
+  voice: { icon: "voice", title: "Đọc to bằng giọng Nhật" },
 };
 
 const PART: Record<ModelInfo["id"], string> = { speech: "phần tạo phụ đề", translation: "phần dịch máy", voice: "giọng đọc" };
@@ -122,45 +122,42 @@ export function ModelRows() {
         const busy = running.has(m.id);
         const pct = m.size ? Math.min(100, (m.done / m.size) * 100) : 0;
         return (
-          <li key={m.id}>
-            <span className={`src-ico ${LOOK[m.id].tone}`}>
-              <Icon name={LOOK[m.id].icon} />
-            </span>
-            <div className="model-text">
-              <b>{m.name}</b>
-              <span className="muted small">{m.purpose}</span>
+          <div className="model" key={m.id}>
+            <Icon name={LOOK[m.id].icon} />
+            <div className="what">
+              <b>{LOOK[m.id].title}</b>
+              <p className="muted small">
+                {m.purpose} {m.name}, {formatBytes(m.size)}.
+              </p>
               {(busy || m.state === "partial") && (
-                <span className="dl small muted">
-                  <span className="meter" role="progressbar" aria-label={`Đã tải ${m.name}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-                    <span style={{ width: `${pct}%` }} />
-                  </span>
-                  {formatBytes(m.done)} / {formatBytes(m.size)}
+                <span className="meter" role="progressbar" aria-label={`Đã tải ${m.name}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+                  <span style={{ width: `${pct}%` }} />
                 </span>
               )}
             </div>
             {m.state === "ready" ? (
-              <span className="state ok-state">
-                <Icon name="check" /> Sẵn sàng · {formatBytes(m.size)}
+              <span className="ready">
+                <Icon name="check" /> Sẵn sàng
               </span>
-            ) : busy ? (
-              <span className="state busy-state">Đang tải {Math.floor(pct)}%</span>
-            ) : (
-              <span className="state off-state">{m.state === "partial" ? "Tạm dừng" : formatBytes(m.size)}</span>
-            )}
+            ) : busy || m.state === "partial" ? (
+              <span className="num">
+                {busy ? "Đang tải" : "Tạm dừng"} {formatBytes(m.done)} / {formatBytes(m.size)}
+              </span>
+            ) : null}
             {m.state === "ready" ? (
-              <button className="btn btn-quiet sm" type="button" onClick={() => setRemoving(m)}>
+              <button className="btn btn-quiet" type="button" onClick={() => setRemoving(m)}>
                 Xoá
               </button>
             ) : busy ? (
-              <button className="btn btn-quiet sm" type="button" onClick={() => pause(m)}>
+              <button className="btn btn-quiet" type="button" onClick={() => pause(m)}>
                 Tạm dừng
               </button>
             ) : (
-              <button className="btn btn-primary sm" type="button" onClick={() => start(m)}>
+              <button className="btn btn-primary" type="button" onClick={() => start(m)}>
                 {m.state === "partial" ? "Tải tiếp" : "Tải về"}
               </button>
             )}
-          </li>
+          </div>
         );
       })}
       {removing && (
