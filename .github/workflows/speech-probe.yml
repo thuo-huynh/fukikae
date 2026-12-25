@@ -12,11 +12,7 @@ jobs:
     steps:
       - run: |
           H=https://huggingface.co
-          for q in japanese+podcast japanese+conversation japanese+dialogue+speech japanese+spontaneous ja_asr japanese+asr japanese+youtube+asr tedx+japanese; do
-            echo "== $q"; curl -fsS "$H/api/datasets?search=$q&sort=downloads&direction=-1&limit=25" | jq -r '.[]|"\(.id) gated=\(.gated) dl=\(.downloads)"'
+          for d in HTH-inc/japanese-casual-conversational-speech-golden-dataset-preview MagicHub/Japanese_Spontaneous_Conversation_Training_Dataset SpeechDataAI/japanese-conversational-speech PlayMaker13/japanese-podcast third-intelligence/asr-ja-bench schift-io/JaASRBench yukobayashi500/ja-asr-leaderboard-2026; do
+            echo "== $d"; curl -fsS "$H/api/datasets/$d?blobs=true" | jq -r '"lic \(.cardData.license)", (.siblings[:25][]|"\(.rfilename) \(.size)")'
+            curl -sSL "$H/datasets/$d/resolve/main/README.md" | grep -v '^$' | sed -n '1,45p' | cut -c1-260
           done
-          for m in CohereLabs/cohere-transcribe-2-nano CohereLabs/cohere-transcribe-2-2b ryusei-46/cohere-transcribe-2-nano-ONNX gn64/cohere-transcribe-2-2b-onnx-int8 ryusei-46/cohere-transcribe-2-2b-ONNX; do
-            echo "== $m"; curl -sS "$H/api/models/$m" | jq -c '{id,gated,sha,lic:.cardData.license,base:.cardData.base_model,f:[.siblings[]?.rfilename]}'
-            curl -sSL "$H/$m/resolve/main/README.md" | grep -iE "licen|japan|commercial" | head -15
-          done
-          curl -fsS "$H/api/models?search=cohere-transcribe-2&limit=60" | jq -r '.[]|"\(.id) \(.downloads)"'
