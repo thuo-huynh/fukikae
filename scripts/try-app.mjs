@@ -34,11 +34,17 @@ async function until(what, f, seconds = 20) {
 class App {
   static async start(...args) {
     const app = new App();
-    app.process = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, stdio: "ignore" });
+    app.process = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` }, stdio: "ignore" });
+    let seen;
     const page = await until("the page of the app", async () => {
-      const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json(), () => []);
+      const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json(), (e) => ((seen = String(e.cause ?? e)), []));
+      if (pages.length) seen = pages.map((p) => `${p.type} ${p.url}`);
       return pages.find((p) => p.type === "page" && p.url.includes("tauri.localhost"));
-    }, 60);
+    }, 60).catch((e) => {
+      console.log("seen:", seen, "running:", app.running);
+      console.log(powershell(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' OR Name='fukikae.exe'" | ForEach-Object { $_.CommandLine }; Get-Content '${data}\\logs\\*' -Tail 30`));
+      throw e;
+    });
     app.socket = new WebSocket(page.webSocketDebuggerUrl);
     app.waiting = new Map();
     app.socket.onmessage = ({ data }) => {
