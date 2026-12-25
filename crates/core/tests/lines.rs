@@ -63,6 +63,15 @@ fn a_pause_inside_a_word_does_not_tear_it() {
 }
 
 #[test]
+fn a_first_sound_timed_before_the_pause_goes_with_its_word() {
+    let mut p = speak("次につながる披", 0);
+    p.extend(speak("露した曲も", 3_000));
+    let lines = build(p);
+    assert_eq!(texts(&lines), ["次につながる", "披露した曲も"]);
+    assert!(lines[1].start_ms >= 2_800, "{}", lines[1].start_ms);
+}
+
+#[test]
 fn a_long_sentence_is_not_broken_between_no_and_its_noun() {
     let lines = build(speak("きのうの夜ごろに駅前の店で警察官の制服を着た男がもう一人に大声でどなって", 0));
     assert!(lines.len() > 1);

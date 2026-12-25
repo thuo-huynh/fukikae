@@ -53,11 +53,19 @@ impl LineBuilder {
 
     /// The Lines of whatever is still waiting for its end.
     pub fn finish(&mut self, phrases: &dyn Fn(&str) -> Vec<usize>) -> Vec<Cue> {
-        let sentence = std::mem::take(&mut self.chars);
+        let mut sentence = std::mem::take(&mut self.chars);
         let text: String = sentence.iter().map(|t| t.c).collect();
         let starts = phrases(&text);
         // Phrase starts as character positions.
         let cuts: Vec<usize> = text.char_indices().enumerate().filter(|(_, (byte, _))| starts.contains(byte)).map(|(i, _)| i).collect();
+        // A word's first sound is sometimes timed right before a pause and the rest after it.
+        for &c in &cuts {
+            if c + 1 < sentence.len() && !cuts.contains(&(c + 1)) && pause(&sentence, c + 1) >= PAUSE_MS {
+                let long = sentence[c].end_ms - sentence[c].start_ms;
+                let end_ms = sentence[c + 1].start_ms;
+                sentence[c] = TimedChar { start_ms: end_ms - long.min(PAUSE_MS), end_ms, ..sentence[c] };
+            }
+        }
         let mut out = Vec::new();
         let mut from = 0;
         for &cut in cuts.iter().filter(|&&c| c > 0 && pause(&sentence, c) >= PAUSE_MS) {
