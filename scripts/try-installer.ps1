@@ -176,9 +176,26 @@ function Listed {
 }
 Check "the .msi installs" ((Quietly msiexec "/i `"$msi`" /qn") -eq 0)
 Check "Windows lists one" ((Listed) -eq 1)
+# In the theme Pastel, as the app leaves it (app/src/installer_look.rs).
+function Wear($mode) {
+  New-Item -ItemType Directory -Force $data | Out-Null
+  Set-Content "$data\installer-theme.ini" @(
+    "[fukikae]", "mode=$mode",
+    "[dark]", "background=#2E3440", "surface=#353C4A", "text=#ECEFF4", "muted=#C1C7D3", "accent=#88C0D0", "onAccent=#10191C", "glow1=#3C5260", "glow2=#384660",
+    "[light]", "background=#F5F1FA", "surface=#FFFFFF", "text=#241F33", "muted=#595270", "accent=#6A4BC4", "onAccent=#FFFFFF", "glow1=#D4C2F7", "glow2=#F4D0E4")
+}
+# Whether that colour is in the middle of the picture, where no glow reaches.
+function Shows($name, $colour) {
+  $bitmap = [System.Drawing.Bitmap]::FromFile("$PWD\installer-pictures\$name.png")
+  $wanted = [System.Drawing.ColorTranslator]::FromHtml($colour).ToArgb(); $found = 0
+  foreach ($x in -100..100) { foreach ($y in -60..60) { if ($bitmap.GetPixel($bitmap.Width / 2 + $x, $bitmap.Height / 2 + $y).ToArgb() -eq $wanted) { $found++ } } }
+  $bitmap.Dispose(); $found -gt 100
+}
+Wear "light"
 $window = Start-Process $setup -PassThru
 Start-Sleep 3
 Picture "9-over-the-msi"
+Check "in the theme of the app" (Shows "9-over-the-msi" "#F5F1FA")
 Press "{ENTER}"
 WaitForInstall
 Picture "10-over-the-msi-done"
@@ -186,3 +203,10 @@ Press "{ESC}"
 Check "Esc closes it here too" (Ended $window)
 Check "installed over the .msi" (Test-Path "$app\fukikae.exe")
 Check "and only one is left" (((Listed) -eq 1) -and (Gone "$env:ProgramFiles\Fukikae\fukikae.exe"))
+Wear "dark"
+$window = Start-Process $setup -PassThru
+Start-Sleep 3
+Picture "11-dark-theme"
+Press "{ESC}"
+Check "dark where Windows is light, as in the app" (Shows "11-dark-theme" "#2E3440")
+Check "and closes" (Ended $window)

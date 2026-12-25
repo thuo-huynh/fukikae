@@ -17,6 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 mod desktop;
+mod installer_look;
 mod log;
 use log::Step;
 
@@ -366,6 +367,17 @@ fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) ->
     }
     Ok(())
 }
+
+/// The colours the next setup.exe wears.
+#[tauri::command(async)]
+fn save_installer_look(app: State<App>, look: installer_look::InstallerLook) -> Res<()> {
+    if let Some(text) = look.ini() {
+        // Losing it costs the installer its colours, nothing else.
+        let _ = std::fs::write(app.paths.data.join(installer_look::FILE), text);
+    }
+    Ok(())
+}
+
 /// The size of everything in the window. The window itself keeps its size.
 #[tauri::command(async)]
 fn set_zoom(window: tauri::WebviewWindow, percent: u32) -> Res<()> {
@@ -1177,6 +1189,7 @@ pub fn run() {
             settings,
             set_setting,
             paint_window,
+            save_installer_look,
             set_zoom,
             mini_window,
             full_window,
