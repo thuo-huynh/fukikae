@@ -13,7 +13,7 @@ fn lines_are_joined_until_the_sentence_ends() {
 
 #[test]
 fn a_quotation_goes_on_when_the_next_line_refers_to_it() {
-    assert_eq!(sentences(&said(&["「不自然な日本語は恥ずかしい」", "って思ってますよね？"])), [0..2]);
+    assert_eq!(sentences(&said(&["「不自然な日本語は恥ずかしい」", "って思ってますよね？"])), std::slice::from_ref(&(0..2)));
     assert_eq!(sentences(&said(&["「早く話せるようになりたい！」", "でもね、"])), [0..1, 1..2]);
 }
 
