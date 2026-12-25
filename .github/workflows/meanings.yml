@@ -1,26 +1,31 @@
 name: Vietnamese meanings
 
-# Translates the common words of JMdict into Vietnamese (ADR 0017).
+# Translates the common words of JMdict into Vietnamese with the larger Hy-MT2 and commits
+# crates/dict/data/meanings.tsv to the branch it runs on (ADR 0017). About two and a half
+# hours. Run it by hand on a branch when JMdict is updated in crates/models/registry.json.
 
 on:
-  push:
+  workflow_dispatch:
+  push: # Only to make the first file; taken out before the merge.
     branches: [vietnamese-meanings]
     paths: [scripts/meanings.py, .github/workflows/meanings.yml]
 
+permissions:
+  contents: read
+
 jobs:
-  sample:
+  translate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 350
     strategy:
-      fail-fast: false
       matrix:
-        model: [translation, translation-best]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v4
       - name: Download JMdict, llama.cpp and the Model
         run: |
           mkdir -p "$RUNNER_TEMP/m" && cd "$RUNNER_TEMP/m"
-          jq -r '.models[] | select(.id == "dictionary" or .id == "${{ matrix.model }}") | .files[] | select((.os // "linux") == "linux") | "\(.sha256) \(.name) \(.url)"' "$GITHUB_WORKSPACE/crates/models/registry.json" |
+          jq -r '.models[] | select(.id == "dictionary" or .id == "translation-best") | .files[] | select((.os // "linux") == "linux") | "\(.sha256) \(.name) \(.url)"' "$GITHUB_WORKSPACE/crates/models/registry.json" |
           while read -r sha name url; do
             curl -fsSL --retry 3 -o "$name" "$url"
             echo "$sha  $name" | sha256sum -c
@@ -32,4 +37,31 @@ jobs:
           server=$(find . -name llama-server -type f | head -1)
           LD_LIBRARY_PATH=$(dirname "$server") "$server" -m ./*.gguf --port 8080 -c 8192 --parallel 4 --jinja --device none > server.log 2>&1 &
           for _ in $(seq 150); do curl -fs http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
-          python3 "$GITHUB_WORKSPACE/scripts/meanings.py" jmdict-*.json out.tsv --compare --words 成る,自然,掛ける,早い,頑張る,話せる,役員,部長,都合,微妙,懐かしい,面倒,世話,気,気持ち,取る,出る,付ける,甘い,渋い,やはり,さすが,せっかく,お疲れ様,よろしく,仕方がない,切ない,迷惑,遠慮,しっかり || { tail -50 server.log; exit 1; }
+          python3 "$GITHUB_WORKSPACE/scripts/meanings.py" jmdict-*.json "meanings-${{ matrix.shard }}.tsv" --shard "${{ matrix.shard }}/12" || { tail -50 server.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meanings-${{ matrix.shard }}
+          path: ${{ runner.temp }}/m/meanings-*.tsv
+
+  commit:
+    needs: translate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      - name: Commit the file
+        run: |
+          sort -s -t "$(printf '\t')" -k1,1n "$RUNNER_TEMP"/shards/*.tsv > crates/dict/data/meanings.tsv
+          wc crates/dict/data/meanings.tsv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crates/dict/data/meanings.tsv
+          git commit -m "Vietnamese meanings of JMdict's common words, by Hy-MT2 7B"
+          git push
