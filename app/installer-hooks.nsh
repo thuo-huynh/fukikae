@@ -6,4 +6,6 @@
   Delete "$INSTDIR\yt-dlp.exe"
   Delete "$INSTDIR\pdfium.dll"
   Delete "$INSTDIR\dict.sqlite"
+  ; Up to 0.7, for a translation model that is gone (ADR 0014).
+  Delete "$INSTDIR\onnxruntime.dll"
 !macroend
