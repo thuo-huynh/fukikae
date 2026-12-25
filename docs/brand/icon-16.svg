@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Torii and sound bars</title>
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#1F1816"/>
+<stop offset="1" stop-color="#0D0A0A"/>
+</linearGradient>
+<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="416">
+<stop offset="0" stop-color="#FFC2A3"/>
+<stop offset=".5" stop-color="#FF7A55"/>
+<stop offset="1" stop-color="#E2502B"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop offset="0" stop-color="#FF7A55" stop-opacity=".28"/>
+<stop offset=".6" stop-color="#FF7A55" stop-opacity=".08"/>
+<stop offset="1" stop-color="#FF7A55" stop-opacity="0"/>
+</radialGradient>
+<mask id="mark" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+<g fill="#fff">
+<path d="M64 96H448V160H64Z M96 224H416V288H96Z M128 160H192V416H128Z M320 160H384V416H320Z"/>
+</g>
+</mask>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#tile)"/>
+<rect x="1" y="1" width="510" height="510" rx="115" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/>
+<circle cx="256" cy="256" r="215" fill="url(#glow)"/>
+<rect width="512" height="512" fill="url(#ink)" mask="url(#mark)"/>
+</svg>

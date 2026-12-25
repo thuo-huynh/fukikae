@@ -10,6 +10,7 @@ import { SettingsProvider, useSettings } from "./settings";
 import { Key, ShortcutListener, shown, useKeymap, useShortcut } from "./shortcuts";
 import { chooseFiles } from "./components/AddSource";
 import { type Command, QuickFind } from "./components/QuickFind";
+import { Logo } from "./components/Logo";
 import { WindowBar } from "./components/WindowBar";
 import { Backdrop } from "./components/Backdrop";
 import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast, type Route } from "./ui";
@@ -166,9 +167,7 @@ function Topbar({ onFind }: { onFind: () => void }) {
   return (
     <header className="frame-bar" data-tauri-drag-region="deep">
       <a className="brand" href={href({ name: "home" })}>
-        <span lang="ja" aria-hidden="true">
-          吹
-        </span>
+        <Logo />
         Fukikae
       </a>
       <button className="icon-btn sm" type="button" aria-label="Quay lại" title="Quay lại" onClick={() => history.back()}>
