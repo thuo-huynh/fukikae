@@ -1,8 +1,9 @@
 import sys, io, json, os, time, subprocess, unicodedata, re, difflib
 import numpy as np
 SR = 16000
-what_long = sys.argv[3] == "pod"
+PREC = sys.argv[1].endswith("-u8"); sys.argv[1] = sys.argv[1].removesuffix("-u8")
 what, D = sys.argv[1], sys.argv[2]
+what_long = sys.argv[3] == "pod"
 
 def norm(s):
     s = re.sub(r"\([FD] ?([^)]*)\)", "", s); s = re.sub(r"\(\? ?([^)]*)\)", r"\1", s)
@@ -125,7 +126,7 @@ def quiet_chunks(a, longest, search):
 class Cohere:
     def __init__(self, kind):
         import onnxruntime as ort; from tokenizers import Tokenizer
-        o = ort.SessionOptions(); o.intra_op_num_threads = 4; self.kind = kind
+        o = ort.SessionOptions(); o.intra_op_num_threads = 4; PREC and o.add_session_config_entry("session.x64quantprecision", "1"); self.kind = kind
         S = lambda f: ort.InferenceSession(f"{D}/{f}", o, providers=["CPUExecutionProvider"])
         self.tok = Tokenizer.from_file(f"{D}/tokenizer.json"); self.al = Tokenizer.from_file(f"{D}/align.json")
         self.blank = self.al.token_to_id("▁")
@@ -219,6 +220,6 @@ else:
     for s, e in chunks(a, longest=15, gap=.7, pad=400):
         p = [(w, x + s / SR, y + s / SR) for w, x, y in pieces(a[s:e])]; out += p; shown.append(("".join(w for w, _, _ in p), s / SR, e / SR))
     wall = time.time() - t0
-score(f"{what} {name}", out, refs, gaps, secs, wall)
+score(f"{what} {name} u8={PREC}", out, refs, gaps, secs, wall)
 [print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for t, s, e in shown[:40]]
 import resource; print("peak MB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)

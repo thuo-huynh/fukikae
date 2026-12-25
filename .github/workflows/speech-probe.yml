@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [cohere-nano, cohere-2b, parakeet, turbo]
-        set: [talk, pod]
+        what: [cohere-2b-u8, cohere-nano-u8, cohere-nano, cohere-2b]
+        set: [talk, read]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/speech_probe.sh ${{ matrix.what }} ${{ matrix.set }}
