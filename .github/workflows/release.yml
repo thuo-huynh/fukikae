@@ -94,15 +94,15 @@ jobs:
         shell: pwsh
         run: |
           $v = $env:TAG.TrimStart('v')
-          $dir = "portable/Fukikae"
+          $dir = "portable/Torii"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          Copy-Item target/release/fukikae.exe "$dir/Fukikae.exe"
+          Copy-Item target/release/fukikae.exe "$dir/Torii.exe"
           Copy-Item app/resources/msvcp140*.dll, app/resources/vcruntime140*.dll $dir
           Copy-Item LICENSE.md "$dir/LICENSE.md"
           @"
-          Fukikae $env:TAG (portable)
+          Torii $env:TAG (portable)
 
-          Run Fukikae.exe. No install needed.
+          Run Torii.exe. No install needed.
           Keep every file of this folder together.
           On first start the app downloads the rest by itself: dictionaries, ffmpeg, yt-dlp and PDFium first
           (about 170 MB), then the captions, translation and voice models (about 2.7 GB).
@@ -110,19 +110,19 @@ jobs:
           Needs Microsoft Edge WebView2 (built into Windows 10/11).
           Your library and saved words live in %APPDATA%\app.fukikae.desktop.
 
-          Chay Fukikae.exe, khong can cai dat.
+          Chay Torii.exe, khong can cai dat.
           Giu tat ca file trong thu muc nay cung nhau.
           Lan mo dau, app tu tai ngam phan con lai: tu dien, ffmpeg, yt-dlp, PDFium truoc (khoang 170 MB),
           roi toi mo hinh tao phu de, dich may, giong doc (khoang 2,7 GB). Phan nao chua xong app se bao.
           Du lieu (thu vien, tu da luu) nam o %APPDATA%\app.fukikae.desktop.
           "@ | Set-Content "$dir/README.txt"
-          Compress-Archive -Path $dir -DestinationPath "target/release/bundle/Fukikae_${v}_x64-portable.zip"
+          Compress-Archive -Path $dir -DestinationPath "target/release/bundle/Torii_${v}_x64-portable.zip"
       - name: Nothing is left for the learner to install
         shell: bash
         run: |
           pip install --quiet pefile
           7z x -y -bd -oinstalled target/release/bundle/nsis/*-setup.exe >/dev/null
-          python .release-tools/scripts/check_dlls.py installed portable/Fukikae
+          python .release-tools/scripts/check_dlls.py installed portable/Torii
       - uses: actions/upload-artifact@v4
         with:
           name: fukikae-windows
@@ -151,7 +151,7 @@ jobs:
         shell: bash
         run: |
           f="src/docs/releases/$TAG.md"
-          [ -f "$f" ] && cp "$f" notes.md || echo "Fukikae $TAG" > notes.md
+          [ -f "$f" ] && cp "$f" notes.md || echo "Torii $TAG" > notes.md
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -167,9 +167,9 @@ jobs:
           files=(dist/**/*.msi dist/**/*.exe dist/**/*.zip)
           [ ${#files[@]} -gt 0 ] || { echo "no installers found"; exit 1; }
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Fukikae $TAG" --notes-file notes.md
+            gh release edit "$TAG" --title "Torii $TAG" --notes-file notes.md
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             # Creates the tag too. It appears only once every file is uploaded.
-            gh release create "$TAG" "${files[@]}" --target "$SHA" --title "Fukikae $TAG" --notes-file notes.md
+            gh release create "$TAG" "${files[@]}" --target "$SHA" --title "Torii $TAG" --notes-file notes.md
           fi

@@ -103,7 +103,7 @@ export function ModelRows() {
   }, [reload, toast]);
 
   const start = async (m: ModelInfo) => {
-    if (!inTauri) return toast("Chỉ tải được trong app Fukikae");
+    if (!inTauri) return toast("Chỉ tải được trong app Torii");
     setRunning((s) => new Set(s).add(m.id));
     try {
       await api.modelDownload(m.id);

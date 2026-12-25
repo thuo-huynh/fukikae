@@ -1,7 +1,7 @@
-; Fukikae's installer and uninstaller. Tauri fills in its own values and runs makensis on it.
+; Torii's installer and uninstaller. Tauri fills in its own values and runs makensis on it.
 ;
 ; Copied from `installer.nsi` and `includes\` of tauri-bundler 2.11.1 (tauri-cli 2.13.1), with
-; its pages replaced by our own screens (`ui\`, ADR 0018) and what Fukikae does not use left
+; its pages replaced by our own screens (`ui\`, ADR 0018) and what Torii does not use left
 ; out: all-users installs, other architectures, licence page, start menu folder, file
 ; associations, deep links, extra binaries. Taken over from Kumo (github.com/thuo-huynh/kumo,
 ; same author). ADR 0018 says how to compare again when Tauri is updated.
@@ -57,7 +57,10 @@ SetCompressor /SOLID "{{compression}}"
 !define OUTFILE "{{out_file}}"
 !define ARCH "{{arch}}"
 !define WEBVIEW2INSTALLERARGS "{{webview2_installer_args}}"
-!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCTNAME}"
+; The app's name up to 0.8 (ADR 0019).
+!define OLDNAME "Fukikae"
+; Still under the old name, which nobody sees: so this one updates that one, in the same folder.
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLDNAME}"
 !define MANUKEY "Software\${MANUFACTURER}"
 !define MANUPRODUCTKEY "${MANUKEY}\${PRODUCTNAME}"
 !define UNINSTALLERSIGNCOMMAND "{{uninstaller_sign_cmd}}"
@@ -118,10 +121,10 @@ Var UpdateMode       ; /UPDATE: run by the app to update itself
 Var NoShortcutMode   ; /NS
 Var DeleteData       ; the box ticked in the uninstaller, or /DELETEAPPDATA
 Var LaunchArgs       ; /ARGS, handed to the app by /R
-Var ExistingVersion  ; empty when Fukikae is not installed yet
+Var ExistingVersion  ; empty when Torii is not installed yet
 Var Compared         ; 1 when this one is newer than that, 0 when the same, -1 when older
 Var Answer
-Var Running          ; "" when Fukikae is closed, "yes", or "denied" when we may not close it
+Var Running          ; "" when Torii is closed, "yes", or "denied" when we may not close it
 Var Session
 Var ShortcutMatches
 Var MsiCode          ; of the one installed by the .msi, which is another program to Windows
@@ -140,25 +143,25 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\Vietnamese.nlf"
 !macroend
 !define Text "!insertmacro Text"
 
-${Text} setupCaption "Fukikae Setup" "Cài đặt Fukikae"
-${Text} uninstallCaption "Uninstall Fukikae" "Gỡ cài đặt Fukikae"
+${Text} setupCaption "Torii Setup" "Cài đặt Torii"
+${Text} uninstallCaption "Uninstall Torii" "Gỡ cài đặt Torii"
 ${Text} minimise "Minimize" "Thu nhỏ"
 ${Text} close "Close" "Đóng"
 ${Text} cancel "Cancel" "Huỷ"
 ${Text} back "Back" "Quay lại"
 ${Text} retry "Try again" "Thử lại"
 
-${Text} startTitle "Install Fukikae" "Cài Fukikae"
-${Text} startText "Version ${VERSION}. It installs for your Windows account only." "Phiên bản ${VERSION}. Fukikae chỉ cài cho tài khoản Windows này."
-${Text} updateTitle "Update Fukikae" "Cập nhật Fukikae"
+${Text} startTitle "Install Torii" "Cài Torii"
+${Text} startText "Version ${VERSION}. It installs for your Windows account only." "Phiên bản ${VERSION}. Torii chỉ cài cho tài khoản Windows này."
+${Text} updateTitle "Update Torii" "Cập nhật Torii"
 ${Text} updateText "From version $ExistingVersion to ${VERSION}. Your library, saved words and settings stay as they are." "Từ phiên bản $ExistingVersion lên ${VERSION}. Thư viện, từ đã lưu và cài đặt của bạn được giữ nguyên."
 ${Text} folder "Folder" "Thư mục"
 ${Text} change "Change" "Đổi"
-${Text} chooseFolder "Choose where to install Fukikae" "Chọn nơi cài Fukikae"
+${Text} chooseFolder "Choose where to install Torii" "Chọn nơi cài Torii"
 ${Text} install "Install" "Cài"
 ${Text} update "Update" "Cập nhật"
 
-${Text} sameTitle "Already installed" "Fukikae đã được cài"
+${Text} sameTitle "Already installed" "Torii đã được cài"
 ${Text} sameText "This computer already has version ${VERSION}. Installing it again keeps your library, saved words and settings." "Máy này đã có phiên bản ${VERSION}. Cài lại vẫn giữ nguyên thư viện, từ đã lưu và cài đặt của bạn."
 ${Text} again "Install again" "Cài lại"
 ${Text} remove "Uninstall" "Gỡ cài đặt"
@@ -166,45 +169,45 @@ ${Text} olderTitle "This version is older" "Bản này cũ hơn"
 ${Text} olderText "This computer has version $ExistingVersion, and this installer has ${VERSION}. An older version may not be able to read what the newer one saved." "Máy này đang có phiên bản $ExistingVersion, còn bộ cài này là ${VERSION}. Bản cũ có thể không đọc được dữ liệu bản mới đã lưu."
 ${Text} installAnyway "Install anyway" "Vẫn cài"
 
-${Text} runningTitle "Fukikae is open" "Fukikae đang mở"
-${Text} runningText "Fukikae has to close before this can go on. Downloads go on the next time you open it." "Cần đóng Fukikae để tiếp tục. Phần đang tải dở sẽ tải tiếp ở lần mở sau."
-${Text} closeApp "Close Fukikae and go on" "Đóng Fukikae và tiếp tục"
-${Text} deniedText "Fukikae runs as administrator, so it cannot be closed from here. Close it yourself, then try again." "Fukikae đang chạy bằng quyền quản trị nên không đóng được từ đây. Bạn hãy tự đóng Fukikae rồi thử lại."
+${Text} runningTitle "Torii is open" "Torii đang mở"
+${Text} runningText "Torii has to close before this can go on. Downloads go on the next time you open it." "Cần đóng Torii để tiếp tục. Phần đang tải dở sẽ tải tiếp ở lần mở sau."
+${Text} closeApp "Close Torii and go on" "Đóng Torii và tiếp tục"
+${Text} deniedText "Torii runs as administrator, so it cannot be closed from here. Close it yourself, then try again." "Torii đang chạy bằng quyền quản trị nên không đóng được từ đây. Bạn hãy tự đóng Torii rồi thử lại."
 
-${Text} installingTitle "Installing Fukikae" "Đang cài Fukikae"
+${Text} installingTitle "Installing Torii" "Đang cài Torii"
 ${Text} installingText "Copying files" "Đang chép tệp vào máy"
-${Text} webviewDownload "Downloading WebView2 from Microsoft, which Fukikae needs" "Đang tải WebView2 của Microsoft, thành phần Fukikae cần để chạy"
+${Text} webviewDownload "Downloading WebView2 from Microsoft, which Torii needs" "Đang tải WebView2 của Microsoft, thành phần Torii cần để chạy"
 ${Text} webviewInstall "Installing WebView2" "Đang cài WebView2"
 
-${Text} doneTitle "Fukikae is ready" "Đã cài xong Fukikae"
+${Text} doneTitle "Torii is ready" "Đã cài xong Torii"
 ${Text} doneText "Version ${VERSION} is installed." "Phiên bản ${VERSION} đã sẵn sàng."
-${Text} openApp "Open Fukikae now" "Mở Fukikae ngay"
+${Text} openApp "Open Torii now" "Mở Torii ngay"
 ${Text} desktopShortcut "Put a shortcut on the desktop" "Tạo lối tắt trên màn hình nền"
 ${Text} finish "Finish" "Xong"
 
-${Text} failedTitle "Fukikae was not installed" "Chưa cài được Fukikae"
+${Text} failedTitle "Torii was not installed" "Chưa cài được Torii"
 ${Text} failedText "Something went wrong." "Có lỗi xảy ra."
-${Text} failedClose "Fukikae is open and could not be closed. Close it, then try again." "Fukikae đang mở và không đóng được. Bạn hãy đóng Fukikae rồi thử lại."
+${Text} failedClose "Torii is open and could not be closed. Close it, then try again." "Torii đang mở và không đóng được. Bạn hãy đóng Torii rồi thử lại."
 ${Text} failedFiles "Could not write to $INSTDIR. Another program may be using these files, the disk may be full, or the folder may not allow it." "Không ghi được vào $INSTDIR. Có thể chương trình khác đang dùng các tệp này, ổ đĩa đã đầy hoặc thư mục không cho phép ghi."
-${Text} failedDownload "WebView2 could not be downloaded, and Fukikae cannot run without it. Check your internet connection, then try again." "Không tải được WebView2, mà Fukikae không chạy được nếu thiếu nó. Bạn hãy kiểm tra kết nối mạng rồi thử lại."
-${Text} failedWebview "WebView2 could not be installed (error $0), and Fukikae cannot run without it." "Không cài được WebView2 (lỗi $0), mà Fukikae không chạy được nếu thiếu nó."
+${Text} failedDownload "WebView2 could not be downloaded, and Torii cannot run without it. Check your internet connection, then try again." "Không tải được WebView2, mà Torii không chạy được nếu thiếu nó. Bạn hãy kiểm tra kết nối mạng rồi thử lại."
+${Text} failedWebview "WebView2 could not be installed (error $0), and Torii cannot run without it." "Không cài được WebView2 (lỗi $0), mà Torii không chạy được nếu thiếu nó."
 
 ${Text} removingMsi "Removing the version installed from the .msi file" "Đang gỡ bản cài bằng file .msi"
-${Text} failedMsi "The version installed from the .msi file could not be removed (error $0). Uninstall Fukikae in Windows Settings, then try again." "Không gỡ được bản cài bằng file .msi (lỗi $0). Bạn hãy gỡ Fukikae trong Cài đặt của Windows rồi thử lại."
+${Text} failedMsi "The version installed from the .msi file could not be removed (error $0). Uninstall Torii in Windows Settings, then try again." "Không gỡ được bản cài bằng file .msi (lỗi $0). Bạn hãy gỡ Torii trong Cài đặt của Windows rồi thử lại."
 
-${Text} removeTitle "Uninstall Fukikae?" "Gỡ cài đặt Fukikae?"
+${Text} removeTitle "Uninstall Torii?" "Gỡ cài đặt Torii?"
 ${Text} removeText "Your own videos, subtitles and PDFs are never touched." "Video, phụ đề và PDF của riêng bạn không bao giờ bị đụng tới."
-${Text} deleteData "Delete Fukikae's data too" "Xoá cả dữ liệu của Fukikae"
+${Text} deleteData "Delete Torii's data too" "Xoá cả dữ liệu của Torii"
 ${Text} deleteDataAbout "Your library, saved words, reviews, recordings, settings and the downloaded models will be lost and cannot be brought back." "Thư viện, từ đã lưu, lịch sử ôn tập, bản ghi âm, cài đặt và các mô hình đã tải sẽ mất và không lấy lại được."
-${Text} removingTitle "Uninstalling Fukikae" "Đang gỡ cài đặt Fukikae"
+${Text} removingTitle "Uninstalling Torii" "Đang gỡ cài đặt Torii"
 ${Text} removingText "Deleting files" "Đang xoá tệp"
-${Text} removedTitle "Fukikae is uninstalled" "Đã gỡ cài đặt Fukikae"
-${Text} removedKept "Your library, saved words and settings are still on this computer, for when you install Fukikae again." "Thư viện, từ đã lưu và cài đặt vẫn còn trên máy, để dùng khi bạn cài lại Fukikae."
-${Text} removedAll "Fukikae's data was deleted." "Dữ liệu của Fukikae đã được xoá."
-${Text} removedPartly "Some of Fukikae's data could not be deleted. It is in ${DATA} or $LOCALAPPDATA\${BUNDLEID}." "Một phần dữ liệu của Fukikae chưa xoá được. Phần đó nằm ở ${DATA} hoặc $LOCALAPPDATA\${BUNDLEID}."
-${Text} removeFailedTitle "Fukikae was not uninstalled" "Chưa gỡ được Fukikae"
+${Text} removedTitle "Torii is uninstalled" "Đã gỡ cài đặt Torii"
+${Text} removedKept "Your library, saved words and settings are still on this computer, for when you install Torii again." "Thư viện, từ đã lưu và cài đặt vẫn còn trên máy, để dùng khi bạn cài lại Torii."
+${Text} removedAll "Torii's data was deleted." "Dữ liệu của Torii đã được xoá."
+${Text} removedPartly "Some of Torii's data could not be deleted. It is in ${DATA} or $LOCALAPPDATA\${BUNDLEID}." "Một phần dữ liệu của Torii chưa xoá được. Phần đó nằm ở ${DATA} hoặc $LOCALAPPDATA\${BUNDLEID}."
+${Text} removeFailedTitle "Torii was not uninstalled" "Chưa gỡ được Torii"
 
-; ---- Fukikae's screens, see installer\ui\src\plugin.rs ----
+; ---- Torii's screens, see installer\ui\src\plugin.rs ----
 
 Page custom PageStart
 Page instfiles "" PageInstalling
@@ -247,7 +250,7 @@ UninstPage custom un.PageDone
     ${EndIf}
   FunctionEnd
 
-  ; Asks until Fukikae may be closed. $Answer is `go`, `back` or `close`.
+  ; Asks until Torii may be closed. $Answer is `go`, `back` or `close`.
   Function ${un}AskAboutApp
     ask:
     Call ${un}LookForApp
@@ -270,7 +273,7 @@ UninstPage custom un.PageDone
     ${EndIf}
   FunctionEnd
 
-  ; Closes Fukikae, from a section: whoever is there to ask has been asked by then.
+  ; Closes Torii, from a section: whoever is there to ask has been asked by then.
   Function ${un}CloseApp
     Call ${un}LookForApp
     ${If} $Running == ""
@@ -310,7 +313,7 @@ UninstPage custom un.PageDone
 
 ; ---- Installing ----
 
-; Sets $MsiCode and $MsiFolder when Fukikae came from the .msi, and $ExistingVersion with them.
+; Sets $MsiCode and $MsiFolder when Torii came from the .msi, and $ExistingVersion with them.
 Function LookForMsi
   StrCpy $R0 0
   ${Do}
@@ -323,14 +326,17 @@ Function LookForMsi
     ReadRegStr $R3 HKLM "$R2" "DisplayName"
     ReadRegStr $R4 HKLM "$R2" "Publisher"
     ReadRegDWORD $R5 HKLM "$R2" "WindowsInstaller"
-    ${If} $R3 == "${PRODUCTNAME}"
-    ${AndIf} $R4 == "${MANUFACTURER}"
-    ${AndIf} $R5 = 1
+    StrCpy $R4 "$R4\$R3"
+    ${If} $R4 != "${MANUFACTURER}\${PRODUCTNAME}"
+    ${AndIf} $R4 != "fukikae\${OLDNAME}"
+      StrCpy $R5 0
+    ${EndIf}
+    ${If} $R5 = 1
       StrCpy $MsiCode $R1
       ReadRegStr $ExistingVersion HKLM "$R2" "DisplayVersion"
       ReadRegStr $MsiFolder HKLM "$R2" "InstallLocation"
       ${If} $MsiFolder == ""
-        StrCpy $MsiFolder "$PROGRAMFILES64\${PRODUCTNAME}"
+        StrCpy $MsiFolder "$PROGRAMFILES64\$R3"
       ${EndIf}
       StrCpy $R3 $MsiFolder 1 -1
       ${If} $R3 == "\"
@@ -513,6 +519,41 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Pushes 1 when the shortcut opens `target`: another one of that name is not ours.
+!macro IsShortcutTarget shortcut target
+  StrCpy $3 0
+  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+  ${If} $0 P<> 0
+    ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}", .r1)'
+    ${If} $1 P<> 0
+      Push "${shortcut}"
+      ${IPersistFile::Load} $1 '(s, ${STGM_READ})'
+      System::Alloc 520 ; MAX_PATH characters
+      Pop $2
+      ${IShellLink::GetPath} $0 '(.r2, 260, 0, 0x4)' ; SLGP_RAWPATH
+      ${If} $2 == "${target}"
+        StrCpy $3 1
+      ${EndIf}
+      System::Free $2
+      ${IUnknown::Release} $1 ""
+    ${EndIf}
+    ${IUnknown::Release} $0 ""
+  ${EndIf}
+  Push $3
+!macroend
+
+; Gives the shortcut of the old name the present one. One that was deleted stays away.
+!macro RenameShortcut folder
+  ${If} ${FileExists} "${folder}\${OLDNAME}.lnk"
+    !insertmacro IsShortcutTarget "${folder}\${OLDNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+    Pop $ShortcutMatches
+    ${If} $ShortcutMatches = 1
+      Delete "${folder}\${PRODUCTNAME}.lnk"
+      Rename "${folder}\${OLDNAME}.lnk" "${folder}\${PRODUCTNAME}.lnk"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 Function StartMenuShortcut
   ${If} $UpdateMode = 1
   ${OrIf} $NoShortcutMode = 1
@@ -534,7 +575,7 @@ FunctionEnd
 !define WEBVIEW2 "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 Section WebView2
-  ; Fukikae cannot have been running without it.
+  ; Torii cannot have been running without it.
   ${If} $UpdateMode = 1
     Return
   ${EndIf}
@@ -595,8 +636,10 @@ Section Install
     fukikae_setup::say "$(installingText)"
   ${EndIf}
 
-  ; A file that cannot be written is told on Fukikae's own screen, not in a box of NSIS's.
+  ; A file that cannot be written is told on Torii's own screen, not in a box of NSIS's.
   SetOverwrite try
+  StrCpy $R0 0
+  again:
   ClearErrors
   SetOutPath $INSTDIR
   File "${MAINBINARYSRCPATH}"
@@ -608,6 +651,12 @@ Section Install
   {{/each}}
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ${If} ${Errors}
+    ; A virus scanner may hold a file for a moment.
+    IntOp $R0 $R0 + 1
+    ${If} $R0 < 5
+      Sleep 1000
+      Goto again
+    ${EndIf}
     Push "$(failedFiles)"
     Call Fail
   ${EndIf}
@@ -643,8 +692,12 @@ Section Install
     WriteRegStr HKCU "${UNINSTKEY}" "HelpLink" "${HOMEPAGE}"
   !endif
 
+  DeleteRegKey HKCU "Software\fukikae\${OLDNAME}"
+  DeleteRegKey /ifempty HKCU "Software\fukikae"
+  !insertmacro RenameShortcut "$SMPROGRAMS"
+  !insertmacro RenameShortcut "$DESKTOP"
   Call StartMenuShortcut
-  ; The last screen, which asks, is not shown then. Someone who has Fukikae without the shortcut may
+  ; The last screen, which asks, is not shown then. Someone who has Torii without the shortcut may
   ; have deleted it on purpose.
   ${If} $ExistingVersion == ""
     ${If} $PassiveMode = 1
@@ -734,29 +787,6 @@ Function un.PageDone
   Pop $Answer
 FunctionEnd
 
-; Pushes 1 when the shortcut opens `target`: another one of that name is not ours.
-!macro IsShortcutTarget shortcut target
-  StrCpy $3 0
-  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
-  ${If} $0 P<> 0
-    ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}", .r1)'
-    ${If} $1 P<> 0
-      Push "${shortcut}"
-      ${IPersistFile::Load} $1 '(s, ${STGM_READ})'
-      System::Alloc 520 ; MAX_PATH characters
-      Pop $2
-      ${IShellLink::GetPath} $0 '(.r2, 260, 0, 0x4)' ; SLGP_RAWPATH
-      ${If} $2 == "${target}"
-        StrCpy $3 1
-      ${EndIf}
-      System::Free $2
-      ${IUnknown::Release} $1 ""
-    ${EndIf}
-    ${IUnknown::Release} $0 ""
-  ${EndIf}
-  Push $3
-!macroend
-
 !macro UnpinShortcut shortcut
   !insertmacro ComHlpr_CreateInProcInstance ${CLSID_StartMenuPin} ${IID_IStartMenuPinnedList} r0 ""
   ${If} $0 P<> 0
@@ -826,6 +856,7 @@ Section Uninstall
     !insertmacro RemoveShortcut "$DESKTOP\${PRODUCTNAME}.lnk"
     ; Starting with Windows, when the app was set to.
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${OLDNAME}"
   ${EndIf}
   DeleteRegKey HKCU "${UNINSTKEY}"
 
@@ -833,7 +864,7 @@ Section Uninstall
   ${AndIf} $UpdateMode <> 1
     DeleteRegKey HKCU "${MANUPRODUCTKEY}"
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
-    ; WebView2 lets go of its files a little after Fukikae is gone.
+    ; WebView2 lets go of its files a little after Torii is gone.
     StrCpy $R0 0
     ${Do}
       Call un.DeleteData

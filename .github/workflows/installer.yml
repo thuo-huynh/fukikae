@@ -1,6 +1,6 @@
 name: Installer window
 
-# Installs, updates and uninstalls a pretend Fukikae with the real installer script, and keeps
+# Installs, updates and uninstalls a pretend Torii with the real installer script, and keeps
 # pictures of every screen (ADR 0018). Minutes, where windows-install.yml builds the real app.
 on:
   pull_request:
@@ -42,6 +42,8 @@ jobs:
         shell: bash
       - run: scripts\try-installer.ps1
         shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

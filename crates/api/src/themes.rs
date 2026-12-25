@@ -18,9 +18,9 @@ fn refuse<T>(why: impl Into<String>) -> Result<T> {
 
 /// The parts of a theme that a file holds, once they are all sound.
 fn read(text: &str) -> Result<Map<String, Value>> {
-    let Ok(Value::Object(file)) = serde_json::from_str(text) else { return refuse("file này không phải theme của Fukikae") };
+    let Ok(Value::Object(file)) = serde_json::from_str(text) else { return refuse("file này không phải theme của Torii") };
     if !file.contains_key("name") || !file.contains_key("kind") {
-        return refuse("file này không phải theme của Fukikae");
+        return refuse("file này không phải theme của Torii");
     }
     let mut theme = Map::new();
     let name: String = file["name"].as_str().unwrap_or_default().trim().chars().take(60).collect();
@@ -61,7 +61,7 @@ impl Api {
     pub fn import_theme(&self, from: &Path) -> Result<String> {
         let failed = |e: std::io::Error| ApiError::File { path: from.display().to_string(), reason: e.to_string() };
         if std::fs::metadata(from).map_err(failed)?.len() > 64 * 1024 {
-            return refuse("file này không phải theme của Fukikae");
+            return refuse("file này không phải theme của Torii");
         }
         let bytes = std::fs::read(from).map_err(failed)?;
         let mut theme = read(String::from_utf8_lossy(&bytes).trim_start_matches('\u{feff}'))?;

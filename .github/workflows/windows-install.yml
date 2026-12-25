@@ -40,21 +40,21 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe
-          Start-Process $setup -ArgumentList "/S", "/D=$env:RUNNER_TEMP\Fukikae" -Wait
-          Get-ChildItem "$env:RUNNER_TEMP\Fukikae"
+          Start-Process $setup -ArgumentList "/S", "/D=$env:RUNNER_TEMP\Torii" -Wait
+          Get-ChildItem "$env:RUNNER_TEMP\Torii"
           "{0:N1} MB installer" -f ($setup.Length / 1MB)
           # ADR 0015: whatever is big belongs to crates/models/registry.json.
           if ($setup.Length -gt 40MB) { throw "the installer has grown" }
       - name: Every DLL is shipped or part of Windows
         run: |
           pip install --quiet pefile
-          python scripts/check_dlls.py "$env:RUNNER_TEMP\Fukikae"
+          python scripts/check_dlls.py "$env:RUNNER_TEMP\Torii"
       - name: Start the app, wait for its Parts and Models
         shell: pwsh
         run: |
           # Nothing loads it at the start, but the downloaded onnxruntime and voice engine need it.
-          if (-not (Test-Path "$env:RUNNER_TEMP\Fukikae\msvcp140.dll")) { throw "MSVCP140.dll was not installed" }
-          $app = Start-Process "$env:RUNNER_TEMP\Fukikae\fukikae.exe" -PassThru
+          if (-not (Test-Path "$env:RUNNER_TEMP\Torii\msvcp140.dll")) { throw "MSVCP140.dll was not installed" }
+          $app = Start-Process "$env:RUNNER_TEMP\Torii\fukikae.exe" -PassThru
           $data = "$env:APPDATA\app.fukikae.desktop"
           $whole = @{ "speech\encoder_q4.onnx" = 1266173818; "translation\Hy-MT2-1.8B-Q4_K_M.gguf" = 1133080448; "voice\0.vvm" = 58214379 }
           $left = @()
@@ -62,7 +62,7 @@ jobs:
             Start-Sleep 10
             if ($app.HasExited) { Get-Content "$data\logs\*" ; throw "the app closed with code $($app.ExitCode)" }
             $left = $whole.Keys | Where-Object { (Get-Item "$data\models\$_" -ErrorAction SilentlyContinue).Length -ne $whole[$_] }
-            $log = Get-Content -Raw "$data\logs\fukikae.log" -ErrorAction SilentlyContinue
+            $log = Get-Content -Raw "$data\logs\torii.log" -ErrorAction SilentlyContinue
             $left = @($left) + @("words", "dictionary", "ytdlp", "pdf", "ffmpeg" | Where-Object { $log -notmatch "model $_ ready" }) | Where-Object { $_ }
             if (-not $left) { break }
           }
@@ -97,7 +97,7 @@ jobs:
           $env:PATH = "$((Get-Item "$env:FUKIKAE_MODELS\ffmpeg\*\bin").FullName);$env:PATH"
           # onnxruntime.dll is loaded into the app, so it finds the C++ runtime that ships with it.
           $together = New-Item -ItemType Directory "$env:RUNNER_TEMP\speech-dlls"
-          Copy-Item "$env:RUNNER_TEMP\Fukikae\*140*.dll", "$env:FUKIKAE_MODELS\speech\onnxruntime\capi\onnxruntime.dll" $together
+          Copy-Item "$env:RUNNER_TEMP\Torii\*140*.dll", "$env:FUKIKAE_MODELS\speech\onnxruntime\capi\onnxruntime.dll" $together
           python scripts/check_dlls.py $together.FullName
           if ($LASTEXITCODE) { exit 1 }
           cargo test --release -p fukikae-speech -- --ignored --nocapture
@@ -106,7 +106,7 @@ jobs:
         shell: pwsh
         run: |
           $env:FUKIKAE_MODELS = "$env:APPDATA\app.fukikae.desktop\models"
-          python scripts/check_dlls.py --path "$env:RUNNER_TEMP\Fukikae" "$env:FUKIKAE_MODELS\translation"
+          python scripts/check_dlls.py --path "$env:RUNNER_TEMP\Torii" "$env:FUKIKAE_MODELS\translation"
           if ($LASTEXITCODE) { exit 1 }
           cargo test --release -p fukikae-translate -- --ignored --nocapture
           if ($LASTEXITCODE) { exit 1 }

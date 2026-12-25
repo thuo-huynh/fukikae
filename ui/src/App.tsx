@@ -168,7 +168,7 @@ function Topbar({ onFind }: { onFind: () => void }) {
     <header className="frame-bar" data-tauri-drag-region="deep">
       <a className="brand" href={href({ name: "home" })}>
         <Logo />
-        Fukikae
+        Torii
       </a>
       <button className="icon-btn sm" type="button" aria-label="Quay lại" title="Quay lại" onClick={() => history.back()}>
         <Icon name="back" />
@@ -200,13 +200,13 @@ function CrashNote() {
   if (crashed.length === 0) return null;
   return (
     <div className="crash-note" role="alert">
-      <b>Lần trước Fukikae bị tắt đột ngột khi đang làm:</b>
+      <b>Lần trước Torii bị tắt đột ngột khi đang làm:</b>
       <ul>
         {crashed.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
-      <p className="muted small">Chi tiết nằm trong nhật ký. Gửi file fukikae.log cho người phát triển để tìm lỗi.</p>
+      <p className="muted small">Chi tiết nằm trong nhật ký. Gửi file torii.log cho người phát triển để tìm lỗi.</p>
       <div className="acts">
         <button className="btn btn-quiet sm" type="button" onClick={() => api.openLogs().catch((e) => toast(errorText(e)))}>
           Mở nhật ký

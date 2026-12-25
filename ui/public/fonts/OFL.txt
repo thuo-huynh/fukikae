@@ -1,4 +1,4 @@
-Fonts bundled with Fukikae and their copyright notices:
+Fonts bundled with Torii and their copyright notices:
 
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)

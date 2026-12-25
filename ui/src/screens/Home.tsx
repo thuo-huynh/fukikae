@@ -16,7 +16,7 @@ function Welcome({ importer }: { importer: Importer }) {
     <main className="page welcome">
       <h1>Học tiếng Nhật từ thứ bạn thích xem</h1>
       <p className="lead">
-        Đưa vào một video, một file PDF hay một đoạn văn. Fukikae tách từng câu, thêm furigana, dịch sang tiếng Việt và giữ lại những từ bạn muốn nhớ.
+        Đưa vào một video, một file PDF hay một đoạn văn. Torii tách từng câu, thêm furigana, dịch sang tiếng Việt và giữ lại những từ bạn muốn nhớ.
       </p>
       <AddSource importer={importer} />
       <p className="muted">Hoặc kéo thả video kèm phụ đề .srt, .ass, .vtt vào cửa sổ này. Video chưa có phụ đề tiếng Nhật thì app tự nghe và tạo.</p>
@@ -34,7 +34,7 @@ function Welcome({ importer }: { importer: Importer }) {
           <span className="muted">Mỗi thẻ ôn mở lại đúng câu bạn đã gặp từ đó.</span>
         </li>
       </ul>
-      <p className="muted small">Lần đầu mở app, Fukikae tự tải ngầm những phần còn lại: từ điển, bộ xử lý video và YouTube trước (khoảng 170 MB), rồi tới phần tạo phụ đề, dịch và giọng đọc (khoảng 2,7 GB). Phần nào chưa xong app sẽ báo. Bạn không phải cài gì thêm.</p>
+      <p className="muted small">Lần đầu mở app, Torii tự tải ngầm những phần còn lại: từ điển, bộ xử lý video và YouTube trước (khoảng 170 MB), rồi tới phần tạo phụ đề, dịch và giọng đọc (khoảng 2,7 GB). Phần nào chưa xong app sẽ báo. Bạn không phải cài gì thêm.</p>
     </main>
   );
 }
@@ -126,7 +126,7 @@ export function Home({ importer }: { importer: Importer }) {
   if (!home)
     return (
       <main className="page">
-        {error ? <Failed error={error} next={<button className="btn btn-quiet" type="button" onClick={reload}>Thử lại</button>} /> : <Loading>Đang mở Fukikae</Loading>}
+        {error ? <Failed error={error} next={<button className="btn btn-quiet" type="button" onClick={reload}>Thử lại</button>} /> : <Loading>Đang mở Torii</Loading>}
       </main>
     );
   if (home.library.length === 0) return <Welcome importer={importer} />;

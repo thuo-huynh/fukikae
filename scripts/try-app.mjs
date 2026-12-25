@@ -1,7 +1,7 @@
 // Uses the installed app on Windows the way a learner does and looks at what Windows makes of it: the
 // small window, the open dropdown, the tray, starting with Windows, the reminder and the colours left
-// for the installer. For GitHub, or a Windows account without Fukikae: it writes to its data.
-//   node scripts/try-app.mjs <folder of Fukikae.exe>
+// for the installer. For GitHub, or a Windows account without Torii: it writes to its data.
+//   node scripts/try-app.mjs <folder of fukikae.exe>
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -248,7 +248,8 @@ await app.key("Escape", "Escape", 27);
 // ---------- tray, start with Windows, reminder (#24) ----------
 
 // For an administrator, which GitHub's account is, the entry is for the whole computer.
-const startsWithWindows = () => powershell(`foreach ($root in 'HKCU', 'HKLM') { (Get-ItemProperty ($root + ':\\Software\\Microsoft\\Windows\\CurrentVersion\\Run') -ErrorAction SilentlyContinue).Fukikae }`);
+const RUN = ":\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const startsWithWindows = (name = "Torii") => powershell(`foreach ($root in 'HKCU', 'HKLM') { (Get-ItemProperty ($root + '${RUN}') -ErrorAction SilentlyContinue).${name} }`);
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Mở cùng Windows"]`);
 await wait(1000);
@@ -262,8 +263,11 @@ const second = spawn(exe, [], { stdio: "ignore" });
 await wait(5000);
 check("a second start brings the window back and ends", second.exitCode !== null && (await app.window("is_visible")), second.exitCode);
 await app.kill();
+// As it was left there when the app was called Fukikae (ADR 0019).
+powershell(`foreach ($root in 'HKCU', 'HKLM') { if (-not (Test-Path ($root + '${RUN}'))) { New-Item -Force ($root + '${RUN}') | Out-Null }; Set-ItemProperty ($root + '${RUN}') 'Fukikae' '"${exe}" --hidden' }`);
 app = await App.start("--hidden");
 await wait(2000);
+check("under its present name only", startsWithWindows("Fukikae") === "" && startsWithWindows().includes("--hidden"));
 check("started with Windows it waits in the tray", app.running && !(await app.window("is_visible")));
 
 const study = await app.call("study", { id: source });
@@ -273,7 +277,7 @@ await app.call("set_setting", { key: "reminder_time", value: "00:00" });
 await app.call("set_setting", { key: "reminder", value: "on" });
 const toasts = () => powershell(`[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('app.fukikae.desktop')).Count`);
 await wait(75_000);
-const log = readFileSync(join(data, "logs", "fukikae.log"), "utf8");
+const log = readFileSync(join(data, "logs", "torii.log"), "utf8");
 check("it reminded once, although it looked twice", toasts() === "1" && !log.includes("thông báo nhắc ôn"), toasts());
 await app.go("#/settings/learning");
 await app.click(`[aria-label="Đóng cửa sổ thì thu xuống khay"]`);
