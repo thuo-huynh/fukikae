@@ -55,13 +55,14 @@ Typing a Line you just heard with the Japanese text hidden, then checking it.
 _Avoid_: Listening test, Luyện nghe (UI label only)
 
 **Grammar role**:
-The highlighter colour a word carries in a Line: subject, verb, set phrase, or particle. Rule-based, and may be marked uncertain.
+What a word does in a Line: subject, verb, set phrase, or particle. Shown as a coloured underline. Rule-based, and may be marked uncertain.
 _Avoid_: POS colour, tag
 
 ### Words and review
 
 **Lookup**:
-Opening a word from a Line to see its reading, Hán Việt, part of speech and dictionary gloss.
+A word opened from a Line to see its reading, Hán Việt, part of speech and dictionary gloss. On the Study screen it takes the right column.
+_Avoid_: Popup, tooltip
 
 **Saved word**:
 A word the learner chose to keep, identified by its dictionary form (行きました and 行った are both 行く), with a meaning the learner writes themself.
@@ -76,7 +77,36 @@ The review unit generated from a Saved word, scheduled by FSRS. One Card per Sav
 _Avoid_: Flashcard, note
 
 **Due**:
-A Card whose scheduled review time has arrived.
+A Card whose scheduled review time has arrived. How many come up in one day is the learner's choice.
+
+**Reminder**:
+One Windows notification a day, at the time the learner chose, if any Card is Due.
+_Avoid_: Alert, notification (when meaning this one)
+
+### Around the material
+
+**Theme**:
+A named set of six colours, dark or light, that the whole app is drawn in. Thirteen come with the app; the learner can make their own.
+_Avoid_: Skin, palette, mode
+
+**Accent**:
+The one colour that marks what to press and what is on. The theme's, the learner's own, or taken from the video being studied.
+_Avoid_: Primary, brand colour
+
+**Glow**:
+The two soft lights that move behind the content.
+_Avoid_: Gradient, background effect
+
+**Focus mode**:
+The Study screen with only the picture and the current Line.
+
+**Small window**:
+The app's own window made small and kept above others while studying. Not a second window.
+_Avoid_: Picture-in-picture, popup player
+
+**Quick find**:
+One search over Sources, Lines and Saved words, opened with Ctrl+K.
+_Avoid_: Command palette
 
 ### Offline models
 

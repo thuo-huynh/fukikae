@@ -5,7 +5,7 @@
 pub fn main_color(pixels: &[u8]) -> Option<[u8; 3]> {
     const HUES: usize = 24;
     let mut groups = [([0f64; 3], 0f64); HUES];
-    for p in pixels.chunks_exact(3) {
+    for p in pixels.as_chunks::<3>().0 {
         let [r, g, b] = [p[0], p[1], p[2]].map(|v| f64::from(v) / 255.0);
         let (max, min) = (r.max(g).max(b), r.min(g).min(b));
         let chroma = max - min;

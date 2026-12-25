@@ -1,6 +1,6 @@
 # Fukikae (吹替) implementation spec
 
-Status: ready to implement, 2026-12-15. Vocabulary follows [CONTEXT.md](../CONTEXT.md). Decisions with trade-offs are in [docs/adr](adr/). Visual design: `hibi-ui/DESIGN.md` and the clickable prototype (https://claude.ai/artifact/UNKRkiwECgCyShhvZhb8vF). The prototype's "Hibi / 日々" brand becomes "Fukikae / 吹替".
+Status: ready to implement, 2026-12-15. Vocabulary follows [CONTEXT.md](../CONTEXT.md). Decisions with trade-offs are in [docs/adr](adr/). Visual design: [DESIGN.md](DESIGN.md) and the [design canvas](https://claude.ai/artifact/QNpHsTgAYJHmNXKES4xsUX), whose spec is [issue 1](https://github.com/thuo-huynh/fukikae/issues/1).
 
 ## 1. Product in one paragraph
 
@@ -31,7 +31,7 @@ fukikae/
     youtube/   captions adapter (one module, expected to break; ADR 0002)
     dict/      JMdict + Hán Việt lookup over a prebuilt SQLite file
   app/         Tauri 2 shell: commands, events, file dialogs, asset protocol
-  ui/          React + TypeScript + Vite; screens from the prototype
+  ui/          React + TypeScript + Vite
   tools/       build-time scripts: build dict.sqlite from JMdict + Unihan
 ```
 
@@ -55,7 +55,7 @@ Rules:
 | Translation | NLLB-200 distilled 600M, int8 ONNX, through `ort` (onnxruntime loaded at run time) + `tokenizers` | ADR 0007. opus-mt dropped: lower quality and needs CTranslate2 built per platform |
 | Voice | VOICEVOX CORE 0.16 C API, loaded at run time | ADR 0007. Original audio first, VOICEVOX second. Credit "VOICEVOX:<voice>" |
 | PDF | `pdfium-render` | Horizontal text only in v1 |
-| UI | React, TypeScript, Vite, plain CSS from the prototype's tokens | Fonts self-hosted: Be Vietnam Pro, BIZ UDPGothic |
+| UI | React, TypeScript, Vite, plain CSS on the theme's variables | Fonts self-hosted: Bricolage Grotesque, Be Vietnam Pro, JetBrains Mono, BIZ UDPGothic, BIZ UDPMincho |
 
 ## 4. Data model (SQLite)
 
@@ -89,7 +89,9 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Pair VI Lines to JA Lines by the largest time overlap. A JA Line with no overlap gets no VI Line.
 
 ### 5.2 Study screen
-- Layout, controls and shortcuts as in the prototype (A/D previous/next, R replay, F furigana, V panel view, S record, Space play).
+- Picture and current Line on the left, one column on the right (Lines, Lookup, words saved here), controls and timeline below. Every shortcut can be changed in Settings.
+- Focus mode hides the right column. The small window is the main window shrunk and kept on top (ADR 0013).
+- Playback pauses when the window hides in the tray.
 - Offset control: ±0.1 s steps, stored on the Source, applied to all Lines.
 - Current Line follows playback time. Clicking a Line seeks to it.
 - Grammar roles come from rules over UniDic POS (section 5.3). An uncertain match shows a dotted underline.
@@ -103,19 +105,22 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Uncertain: a set-phrase match that is also a valid literal reading (のは), or a subject guess in a sentence with two candidates.
 
 ### 5.4 Lookup and saving
+- A Lookup opens in the right column of the Study screen, never over the picture or the Line; the learner can choose whether it pauses the video.
 - Lookup by lemma + reading in `dict.sqlite`; show reading, romaji, Hán Việt per kanji, POS, English glosses (JMdict), source note.
 - No invented Vietnamese meanings. The learner types their meaning when saving. Empty is allowed.
 - Save: upsert `saved_word` by (lemma, reading), add an `example`, create a `card` if none. Learner can edit the lemma before saving (ADR 0003).
-- Saved words tab: edit meaning, unsave (removes card and examples after a confirm-free undo toast).
+- The "Từ đã lưu" screen lists every Saved word with its Examples: search, filter, edit the meaning, unsave (removes Card and Examples; an undo toast instead of a question).
+- Quick find (Ctrl+K) searches Sources, Lines and Saved words together, with or without Vietnamese accents, and in kana or romaji.
 
 ### 5.5 Review
 - Front: the most recent Example Line, word highlighted, button to play the original clip. Back: word with furigana, the learner's meaning, Hán Việt, POS, "open at mm:ss in <Source>".
-- Grades Again/Hard/Good/Easy map to FSRS 1–4. Desired retention 0.9. New cards unlimited; reviews capped at 200 per day, oldest due first.
-- Finished state as in the prototype.
+- Grades Again/Hard/Good/Easy map to FSRS 1–4. Desired retention 0.9. New cards unlimited; reviews per day are capped, oldest due first. The cap is 200 until the learner changes it.
+- The learner can ask to be reminded once a day at a chosen time, if Cards are Due. Only while the app runs, in its window or in the tray (ADR 0013).
 
 ### 5.6 Translation and Learner translations
 - Machine translation also fills the VI side of PDF and pasted-text Sources.
 - VI Track priority: learner file or embedded VI > YouTube VI captions > Machine translation.
+- It starts by itself for a Source without a Vietnamese Track, unless the learner turned that off; then the Study screen offers it.
 - Machine translation runs Line by Line in a Job and appends as it goes. Every machine Line shows "Dịch máy".
 - Editing a VI Line writes `learner_translation`; it wins on every render and survives re-translation.
 
@@ -143,7 +148,7 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 ### 5.10 Dictation (M4)
 - JA text hidden. The learner types kana, romaji or kanji.
 - Normalise both sides to hiragana readings: romaji via `wana_kana`, kanji via the tokenizer's readings (with Reading corrections). Strip punctuation and spaces.
-- Diff by token chunks; show correct chunks in green highlight and wrong ones underlined, plus "Đúng x/y cụm".
+- Diff by token chunks; mark each chunk right or wrong, in words as well as colour, plus "Đúng x/y cụm".
 - The learner hears the Line first: original clip for video/YouTube, VOICEVOX for PDF/text.
 
 ### 5.11 PDF and pasted text (M4)
@@ -156,17 +161,19 @@ Tokens are not stored. They are recomputed from `line.text` (fast), then Reading
 - Models: Whisper (speech), NLLB (translation), VOICEVOX (voice). onnxruntime and the Visual C++ runtime ship with the app; the Models are downloaded.
 - The app downloads every Model by itself, starting at first launch: voice, then speech, then translation (ADR 0010). A slim bar above every screen shows progress with a pause button and never blocks studying. A dropped connection resumes by itself. With less free space than the download plus 400 MB, nothing is fetched and the bar says how much to free.
 - A Model the learner removed or paused is held: it is not fetched again until asked for. Where a feature needs a missing Model, the download is offered in place, the voice included.
-- Settings sections as in the prototype: Models, Display (theme light/dark/system, Japanese size, default furigana/roles/romaji), Data (folder, usage, export/import zip), Shortcuts, Licenses.
+- Settings are six tabs: look, subtitles, learning and review, dictionary and Models, shortcuts, data. A choice applies and is saved the moment it changes. Names, defaults and allowed values are one table in `crates/api/src/settings.rs`; a damaged value falls back to the default.
+- Themes: 13 built in, the learner's own, one for dark and one for light when following Windows, an accent of their own or from the video (ADR 0012). A theme can be saved to a file and opened from one.
+- Tray, open with Windows and the reminder are off until turned on.
 - Export: zip of the SQLite file and recordings. Import replaces after confirm.
 
 ### 5.13 Empty, waiting and error states
-Use the copy from the prototype's "Trạng thái chờ và báo lỗi" screen and first-run screen. Every Job shows progress and can be cancelled or sent to the background.
+Every state says what happened and what to do next, with the button for it. Every Job shows progress and can be cancelled or sent to the background.
 
 ## 6. Testing
 - `core`: unit tests for SRT/ASS/VTT parsing, language detection, VI/JA alignment, offset, furigana splitting, grammar role rules (table of sample sentences), FSRS scheduling wrapper, dictation normalisation and diff.
 - `store`: migration test and repository tests against a temp database.
 - `media`, `youtube`: tests with fixtures; network test marked ignored by default.
-- UI: Playwright against the Tauri dev build for: open local video + subs, save a word, review it.
+- UI: the whole App in a fake DOM (Vitest) with the Tauri bridge replaced at one place. Tests act as the learner and check what is on the page and which commands were called. Playwright only takes the README images.
 
 ## 7. Packaging
 - Tauri bundler `.msi` for Windows x64. ffmpeg as sidecar, `dict.sqlite` as a resource. Models are downloaded by the app, never bundled. Every DLL that Windows does not include ships next to the app; `scripts/check_dlls.py` fails the release otherwise.

@@ -34,45 +34,46 @@ for (let i = 0; i < 50; i++) {
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const errors = [];
 
-async function page({ dark = false, query = "", hash = "#/home", width = 1440, height = 900 }) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: dark ? "dark" : "light" });
+async function page({ set = "", hash = "home", width = 1440, height = 900 }) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(`${BASE}${query}${hash}`);
-  await p.addStyleTag({ content: ".rail-sample{display:none !important}" });
-  if (dark) await p.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await p.goto(`${BASE}?set=${set}#/${hash}`);
+  // The app window has no "sample data" mark.
+  await p.addStyleTag({ content: ".sample-tag{display:none}" });
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(400);
   return p;
 }
 
 async function shot(p, name) {
-  await p.screenshot({ path: path.join(out, name) });
+  await p.mouse.move(0, 0);
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(out, name), type: "jpeg", quality: 88 });
   console.log("wrote", name);
   await p.context().close();
 }
 
-// Study: the hero, with the Lookup open on 静か.
-let p = await page({ hash: "#/study/1" });
-await p.locator(".jp-line .tok", { hasText: "静" }).first().click();
-await p.locator(".popup").waitFor();
-await p.fill("#pop-vi", "yên tĩnh, tĩnh lặng");
-await p.waitForTimeout(300);
-await shot(p, "hero.png");
+async function study(set, name) {
+  const p = await page({ set, hash: "study/1" });
+  await p.locator("button.sw", { hasText: "静" }).first().click();
+  await p.getByRole("textbox", { name: /Nghĩa/ }).fill("yên tĩnh, tĩnh lặng");
+  await p.evaluate(() => document.activeElement?.blur());
+  await shot(p, name);
+}
 
-p = await page({ hash: "#/study/1", dark: true });
-await shot(p, "study-dark.png");
+// The Study screen with the Lookup open on 静か, dark and light.
+await study("", "hero.jpg");
+await study("theme:light,theme_day:pastel", "study-light.jpg");
 
-p = await page({ hash: "#/home" });
-await shot(p, "home.png");
+await shot(await page({ hash: "home" }), "home.jpg");
+await shot(await page({ hash: "words/2" }), "words.jpg");
+await shot(await page({ hash: "settings/look" }), "themes.jpg");
 
-p = await page({ hash: "#/review" });
-await p.getByRole("button", { name: /Hiện đáp án/ }).click();
-await p.waitForTimeout(200);
-await shot(p, "review.png");
-
-p = await page({ hash: "#/home", query: "?empty" });
-await shot(p, "welcome.png");
+const review = await page({ hash: "review" });
+await review.getByRole("button", { name: /Hiện đáp án|Xem đáp án/ }).click();
+await shot(review, "review.jpg");
 
 await browser.close();
 server.kill();

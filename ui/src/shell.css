@@ -29,7 +29,7 @@
 .app-narrow .sidebar-foot .nav{align-self:stretch}
 
 /* ---------- over the page ---------- */
-.scrim{position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .55);animation:fade .18s}
+.scrim{position:fixed;inset:0;z-index:60;background:var(--scrim);animation:fade .18s}
 .dialog{position:fixed;left:50%;top:50%;z-index:61;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:16px;padding:28px 30px 26px;border:1px solid var(--edge);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--shadow);animation:fade .18s}
 .dialog.wide{width:min(660px,calc(100vw - 32px))}
 .dlg-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding-top:6px}

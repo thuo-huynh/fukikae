@@ -7,6 +7,8 @@
   --wash-accent:color-mix(in srgb,var(--accent) 14%,transparent);
   --panel:color-mix(in srgb,var(--surface) 72%,transparent);
   --shadow:0 30px 70px -28px rgb(0 0 0 / .6);
+  --screen:#000;
+  --scrim:rgb(0 0 0 / .55);
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box}
@@ -85,6 +87,7 @@ kbd{font:500 12px/1 var(--mono);display:inline-grid;place-items:center;min-width
 .seg button{min-height:34px;padding:0 14px;border:0;border-radius:calc(min(var(--r-full),17px));background:none;color:var(--mute);font-size:14px;font-weight:600;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-checked="true"] *{color:inherit}
 
 .switch{width:52px;height:30px;flex:none;display:flex;align-items:center;padding:0 4px;border:1px solid var(--mute);border-radius:var(--r-full);background:none}
 .switch::before{content:"";width:20px;height:20px;border-radius:var(--r-full);background:var(--mute);transition:transform .16s var(--ease)}
