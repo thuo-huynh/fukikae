@@ -12,6 +12,7 @@ use wana_kana::ConvertJapanese;
 
 pub mod import;
 pub mod models;
+mod settings;
 mod dto;
 
 pub use dto::*;
@@ -99,14 +100,6 @@ impl Serialize for ApiError {
 }
 
 pub type Result<T> = std::result::Result<T, ApiError>;
-
-/// Settings the window may read and write, with their defaults.
-pub const SETTINGS: &[(&str, &[&str])] = &[
-    ("theme", &["light", "dark", "system"]),
-    ("ja_size", &["m", "l", "xl"]),
-    ("default_furigana", &["on", "off"]),
-    ("default_roles", &["on", "off"]),
-];
 
 pub struct Api {
     data_dir: std::path::PathBuf,
@@ -520,23 +513,6 @@ impl Api {
         }
         std::fs::rename(&staged, &live).map_err(file_err)?;
         Ok(())
-    }
-
-    // ---------- settings ----------
-
-    pub fn settings(&self) -> Result<Vec<(String, String)>> {
-        SETTINGS
-            .iter()
-            .map(|(k, allowed)| Ok((k.to_string(), self.store.setting(k)?.unwrap_or_else(|| allowed[0].to_string()))))
-            .collect()
-    }
-
-    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
-        let ok = SETTINGS.iter().any(|(k, allowed)| *k == key && allowed.contains(&value));
-        if !ok {
-            return Err(ApiError::Setting(format!("{key}={value}")));
-        }
-        Ok(self.store.set_setting(key, value)?)
     }
 }
 

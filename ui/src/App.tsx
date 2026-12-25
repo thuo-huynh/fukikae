@@ -4,8 +4,8 @@ import { api, errorText, inTauri } from "./api";
 import { Icon, IconSprite } from "./Icons";
 import { AutoDownloadBar } from "./components/Models";
 import { importPlan } from "./lib";
-import type { Settings } from "./types";
-import { applyTheme, DEFAULT_SETTINGS, go, href, RELOAD_EVENT, SettingsCtx, ToastProvider, useRoute, useToast } from "./ui";
+import { SettingsProvider } from "./settings";
+import { go, href, RELOAD_EVENT, ToastProvider, useRoute, useToast } from "./ui";
 import { Home } from "./screens/Home";
 import { Study } from "./screens/Study";
 import { Review } from "./screens/Review";
@@ -129,7 +129,7 @@ function Shell() {
         </a>
         <span className="rail-spacer" />
         {!inTauri && <span className="rail-sample" title="Chạy trên trình duyệt với dữ liệu mẫu">Dữ liệu mẫu</span>}
-        <a className="rail-link" href={href({ name: "settings" })} aria-current={nav === "settings" ? "page" : undefined}>
+        <a className="rail-link" href={href({ name: "settings", tab: "look" })} aria-current={nav === "settings" ? "page" : undefined}>
           <Icon name="gear" className="" />
           <span>Cài đặt</span>
         </a>
@@ -140,7 +140,7 @@ function Shell() {
         {route.name === "home" && <Home importer={importer} />}
         {route.name === "study" && <Study key={`${route.id}-${route.line ?? ""}`} id={route.id} lineId={route.line} />}
         {route.name === "review" && <Review onDue={setDue} />}
-        {route.name === "settings" && <SettingsScreen />}
+        {route.name === "settings" && <SettingsScreen tab={route.tab} />}
       </div>
 
       {crashed.length > 0 && (
@@ -187,29 +187,12 @@ function Shell() {
 }
 
 export function App() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  useEffect(() => {
-    api.settings().then(setSettings, () => {});
-  }, []);
-  useEffect(() => {
-    applyTheme(settings.theme);
-    document.documentElement.dataset.jaSize = settings.ja_size;
-    if (settings.theme !== "system") return;
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const on = () => applyTheme("system");
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [settings.theme, settings.ja_size]);
-  const set = useCallback((k: keyof Settings, v: string) => {
-    setSettings((s) => ({ ...s, [k]: v }));
-    api.setSetting(k, v).catch(() => {});
-  }, []);
   return (
-    <SettingsCtx.Provider value={{ settings, set }}>
-      <ToastProvider>
+    <ToastProvider>
+      <SettingsProvider>
         <IconSprite />
         <Shell />
-      </ToastProvider>
-    </SettingsCtx.Provider>
+      </SettingsProvider>
+    </ToastProvider>
   );
 }

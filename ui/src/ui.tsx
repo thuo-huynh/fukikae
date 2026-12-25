@@ -1,19 +1,31 @@
 // Shared bits: toast with optional undo, confirm dialog, settings context, hash routes.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Settings } from "./types";
 
 // ---------- routes ----------
 
-export type Route = { name: "home" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "settings" };
+/** The Settings tabs, in order. The key is also the address: #/settings/look. */
+export const SETTINGS_TABS = {
+  look: "Giao diện",
+  subtitles: "Phụ đề",
+  learning: "Học và ôn",
+  models: "Từ điển và mô hình",
+  keys: "Phím tắt",
+  data: "Dữ liệu",
+} as const;
+export type SettingsTab = keyof typeof SETTINGS_TABS;
+
+export type Route = { name: "home" } | { name: "study"; id: number; line?: number } | { name: "review" } | { name: "settings"; tab: SettingsTab };
 
 export function parseRoute(hash: string): Route {
   const [, name, id, line] = hash.replace(/^#/, "").split("/");
   if (name === "study" && Number(id) > 0) return { name: "study", id: Number(id), line: Number(line) > 0 ? Number(line) : undefined };
-  if (name === "review" || name === "settings") return { name };
+  if (name === "review") return { name };
+  if (name === "settings") return { name, tab: id in SETTINGS_TABS ? (id as SettingsTab) : "look" };
   return { name: "home" };
 }
 
-export const href = (r: Route) => (r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : `#/${r.name}`);
+export const href = (r: Route) =>
+  r.name === "study" ? `#/study/${r.id}${r.line ? `/${r.line}` : ""}` : r.name === "settings" ? `#/settings/${r.tab}` : `#/${r.name}`;
 export const go = (r: Route) => {
   location.hash = href(r);
 };
@@ -97,17 +109,6 @@ export function Confirm(props: { title: string; body: string; yes: string; no: s
       </div>
     </>
   );
-}
-
-// ---------- settings ----------
-
-export const DEFAULT_SETTINGS: Settings = { theme: "light", ja_size: "l", default_furigana: "on", default_roles: "on" };
-export const SettingsCtx = createContext<{ settings: Settings; set: (k: keyof Settings, v: string) => void }>({ settings: DEFAULT_SETTINGS, set: () => {} });
-export const useSettings = () => useContext(SettingsCtx);
-
-export function applyTheme(theme: string) {
-  const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
 /** Plain-text keyboard shortcuts must not fire while typing. */

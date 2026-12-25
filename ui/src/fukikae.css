@@ -17,8 +17,6 @@
 .offset .speed-label{margin-right:4px}
 .offset-val{min-width:52px;text-align:center;font-size:12.5px;font-weight:600}
 
-.link-btn{border:0;background:none;padding:0 0 0 8px;color:var(--pen);font:inherit;font-weight:500;cursor:pointer}
-.link-btn:hover{text-decoration:underline}
 .word-list .when.link-btn{padding:0}
 
 .pop-form{margin:-4px 0 0}
@@ -35,8 +33,7 @@
 .soon-note{margin:8px 2px 0}
 .drop-first{padding:28px 20px}
 
-.drop-veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(238,241,245,.78);backdrop-filter:blur(2px)}
-:root[data-theme="dark"] .drop-veil{background:rgba(20,22,27,.78)}
+.drop-veil{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(2px)}
 .drop-veil-card{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px;padding:28px 32px;text-align:center;background:var(--paper);border:2px dashed var(--pen);border-radius:var(--r-xl);box-shadow:var(--shadow-2)}
 .crash-note{position:fixed;right:24px;bottom:24px;z-index:55;display:flex;flex-direction:column;gap:8px;max-width:440px;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--danger);border-radius:var(--r-xl);box-shadow:var(--shadow-2)}
 .crash-note ul{margin:0;padding-left:18px}
@@ -66,7 +63,7 @@
 .doc-pane{border-radius:var(--r-xl);overflow:hidden;border:1px solid var(--line);background:var(--paper-2);box-shadow:var(--shadow-1)}
 .pdf-frame{display:block;width:100%;height:52vh;border:0}
 p.pdf-frame{display:grid;place-items:center;margin:0}
-.doc-text{min-height:0;max-height:52vh;overflow:auto;padding:28px 32px;font-size:17px;line-height:2.1}
+.doc-text{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-m);min-height:0;max-height:52vh;overflow:auto;padding:28px 32px;font-size:17px;line-height:2.1}
 .doc-text .doc-sent{cursor:pointer;border-radius:4px}
 .doc-text .doc-sent:hover{background:var(--pen-tint)}
 .doc-text mark.sel{background:var(--hl-green);color:inherit;border-radius:4px;padding:2px 0}

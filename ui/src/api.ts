@@ -50,6 +50,8 @@ export const api = {
   grade: (id: number, grade: Grade) => invoke<void>("grade", { id, grade }),
   settings: async () => Object.fromEntries(await invoke<[string, string][]>("settings")) as Settings,
   setSetting: (key: keyof Settings, value: string) => invoke<void>("set_setting", { key, value }),
+  /** The colour of the window before the page is drawn, also next time the app opens. */
+  paintWindow: (color: string) => invoke<void>("paint_window", { color }),
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),

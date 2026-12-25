@@ -39,7 +39,7 @@ test("lật một Card rồi chấm", async () => {
 });
 
 test("đổi một cài đặt thì lưu ngay", async () => {
-  const { user, calls } = await openApp("#/settings");
+  const { user, calls } = await openApp("#/settings/subtitles");
   await user.click(await screen.findByRole("radio", { name: "Rất lớn" }));
   expect(calls("set_setting")).toEqual([{ key: "ja_size", value: "xl" }]);
   expect(screen.getByRole("radio", { name: "Rất lớn" }).getAttribute("aria-checked")).toBe("true");

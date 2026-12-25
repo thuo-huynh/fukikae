@@ -1,34 +1,10 @@
 // Sample data so the UI can run in a plain browser (vite dev, screenshots). Never used inside Tauri.
-import type { AutoDownload, DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, Role, SavedWord, Study, Word } from "./types";
+import { parseWords } from "./sample";
+import type { AutoDownload, DataInfo, Home, LibraryItem, Line, Lookup, ReviewCard, SavedWord, Study } from "./types";
 
-const ROLE: Record<string, [Role, boolean]> = { s: ["subject", false], v: ["verb", false], f: ["setPhrase", false], u: ["setPhrase", true], p: ["particle", false] };
 const LEMMA: Record<string, [string, string]> = { 行きました: ["行く", "いく"], 行った: ["行く", "いく"], 来る: ["来る", "くる"], 来たい: ["来る", "くる"], あります: ["ある", "ある"], 少なかったです: ["少ない", "すくない"], きれいでした: ["綺麗", "きれい"] };
 
-function parseRuby(body: string) {
-  const out: { text: string; reading: string | null }[] = [];
-  let rest = body;
-  let m: RegExpMatchArray | null;
-  while ((m = rest.match(/^(.*?)([\u3400-\u9fff々]+)\[([^\]]+)\]/))) {
-    if (m[1]) out.push({ text: m[1], reading: null });
-    out.push({ text: m[2], reading: m[3] });
-    rest = rest.slice(m[0].length);
-  }
-  if (rest) out.push({ text: rest, reading: null });
-  return out;
-}
-
-function words(notation: string): Word[] {
-  return notation.split("|").map((raw) => {
-    const m = raw.match(/^([svpfu]):(.*)$/);
-    const body = m ? m[2] : raw;
-    const ruby = parseRuby(body);
-    const surface = ruby.map((r) => r.text).join("");
-    const reading = ruby.map((r) => r.reading ?? r.text).join("");
-    const [lemma, lemmaReading] = LEMMA[surface] ?? [surface, reading];
-    const [role, uncertain] = m ? ROLE[m[1]] : [null, false];
-    return { surface, reading, lemma, lemmaReading, role, uncertain, ruby };
-  });
-}
+const words = (notation: string) => parseWords(notation, LEMMA);
 
 const RAW: [number, string, string][] = [
   [261_000, "Hôm nay mình đã đến một ngôi chùa cổ ở Kyoto.", "s:今日[きょう]|p:は|京都[きょうと]|p:の|古[ふる]い|お寺[てら]|p:に|v:行[い]きました|。"],
@@ -87,7 +63,8 @@ function lookup(lemma: string, reading: string): Lookup {
 }
 
 let reviewed = 0;
-const settings: Record<string, string> = { theme: "light", ja_size: "l", default_furigana: "on", default_roles: "on" };
+/** `?set=theme:light,theme_day:paper` opens the preview with those settings. */
+const settings: Record<string, string> = Object.fromEntries((location.search.match(/set=([^&]+)/)?.[1] ?? "").split(",").filter(Boolean).map((kv) => decodeURIComponent(kv).split(/:(.*)/)));
 
 export async function mockInvoke<T>(cmd: string, a: Record<string, unknown> = {}): Promise<T> {
   const r = (x: unknown) => x as T;

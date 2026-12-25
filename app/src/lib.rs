@@ -337,6 +337,25 @@ fn set_setting(app: State<App>, key: String, value: String) -> Res<()> {
     app.with(|a| a.set_setting(&key, &value))
 }
 
+/// "#RRGGBB" as a window colour.
+fn color(hex: &str) -> Option<tauri::window::Color> {
+    let n = u32::from_str_radix(hex.strip_prefix('#').filter(|h| h.len() == 6)?, 16).ok()?;
+    let [_, r, g, b] = n.to_be_bytes();
+    Some(tauri::window::Color(r, g, b, 255))
+}
+
+/// The background shown before the page draws. The last one is kept in a small file so the
+/// next start has it before the database opens; losing the file costs one frame.
+#[tauri::command(async)]
+fn paint_window(window: tauri::WebviewWindow, app: State<App>, color: String) -> Res<()> {
+    if let Some(c) = self::color(&color) {
+        let _ = window.set_background_color(Some(c));
+        let _ = std::fs::write(app.paths.data.join(WINDOW_COLOR), &color);
+    }
+    Ok(())
+}
+const WINDOW_COLOR: &str = "window-color.txt";
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DataInfo {
@@ -882,6 +901,11 @@ pub fn run() {
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             log::init(&data);
+            if let Some(window) = app.get_webview_window("main") {
+                let last = std::fs::read_to_string(data.join(WINDOW_COLOR)).ok();
+                let _ = window.set_background_color(Some(last.as_deref().and_then(color).unwrap_or(tauri::window::Color(11, 10, 14, 255))));
+                window.show()?;
+            }
             let cache = app.path().app_cache_dir()?;
             let dict = app
                 .path()
@@ -934,6 +958,7 @@ pub fn run() {
             grade,
             settings,
             set_setting,
+            paint_window,
             data_info,
             open_data_dir,
             export_backup,

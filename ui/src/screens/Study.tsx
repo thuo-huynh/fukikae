@@ -10,7 +10,8 @@ import { SUBTITLE_EXTS } from "../exts";
 import { Icon } from "../Icons";
 import { fmtTime, isSavedWord, lineAt, savedKey } from "../lib";
 import type { Line, SavedWord, Study as StudyData, Word } from "../types";
-import { href, RELOAD_EVENT, typing, useSettings, useToast } from "../ui";
+import { href, RELOAD_EVENT, typing, useToast } from "../ui";
+import { useSettings } from "../settings";
 import { useVoice } from "../components/Voice";
 import { KIND, subsLabel } from "./Home";
 
@@ -844,7 +845,7 @@ function DocPane({ src, lines, cur, onPick }: { src: StudyData["source"]; lines:
       </section>
     );
   return (
-    <article className="page doc-text" lang="ja" ref={ref} aria-label="Văn bản gốc">
+    <article className="doc-text" lang="ja" ref={ref} aria-label="Văn bản gốc">
       {lines.map((l, i) =>
         i === cur ? (
           <mark key={l.id} className="sel">
