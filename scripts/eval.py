@@ -173,42 +173,49 @@ class Cohere:
             k += len(l); last = e; out.append((w, s, e))
         return out
 
-import soundfile as sf
-sets = [build("tv", f"{D}/reazon.parquet", 48), build("read", f"{D}/cv.parquet", 32)]
-for name, a, refs, gaps in sets:
-    sf.write(f"/tmp/{name}.wav", a, SR); secs = len(a) / SR
-    def show(rows):
-        for t, s, e in rows[:45]: print(f"  {s:7.2f} {e:7.2f} {t.strip()}")
-    if what == "turbo" and name == "tv":
-        print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
-    if what == "app":
-        t0 = time.time(); r = subprocess.run([*os.environ["HEAR"].split(), f"/tmp/{name}.wav"], check=True, capture_output=True, text=True); wall = time.time() - t0
-        ls = [l.split("\t") for l in r.stdout.splitlines()]; ls = [(t, int(a_) / 1000, int(b) / 1000) for a_, b, t in ls]
-        pieces = [(c, s + (e - s) * i / len(t), s + (e - s) * (i + 1) / len(t)) for t, s, e in ls for i, c in enumerate(t)]
-        score(f"app {name}", pieces, refs, gaps, secs, wall); print(r.stderr)
-        for t, s, e in ls: print(f"  {s:7.2f} {e:7.2f} {t}")
-        print("REFERENCE"); show([(t, s, e) for s, e, t in refs])
-    elif what.startswith("cohere"):
-        eng = Cohere(what.split("-")[1]) if name == "tv" else eng
-        V = [("28/1.5", {}), ("20/1.0", dict(longest=20, gap=1.0)), ("15/0.7", dict(longest=15, gap=.7)), ("10/0.5", dict(longest=10, gap=.5)), ("alone", dict(longest=20, gap=0)),
-             ("15/0.7 thr.3", dict(longest=15, gap=.7, thr=.3)), ("15/0.7 pad400", dict(longest=15, gap=.7, pad=400)), ("10/0.5 thr.3 pad400", dict(longest=10, gap=.5, thr=.3, pad=400))]
-        for tag, cs in [(t, chunks(a, **k)) for t, k in V] if what == "cohere-nano" else []:
-            t0 = time.time(); out = []
-            for s, e in cs: out += [(w, x + s / SR, y + s / SR) for w, x, y in eng.pieces(a[s:e])]
-            score(f"{what} {name} {tag}", out, refs, gaps, secs, time.time() - t0)
-        t0 = time.time(); out = []
-        for s, e in chunks(a): out += [(w, x + s / SR, y + s / SR) for w, x, y in eng.pieces(a[s:e])]
-        score(f"{what} {name}", out, refs, gaps, secs, time.time() - t0)
-        lines, cur = [], None
-        for w, s, e in out:
-            cur = [w, s, e] if cur is None else [cur[0] + w, cur[1], e]
-            if w[-1:] in "。？！": lines.append(cur); cur = None
-        show(lines + ([cur] if cur else []))
-        if name == "tv": import resource; print("peak MB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
-    else:
-        vad = ["--vad", "-vm", f"{D}/wcpp/models/for-tests-silero-v6.2.0-ggml.bin"]
-        cfg = {"turbo": [("now", ["-bs", "1", "-bo", "1"]), ("beam", ["-bs", "5"]), ("vad", ["-bs", "1", "-bo", "1", *vad]), ("vad+beam", ["-bs", "5", *vad])], "large": [("vad+beam", ["-bs", "5", *vad])]}[what]
-        for tag, args in cfg:
-            p, segs, wall = whisper(tag, f"/tmp/{name}.wav", ["-m", f"{D}/model.bin", *args])
-            score(f"whisper-{what} {tag} {name}", p, refs, gaps, secs, wall)
-            if tag in ("now", "vad+beam"): show(segs)
+
+import soundfile as sf, glob
+def load_folder(root):
+    texts = {}
+    for f in glob.glob(f"{root}/**/*.jsonl", recursive=True):
+        for k, l in enumerate(open(f, encoding="utf-8")):
+            r = json.loads(l)
+            if k == 0: print("ROW", json.dumps(r, ensure_ascii=False)[:600])
+            t = next((r[c] for c in ("text", "transcription", "transcript", "sentence") if isinstance(r.get(c), str)), None)
+            n = next((v for v in r.values() if isinstance(v, str) and v.endswith(".wav")), None)
+            if t and n: texts[os.path.basename(n)] = t
+    out = []
+    for f in sorted(glob.glob(f"{root}/**/*.wav", recursive=True)):
+        t = texts.get(os.path.basename(f))
+        if not t: continue
+        a, sr = sf.read(f, dtype="float32"); a = a.mean(1) if a.ndim > 1 else a
+        m = int(len(a) * SR / sr); k = max(1, sr // SR); a = np.convolve(a, np.ones(k) / k, "same")
+        out.append((np.interp(np.arange(m) * sr / SR, np.arange(len(a)), a).astype("float32"), t))
+    return out
+KIND = sys.argv[3]
+if KIND == "talk":
+    clips = load_folder(f"{D}/talk"); print("TALK", len(clips), sum(len(a) for a, _ in clips) / SR)
+    load_clips = lambda p, n, seed: clips
+SETS = {"tv": (f"{D}/a.parquet", 100), "read": (f"{D}/a.parquet", 60), "pod": (f"{D}/a.parquet", 60), "talk": ("", 0)}
+name, a, refs, gaps = build(KIND, *SETS[KIND]); secs = len(a) / SR
+sf.write("/tmp/x.wav", a, SR)
+print("REFERENCE"); [print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for s, e, t in refs[:40]]
+t0 = time.time()
+if what == "turbo":
+    out, segs, wall = whisper("now", "/tmp/x.wav", ["-m", f"{D}/model.bin", "-bs", "1", "-bo", "1"]); shown = segs
+else:
+    if what == "parakeet":
+        import sherpa_onnx
+        m = glob.glob(f"{D}/pk/**/model*.onnx", recursive=True)[0]; print("SIZE", os.path.getsize(m))
+        rec = sherpa_onnx.OfflineRecognizer.from_nemo_ctc(m, glob.glob(f"{D}/pk/**/tokens.txt", recursive=True)[0], num_threads=4)
+        def pieces(x):
+            st = rec.create_stream(); st.accept_waveform(SR, x); rec.decode_stream(st); r = st.result
+            return [(t.replace("▁", ""), s, s + .08) for t, s in zip(r.tokens, r.timestamps)]
+    else: pieces = Cohere(what.split("-")[1]).pieces
+    t0 = time.time(); out, shown = [], []
+    for s, e in chunks(a, longest=15, gap=.7, pad=400):
+        p = [(w, x + s / SR, y + s / SR) for w, x, y in pieces(a[s:e])]; out += p; shown.append(("".join(w for w, _, _ in p), s / SR, e / SR))
+    wall = time.time() - t0
+score(f"{what} {name}", out, refs, gaps, secs, wall)
+[print(f"  {s:7.2f} {e:7.2f} {t.strip()}") for t, s, e in shown[:40]]
+import resource; print("peak MB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)

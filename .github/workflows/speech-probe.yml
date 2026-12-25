@@ -1,18 +1,20 @@
 name: Speech probe
-# Throwaway branch, never merged.
+# Throwaway branch, never merged: compares offline caption models.
 on:
   push:
     branches: [speech-probe]
 permissions:
   contents: read
 jobs:
-  look:
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [cohere-nano, cohere-2b, parakeet, turbo]
+        set: [talk, pod, tv, read]
     steps:
-      - run: |
-          H=https://huggingface.co
-          for d in HTH-inc/japanese-casual-conversational-speech-golden-dataset-preview MagicHub/Japanese_Spontaneous_Conversation_Training_Dataset SpeechDataAI/japanese-conversational-speech PlayMaker13/japanese-podcast third-intelligence/asr-ja-bench schift-io/JaASRBench yukobayashi500/ja-asr-leaderboard-2026; do
-            echo "== $d"; curl -fsS "$H/api/datasets/$d?blobs=true" | jq -r '"lic \(.cardData.license)", (.siblings[:25][]|"\(.rfilename) \(.size)")'
-            curl -sSL "$H/datasets/$d/resolve/main/README.md" | grep -v '^$' | sed -n '1,45p' | cut -c1-260
-          done
+      - uses: actions/checkout@v4
+      - run: bash scripts/speech_probe.sh ${{ matrix.what }} ${{ matrix.set }}
+        env: { GH_TOKEN: "${{ github.token }}" }
