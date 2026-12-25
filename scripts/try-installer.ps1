@@ -292,8 +292,7 @@ foreach ($language in 1033, 1066) {
 }
 Copy-Item "$app\uninstall.exe" "$env:TEMP\fukikae-uninstall.exe"
 Quietly "$env:TEMP\fukikae-uninstall.exe" "/S /DELETEAPPDATA _?=$app" | Out-Null
-Remove-Item "$app\uninstall.exe" -ErrorAction SilentlyContinue
-Remove-Item $app -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $app -ErrorAction SilentlyContinue # what Seed put there
 Check "/S /DELETEAPPDATA deletes everything" ((Gone $data) -and (Gone $webview) -and (Gone $app) -and (Gone $key))
 
 # Into a folder of one's own.
