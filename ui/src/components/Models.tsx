@@ -12,13 +12,13 @@ const LOOK: Record<ModelInfo["id"], { icon: IconName; title: string }> = {
   pdf: { icon: "doc", title: "Đọc file PDF" },
   ffmpeg: { icon: "film", title: "Mở video trên máy" },
   speech: { icon: "wave", title: "Tạo phụ đề tiếng Nhật" },
-  "speech-best": { icon: "wave", title: "Phụ đề chính xác hơn (tuỳ chọn)" },
+  "speech-light": { icon: "wave", title: "Tạo phụ đề, bản nhẹ (tuỳ chọn)" },
   translation: { icon: "translate", title: "Dịch sang tiếng Việt" },
   "translation-best": { icon: "translate", title: "Dịch hay nhất (tuỳ chọn)" },
   voice: { icon: "voice", title: "Đọc to bằng giọng Nhật" },
 };
 
-const PART: Record<ModelInfo["id"], string> = { words: "bộ tách từ", dictionary: "từ điển", ytdlp: "phần lấy phụ đề YouTube", pdf: "bộ đọc PDF", ffmpeg: "bộ xử lý video", speech: "phần tạo phụ đề", "speech-best": "phần tạo phụ đề chính xác hơn", translation: "phần dịch máy", "translation-best": "phần dịch hay nhất", voice: "giọng đọc" };
+const PART: Record<ModelInfo["id"], string> = { words: "bộ tách từ", dictionary: "từ điển", ytdlp: "phần lấy phụ đề YouTube", pdf: "bộ đọc PDF", ffmpeg: "bộ xử lý video", speech: "phần tạo phụ đề", "speech-light": "phần tạo phụ đề bản nhẹ", translation: "phần dịch máy", "translation-best": "phần dịch hay nhất", voice: "giọng đọc" };
 
 /** Where the automatic download of the Models stands. */
 export function useAutoDownload(): AutoDownload | null {

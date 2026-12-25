@@ -47,33 +47,6 @@
     },
     {
       "id": "speech",
-      "name": "Cohere Transcribe 2 Nano (int8)",
-      "files": [
-        { "name": "onnxruntime-1.24.1-win.whl", "os": "windows", "unpack": "zip",
-          "url": "https://files.pythonhosted.org/packages/ff/37/5beb65270864037d5c8fb25cfe6b23c48b618d1f4d06022d425cbf29bd9c/onnxruntime-1.24.1-cp312-cp312-win_amd64.whl",
-          "size": 12493108, "sha256": "df0af2f1cfcfff9094971c7eb1d1dfae7ccf81af197493c4dc4643e4342c0946" },
-        { "name": "onnxruntime-1.24.1-linux.whl", "os": "linux", "unpack": "zip",
-          "url": "https://files.pythonhosted.org/packages/7d/a1/43ad01b806a1821d1d6f98725edffcdbad54856775643718e9124a09bfbe/onnxruntime-1.24.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-          "size": 17098191, "sha256": "34b6119526eda12613f0d0498e2ae59563c247c370c9cef74c2fc93133dde157" },
-        { "name": "silero_vad.onnx",
-          "url": "https://raw.githubusercontent.com/snakers4/silero-vad/v6.2/src/silero_vad/data/silero_vad.onnx",
-          "size": 2327524, "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3" },
-        { "name": "tokenizer.json",
-          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/tokenizer.json",
-          "size": 1816684, "sha256": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5" },
-        { "name": "alignment-tokenizer.json",
-          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/alignment_tokenizer/tokenizer.json",
-          "size": 1639617, "sha256": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587" },
-        { "name": "decoder_int8.onnx",
-          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/onnx/decoder_int8.onnx",
-          "size": 92517497, "sha256": "cfb2fb2e9c4d41cb89994b11945def262b84428f67105c8c0cb608b29f8bfb6c" },
-        { "name": "encoder_int8h.onnx",
-          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/onnx/encoder_int8h.onnx",
-          "size": 340897245, "sha256": "c2a60af0a1877642b1eb148159e655e84588ee3a2f993e6d138caeba7556b9d5" }
-      ]
-    },
-    {
-      "id": "speech-best",
       "name": "Cohere Transcribe 2 2B (4-bit)",
       "files": [
         { "name": "onnxruntime-1.24.1-win.whl", "os": "windows", "unpack": "zip",
@@ -97,6 +70,33 @@
         { "name": "encoder_q4.onnx",
           "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-ONNX/resolve/e801bb77ee513e893d351fc9690a3dc60a892dfe/onnx/encoder_q4.onnx",
           "size": 1266173818, "sha256": "ee1f7fe0e3198911a9ac6db7deda2927b4e5806d98aeb04f755a0cdad498f4b6" }
+      ]
+    },
+    {
+      "id": "speech-light",
+      "name": "Cohere Transcribe 2 Nano (int8)",
+      "files": [
+        { "name": "onnxruntime-1.24.1-win.whl", "os": "windows", "unpack": "zip",
+          "url": "https://files.pythonhosted.org/packages/ff/37/5beb65270864037d5c8fb25cfe6b23c48b618d1f4d06022d425cbf29bd9c/onnxruntime-1.24.1-cp312-cp312-win_amd64.whl",
+          "size": 12493108, "sha256": "df0af2f1cfcfff9094971c7eb1d1dfae7ccf81af197493c4dc4643e4342c0946" },
+        { "name": "onnxruntime-1.24.1-linux.whl", "os": "linux", "unpack": "zip",
+          "url": "https://files.pythonhosted.org/packages/7d/a1/43ad01b806a1821d1d6f98725edffcdbad54856775643718e9124a09bfbe/onnxruntime-1.24.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "size": 17098191, "sha256": "34b6119526eda12613f0d0498e2ae59563c247c370c9cef74c2fc93133dde157" },
+        { "name": "silero_vad.onnx",
+          "url": "https://raw.githubusercontent.com/snakers4/silero-vad/v6.2/src/silero_vad/data/silero_vad.onnx",
+          "size": 2327524, "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3" },
+        { "name": "tokenizer.json",
+          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/tokenizer.json",
+          "size": 1816684, "sha256": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5" },
+        { "name": "alignment-tokenizer.json",
+          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/alignment_tokenizer/tokenizer.json",
+          "size": 1639617, "sha256": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587" },
+        { "name": "decoder_int8.onnx",
+          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/onnx/decoder_int8.onnx",
+          "size": 92517497, "sha256": "cfb2fb2e9c4d41cb89994b11945def262b84428f67105c8c0cb608b29f8bfb6c" },
+        { "name": "encoder_int8h.onnx",
+          "url": "https://huggingface.co/ryusei-46/cohere-transcribe-2-nano-ONNX/resolve/6166e6d4a54f07f5d8a3524961d9edbc5cfc8502/onnx/encoder_int8h.onnx",
+          "size": 340897245, "sha256": "c2a60af0a1877642b1eb148159e655e84588ee3a2f993e6d138caeba7556b9d5" }
       ]
     },
     {

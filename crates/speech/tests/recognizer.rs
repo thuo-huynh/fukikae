@@ -5,10 +5,10 @@ use fukikae_core::lines::rough_phrases;
 use fukikae_media::Ffmpeg;
 use fukikae_speech::{Error, Heard, Recognizer};
 
-/// Every speech Model that is there, the light one and the accurate one.
+/// Every speech Model that is there, the accurate one and the light one.
 fn recognizers() -> Vec<Recognizer> {
     let models = PathBuf::from(std::env::var("FUKIKAE_MODELS").expect("FUKIKAE_MODELS"));
-    let found: Vec<_> = ["speech", "speech-best"]
+    let found: Vec<_> = ["speech", "speech-light"]
         .map(|id| models.join(id))
         .into_iter()
         .filter(|dir| dir.exists())

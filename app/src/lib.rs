@@ -82,13 +82,13 @@ struct Engines {
     voice: Mutex<Option<Arc<fukikae_voice::Voice>>>,
 }
 
-const SPEECH_NAME: &str = "mô hình tạo phụ đề (Cohere Transcribe, khoảng 450 MB)";
+const SPEECH_NAME: &str = "mô hình tạo phụ đề (Cohere Transcribe, khoảng 1,4 GB)";
 const TRANSLATION_NAME: &str = "mô hình dịch máy (Hy-MT2, khoảng 1,1 GB)";
 const VOICE_NAME: &str = "giọng đọc (VOICEVOX, khoảng 90 MB)";
 
 /// The most accurate speech Model on this computer.
 fn speech_folder(models: &Models) -> Option<PathBuf> {
-    models.ready("speech-best").or_else(|| models.ready("speech"))
+    models.ready("speech").or_else(|| models.ready("speech-light"))
 }
 
 /// The best translation Model on this computer.
@@ -809,7 +809,7 @@ fn model_remove(app: State<App>, id: String) -> Res<()> {
         return Err(ApiError::Busy("Fukikae cần phần này để chạy nên không xoá được.".into()));
     }
     let job = match id.as_str() {
-        "speech" | "speech-best" => Some("captions"),
+        "speech" | "speech-light" => Some("captions"),
         "translation" | "translation-best" => Some("translate"),
         _ => None,
     };

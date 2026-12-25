@@ -9,7 +9,7 @@ fn every_builtin_model_is_listed_with_its_purpose_and_size() {
 
     let ids: Vec<_> = list.iter().map(|m| m.id.as_str()).collect();
     let own: &[_] = if cfg!(windows) { &["words", "dictionary", "ytdlp", "pdf", "ffmpeg"] } else { &["words", "dictionary"] };
-    assert_eq!(ids, [own, &["speech", "speech-best", "translation", "translation-best", "voice"]].concat());
+    assert_eq!(ids, [own, &["speech", "speech-light", "translation", "translation-best", "voice"]].concat());
     assert!(list.iter().all(|m| !m.purpose.is_empty() && m.part == own.contains(&m.id.as_str())));
     let voice = list.last().unwrap();
     assert_eq!(voice.state, ModelState::Missing);

@@ -104,7 +104,7 @@ export function Study({ id, lineId }: { id: number; lineId?: number }) {
   const captions = useJob("captions", id, () => void load());
   const translate = useJob("translate", id, () => void load());
   const mtReady = useModelReady("translation", "translation-best");
-  const speechReady = useModelReady("speech", "speech-best");
+  const speechReady = useModelReady("speech", "speech-light");
   const wordsReady = useModelReady("words");
   const ffmpegReady = useModelReady("ffmpeg");
   const ytdlpReady = useModelReady("ytdlp");

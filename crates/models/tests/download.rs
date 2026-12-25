@@ -230,7 +230,7 @@ fn unknown_models_are_an_error() {
 fn the_builtin_registry_pins_every_file() {
     let reg = Registry::builtin();
     let ids: Vec<_> = reg.models.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["words", "dictionary", "ytdlp", "pdf", "ffmpeg", "speech", "speech-best", "translation", "translation-best", "voice"]);
+    assert_eq!(ids, ["words", "dictionary", "ytdlp", "pdf", "ffmpeg", "speech", "speech-light", "translation", "translation-best", "voice"]);
     let parts: Vec<_> = reg.models.iter().filter(|m| m.part).map(|m| m.id.as_str()).collect();
     assert_eq!(parts, ["words", "dictionary", "ytdlp", "pdf", "ffmpeg"]);
     for m in &reg.models {

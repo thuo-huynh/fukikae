@@ -11,7 +11,7 @@ import { JobBar, ModelOffer, useModelReady, type useJob } from "./Jobs";
 /** A video without Japanese subtitles: it still plays, while the app makes them or waits for a file. */
 export function NoLines({ src, back, player, onAdded, captions }: { src: Source; back: ReactNode; player: ReactNode; onAdded: () => void; captions: ReturnType<typeof useJob> }) {
   const toast = useToast();
-  const speechReady = useModelReady("speech", "speech-best");
+  const speechReady = useModelReady("speech", "speech-light");
   const ffmpegReady = useModelReady("ffmpeg");
   const ytdlpReady = useModelReady("ytdlp");
   const waitsFor = src.kind === "youtube" && ytdlpReady === false ? "ytdlp" : ffmpegReady === false ? "ffmpeg" : null;

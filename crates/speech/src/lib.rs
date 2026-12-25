@@ -1,4 +1,4 @@
-//! Japanese captions from speech with Cohere Transcribe 2, Nano or 2B (ADR 0016).
+//! Japanese captions from speech with Cohere Transcribe 2, 2B or Nano (ADR 0016).
 //!
 //! Runs on the CPU through onnxruntime, language fixed to Japanese. A recording is cut
 //! into the stretches where someone speaks; each is written down, then every token gets its
