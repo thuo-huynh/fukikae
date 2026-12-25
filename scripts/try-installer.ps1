@@ -175,7 +175,9 @@ Remove-Item -Recurse $oldApp -ErrorAction SilentlyContinue
 
 Check "the old .msi installs" ((Quietly msiexec "/i `"$oldMsi`" /qn") -eq 0)
 Check "as Fukikae: $(Names), $(Links)" (((Names) -eq "Fukikae") -and ((Links) -eq "Fukikae,Fukikae"))
-Check "the new .msi updates it" ((Quietly msiexec "/i `"$msi`" /qn") -eq 0)
+Check "the new .msi updates it" ((Quietly msiexec "/i `"$msi`" /qn /l*v installer-pictures\msi.log") -eq 0)
+Select-String "OLDINSTALLDIR|Uninstall Fukikae|OldInstall|OldUninstall|FileRemove|FolderRemove" installer-pictures\msi.log | ForEach-Object Line | Out-Host
+Get-ChildItem -Recurse "$env:ProgramFiles\Fukikae", "$env:ProgramFiles\Torii" -ErrorAction SilentlyContinue | ForEach-Object FullName | Out-Host
 Check "to Torii alone: $(Names), $(Links)" (((Names) -eq "Torii") -and ((Links) -eq "Torii,Torii"))
 Check "and its folder is gone" ((Gone "$env:ProgramFiles\Fukikae") -and (Test-Path "$env:ProgramFiles\Torii\fukikae.exe"))
 Check "the .msi uninstalls" ((Quietly msiexec "/x `"$msi`" /qn") -eq 0)
