@@ -19,5 +19,6 @@ The common words of JMdict (about 22,700) are translated once, by Hy-MT2 on GitH
 ## Consequences
 
 - Machine translation of a dictionary has mistakes. A learner's own meaning is never filled in for them: they press a meaning to take it, and can change it. Cards show only what the learner chose, and the Lookup's meanings below it.
+- About 100 lines the Model got plainly wrong (places, elements, the zodiac) were corrected by hand in the file. In 130 lines read at random, about 6% still had a wrong meaning. Any line can be corrected there; the workflow only adds missing ones.
 - The file is a translation of JMdict, so it carries JMdict's CC BY-SA 4.0.
 - A meaning is stored beside the English it translates. When JMdict is updated and a sense has changed, the app shows the new English instead of a Vietnamese that no longer fits.

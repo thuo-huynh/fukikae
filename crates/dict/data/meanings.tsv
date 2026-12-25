@@ -12,7 +12,7 @@
 1000420	that; those; the	điều đó; những thứ đó; thứ đó
 1000430	say; well; um; er	nói; ừm; à; ehm
 1000440	he; she; that person	anh ấy; cô ấy; người đó
-1000440	you	người đó
+1000440	you	bạn; anh; chị; cậu
 1000450	that gentleman; that lady; he; she	vị quý ông đó; vị quý bà đó; anh ấy; cô ấy
 1000470	contrary; opposite; inverse; reverse; back-to-front	trái ngược; ngược lại; đảo ngược; ngược chiều; lộn xộn
 1000510	uncertain; indefinite; vague; ambiguous; equivocal; dubious; doubtful; non-committal	không chắc chắn; mơ hồ; mập mờ; khó hiểu; dễ gây hiểu lầm; đáng nghi; không rõ ràng; do dự không quyết đoán
@@ -116,7 +116,7 @@
 1002280	before; previously	trước; trước đó
 1002280	ahead	đi trước
 1002280	pardon me for leaving (before you)	xin lỗi vì tôi rời đi trước
-1002290	you	mày; ngươi
+1002290	you	bạn; anh; chị; cậu
 1002290	before (a god, nobleman, etc.); in front of	trước mặt (thần linh, quý tộc, v.v.); phía trước
 1002320	male senior-citizen; old man	người đàn ông cao tuổi; ông già
 1002320	grandfather	ông nội; ông bà nội
@@ -125,7 +125,7 @@
 1002340	good morning	chào buổi sáng
 1002370	(one's) mother	mẹ của người đó
 1002390	take care of yourself; get well soon	hãy chăm sóc bản thân; sớm khỏe lại nhé
-1002400	you	anh/chị/em/cô ấy
+1002400	you	bạn; anh; chị; cậu
 1002400	your house; your home; your family	nhà của bạn; gia đình bạn
 1002400	your husband	chồng bạn
 1002400	your organization	cơ quan của bạn
@@ -462,7 +462,7 @@
 1006650	people say that; it is said that; I hear that	người ta nói rằng; nghe nói là; tôi nghe được rằng
 1006670	there (place just mentioned); that place	nơi đó; chỗ vừa được đề cập
 1006670	then (of some incident just spoken of); that (of point just raised)	lúc đó (đối với sự việc vừa được đề cập); điều đó (đối với vấn đề vừa được nêu)
-1006670	you	bạn
+1006670	you	bạn; anh; chị; cậu
 1006670	there (place relatively near listener)	nơi đó (nơi khá gần người nghe)
 1006730	and; and then; thus; and now; and finally	và; rồi; do đó; và bây giờ; cuối cùng
 1006740	careless; thoughtless; hasty; rash	vô tâm; bất cẩn; vội vã; thiếu suy nghĩ
@@ -490,7 +490,7 @@
 1006950	beginning; start	khởi đầu; đầu tiên
 1006960	gentle breeze; soft wind; breath of air; zephyr	gió nhẹ; gió mát; làn gió nhẹ; gió thoảng
 1006970	there	chỗ đó
-1006970	you	bạn; người kia
+1006970	you	bạn; anh; chị; cậu
 1006970	that; it	điều đó; nó
 1006970	then; that point (in time); that time	lúc đó; thời điểm đó; khoảng thời gian đó
 1006980	and then; after that	sau đó; rồi sau đó nữa
@@ -1118,7 +1118,7 @@
 1019450	album (for photographs, stamps, etc.)	album (dùng để đựng ảnh, tem, v.v.)
 1019450	album (collection of recorded music)	album (tuyển tập nhạc đã được ghi âm)
 1019460	alpine	núi cao; vùng núi
-1019520	alpha	α; chữ Alpha
+1019520	alpha	alpha; chữ alpha (α)
 1019530	alphabet	bảng chữ cái
 1019570	range of high mountains	dãy núi cao
 1019570	the Alps	dãy núi Alps
@@ -1157,7 +1157,7 @@
 1020240	anti-	chống đối; phản đối
 1020390	antique	đồ cổ; vật cổ
 1020410	thing or method used to collect information or opinions	thiết bị hoặc phương pháp dùng để thu thập thông tin hoặc ý kiến
-1020410	antenna	antenna: ăng-ten; dây thu phát sóng
+1020410	antenna	ăng-ten; dây trời
 1020470	and	và
 1020470	AND (Boolean operator)	VÀ (toán tử logic)
 1020500	android	robot; người máy
@@ -1202,7 +1202,7 @@
 1021920	Iraq	Iraq
 1021940	illustration; picture; sketch; drawing; figure	hình minh họa; bức tranh; phác thảo; bản vẽ; hình ảnh
 1021970	illustrator	họa sĩ minh họa
-1022010	Illinois	Illinois: tiểu bang Illinois
+1022010	Illinois	Illinois; bang Illinois (Mỹ)
 1022020	illusion	ảo ảnh; ảo giác
 1022050	illumination; decorative lighting	đèn trang trí; ánh sáng trang trí
 1022090	eleven	mười một
@@ -1214,7 +1214,7 @@
 1022210	ink	mực in; mực viết
 1022250	England	Anh
 1022330	insider	người nội bộ; nhà đầu tư nội gián
-1022440	insulin	insulin: hormone điều chỉnh đường huyết; chất giúp cơ thể hấp thụ glucose
+1022440	insulin	insulin
 1022550	instant	nhanh chóng; tức thì
 1022650	instructor	huấn luyện viên; giảng viên
 1022660	inspiration	cảm hứng; nguồn cảm hứng
@@ -1240,7 +1240,7 @@
 1023490	intelligence	tình báo; thông tin tình báo
 1023520	intelligent	thông minh; có trí tuệ cao
 1023620	Indiana	Indiana
-1023650	Indian	da người Ấn Độ; người da đỏ
+1023650	Indian	người Ấn Độ; người da đỏ
 1023650	(American) Indian; Native American	người da đỏ Mỹ; thổ dân châu Mỹ
 1023720	independent	độc lập; tự chủ
 1023760	index	chỉ mục; mục lục
@@ -1371,8 +1371,8 @@
 1028720	beauty treatment; cosmetology	chăm sóc sắc đẹp; thẩm mỹ học
 1028730	beauty salon; beauty-treatment clinic	tiệm làm đẹp; phòng chăm sóc sắc đẹp
 1028750	ester	ester
-1028770	Estonia	Estonia: Estonia; đất nước Estonia
-1028780	estrogen	estrogen: hormone nữ; hoóc môn nữ giới
+1028770	Estonia	Estonia
+1028780	estrogen	estrogen; nội tiết tố nữ
 1028820	ethnic	dân tộc; sắc tộc
 1028900	spirit	tinh thần; phong cách; ý thức
 1028900	esprit; wit	tinh thần sáng tạo; trí thông minh
@@ -1418,7 +1418,7 @@
 1030040	fumble that leads to failing to put out a runner	sai sót khiến không thể ngăn chặn người chạy bóng
 1030090	elite	người ưu tú; tầng lớp thượng lưu
 1030100	area	khu vực; vùng lãnh thổ
-1030220	El Salvador	El Salvador: El Salvador; El Salvador
+1030220	El Salvador	El Salvador
 1030340	elegance	sự thanh lịch; vẻ duyên dáng
 1030350	elegant	duyên dáng; thanh lịch
 1030360	electric guitar	đàn guitar điện
@@ -1457,7 +1457,7 @@
 1031610	orchestral music	nhạc dàn nhạc
 1031610	orchestra	dàn nhạc giao hưởng
 1031640	ocean	đại dương; biển lớn
-1031680	Australia	Úc; Ôxtrâli아
+1031680	Australia	Úc; nước Úc
 1031730	orthodox	đi theo kiểu mẫu thông thường; có phong cách truyền thống
 1031780	order (for goods or services)	đặt hàng (hàng hóa hoặc dịch vụ)
 1031780	order (sequence)	thứ tự; trình tự
@@ -1512,7 +1512,7 @@
 1033790	all-round	toàn diện; đa năng
 1033830	aurora	cực quang; ánh sáng rực rỡ trên bầu trời
 1033850	oasis	ốc đảo; vùng đất khô cằn có nước và cây cối
-1033890	Oedipus	Oedipus: Oidipus; nhân vật thần thoại Hy Lạp
+1033890	Oedipus	Oedipus (nhân vật thần thoại Hy Lạp)
 1033900	(cooking) oil	(dùng trong nấu ăn) dầu
 1033900	oil; petroleum	dầu; dầu mỏ
 1033900	oil; lubricant; grease	dầu; chất bôi trơn; mỡ
@@ -1522,15 +1522,15 @@
 1034130	occult	huyền bí; huyền học
 1034240	octave	quãng tám; cung bậc âm thanh
 1034270	okra (Abelmoschus esculentus)	bí ngòi (Abelmoschus esculentus)
-1034280	Oklahoma	Oklahoma: tiểu bang ở Hoa Kỳ; Oklahoma: tên tiểu bang tại Mỹ
+1034280	Oklahoma	Oklahoma; bang Oklahoma (Mỹ)
 1034290	orchestra	dàn nhạc
 1034320	Oscar; Academy Award	Oscar; Giải thưởng Học viện Điện ảnh
 1034380	Oceania	Châu Đại Dương
 1034400	ozone	khí ozon
 1034410	ozone hole	lỗ hổng tầng ozone
 1034420	otaku; geek; nerd; enthusiast	otaku; người mê sâu về một lĩnh vực; kẻ mọt sách; người đam mê cuồng nhiệt
-1034430	Ottawa (Canada)	Ottawa (Canada): thành phố Ottawa; thủ đô của Canada
-1034460	Oxford	Oxford: thành phố ở Anh; trường đại học nổi tiếng tại Anh
+1034430	Ottawa (Canada)	Ottawa (Canada)
+1034460	Oxford	Oxford (Anh)
 1034500	onion (Allium cepa)	hành tây (Allium cepa)
 1034560	Ohio	Ohio
 1034580	opinion	quan điểm; ý kiến
@@ -1554,7 +1554,7 @@
 1035040	optional extra	tính năng tùy chọn bổ sung
 1035040	option	tùy chọn; lựa chọn khác
 1035150	operation	thực hiện ca phẫu thuật; tiến hành thao tác
-1035200	opera	opera: vở opera; nhạc kịch
+1035200	opera	opera; nhạc kịch
 1035260	operation; running (of equipment, etc.)	hoạt động; vận hành (thiết bị, v.v.)
 1035260	surgery; surgical operation	phẫu thuật; ca phẫu thuật
 1035260	open market operation (by a central bank)	hoạt động thị trường mở (của ngân hàng trung ương)
@@ -1722,7 +1722,7 @@
 1039000	patient's chart; clinical records	hồ sơ bệnh án; hồ sơ lâm sàng
 1039000	record (e.g. student, equipment maintenance, etc.)	hồ sơ ghi chép (ví dụ: học sinh, bảo trì thiết bị, v.v.)
 1039020	quartet	bốn người chơi nhạc cùng nhau; nhóm bốn người
-1039030	cartel	thỏa ước độc quyền; liên minh giữa các nhà sản xuất để kiểm soát giá cả
+1039030	cartel	các-ten; liên minh độc quyền
 1039040	caldera	hố núi lửa
 1039050	cult	giáo phái tà đạo
 1039060	calvados	rượu calvados
@@ -1733,9 +1733,9 @@
 1039200	currency	tiền tệ
 1039220	calendar	lịch; tháng năm
 1039220	calender (machine for flattening things)	máy ủi phẳng
-1039270	corolla	corolla là tên gọi của mẫu xe; corolla là dòng xe phổ biến
-1039280	carotene	carotene: chất carotene; chất vitamin A
-1039290	Carolina	Carolina: bang ở Hoa Kỳ; tên một vùng thuộc Việt Nam
+1039270	corolla	tràng hoa
+1039280	carotene	caroten
+1039290	Carolina	Carolina (Mỹ)
 1039300	calorie	calorie; năng lượng; đơn vị đo năng lượng
 1039330	kangaroo	thú kangaroo
 1039350	Kansas	Kansas
@@ -1788,12 +1788,12 @@
 1040380	glass; pane	thủy tinh; tấm kính
 1040400	transparency; openness; lack of secrecy; openness to scrutiny	tính minh bạch; sự cởi mở; không giấu giếm; dễ bị kiểm tra
 1040400	glazing; fitting with glass	lắp kính; trang bị bằng kính
-1040460	gallium (Ga)	gallium (Ga): gali; nguyên tố hóa học
+1040460	gallium (Ga)	gali (Ga)
 1040470	preeminent example of its kind	ví dụ nổi bật nhất trong loại của nó
 1040470	Gulliver	Gulliver
-1040480	Galileo	Galileo: Galileo; nhà vật lý học nổi tiếng người Ý
+1040480	Galileo	Galileo
 1040530	garage	gara; xưởng sửa chữa xe
-1040550	gallon	1 gallon = 4,2 lít; đơn vị đo thể tích dùng trong nước Nhật
+1040550	gallon	ga-lông (đơn vị thể tích)
 1040560	gun	khí giới; súng
 1040570	clanging; banging; booming; loudly	tiếng leng keng; tiếng đập mạnh; tiếng vang lớn; âm thanh to
 1040570	throbbing (headache); pounding; splitting	đau nhói đầu; đập mạnh; nhức dữ dội
@@ -2153,7 +2153,7 @@
 1047750	glove (esp. in sports); mitt	găng tay (đặc biệt dùng trong thể thao); găng tay dày
 1047820	grotesque; bizarre; weird; strange	kỳ quái; kỳ lạ; dị thường; lạ lùng
 1047820	grotesque (style)	phong cách kỳ quái
-1047830	Gloria	vinh quang; sự rạng rỡ
+1047830	Gloria	Kinh Vinh Danh (Gloria)
 1047840	KO; knock-out	KO; hạ gục đối thủ
 1047860	cake	bánh kem; bánh kếp
 1047870	cage	lồng; chuồng
@@ -2251,7 +2251,7 @@
 1049750	core	lõi; trung tâm
 1049750	core; hardcore; all-out; passionate	cốt lõi; cực kỳ nhiệt tình; hết sức; đầy đam mê
 1049820	cohabitation	sống chung; sống cùng nhau
-1049830	koala	koala: con khỉ túi Úc
+1049830	koala	gấu túi koala
 1049850	coil	cuộn dây; cuộn kim loại
 1049870	coin	đồng xu; tiền xu
 1049870	token; slug	đồng xu; mã định danh
@@ -2260,7 +2260,7 @@
 1049960	cogito, ergo sum; I think, therefore I am	cogito, ergo sum; tôi tư duy, vậy tôi tồn tại
 1050010	cocoa (beverage, cocoa solids); hot chocolate	sô-cô-la (đồ uống, bột cacao); sô-cô-la nóng
 1050020	Coordinating Committee for Export to Communist Area; COCOM	Ủy ban Phối hợp Xuất khẩu sang các Khu vực Cộng sản; COCOM
-1050060	Costa Rica	Costa Rica: Costa Rica; Costa Rica
+1050060	Costa Rica	Costa Rica
 1050070	costume	trang phục; bộ đồ
 1050080	cost	chi phí; giá cả
 1050180	cosplay (dressing up as a character from an anime, manga, video game, etc.)	hóa trang thành nhân vật trong anime, manga, trò chơi điện tử, v.v
@@ -2280,7 +2280,7 @@
 1050440	cognac	rượu Cognac
 1050450	connection; pull	mối quan hệ; sự ưu ái
 1050490	connection	mối quan hệ; mối liên hệ; mối kết nối
-1050560	cobalt (Co)	cobalt (Co): kim loại màu xanh lam; nguyên tố hóa học có ký hiệu Co
+1050560	cobalt (Co)	coban (Co)
 1050560	cobalt blue	màu xanh cobalt
 1050580	cobalt blue	xanh cobalt
 1050590	copy; reproduction; photocopy; cover (of a song)	sao chép; tái tạo; in ấn; phần lời bài hát
@@ -2552,7 +2552,7 @@
 1057740	summarize; summarise	tóm tắt; tóm lược
 1057790	summit (meeting)	hội nghị thượng đỉnh
 1057840	surround (sound)	âm thanh vang quanh
-1057850	salad	salad là món rau trộn; salad là món ăn được chế biến từ các loại rau củ
+1057850	salad	salad; món rau trộn
 1057930	thoroughbred (horse)	ngựa thuần chủng
 1057930	person of lineage; blue-blood	người có dòng dõi cao quý; người thuộc tầng lớp quý tộc
 1057950	salary	lương; tiền lương
@@ -2578,7 +2578,7 @@
 1058480	sandal	đôi dép; giày mỏng
 1058490	belt	dây lưng
 1058500	sundae	kem trái cây; sinh tố trái cây
-1058510	San Diego	San Diego: thành phố ở Mỹ; thành phố thuộc Mexico
+1058510	San Diego	San Diego (Mỹ)
 1058540	soundtrack	nhạc nền; bản nhạc đi kèm phim
 1058580	sandwich	bánh mì kẹp thịt
 1058580	being sandwiched between two things	bị kẹt giữa hai thứ
@@ -2586,7 +2586,7 @@
 1058660	San Jose	San Jose; thành phố San Jose
 1058670	samba	vũ điệu samba; nhạc samba
 1058710	Sanforized; Sanforised	Đã xử lý bằng phương pháp sanfor; đã được tạo độ co giãn
-1058720	San Francisco	San Francisco: thành phố San Francisco; thủ phủ của tiểu bang California; thành phố nằm bên bờ Thái Bình Dương
+1058720	San Francisco	San Francisco (Mỹ)
 1058730	imitation platinum	platinum giả
 1058730	sampler	bộ lấy mẫu; thiết bị lấy mẫu
 1058740	distributing free samples	phát tờ mẫu miễn phí
@@ -2626,7 +2626,7 @@
 1059670	seal (esp. earless seal)	hải cẩu (đặc biệt là hải cẩu không tai)
 1059670	seal; sticker; label; decal	con dấu; hình dán; nhãn mác; tem dán
 1059670	seal skin	hàng rào da
-1059670	seal fur (attached to the base of skis)	nhựa dán lông vũ (dán ở phía dưới ván trượt tuyết)
+1059670	seal fur (attached to the base of skis)	da hải cẩu (gắn dưới ván trượt tuyết)
 1059680	shield	bảo vệ; che chắn
 1059720	scene; sight	cảnh; khung cảnh
 1059720	scenario; setting	bối cảnh; tình huống
@@ -2737,7 +2737,7 @@
 1061990	shooting (a ball); shot (on basket, at goal, etc.)	đá bóng; ném bóng (vào rổ, vào khung thành, v.v.)
 1061990	shuuto (type of pitch commonly used in Japan); shootball	shuuto (loại cao độ thường được sử dụng ở Nhật Bản); shootball
 1061990	shoot (of a tree or plant)	đâm chồi; mọc nhánh
-1062000	Schubert	Schubert: Schubert; nhà soạn nhạc người Áo
+1062000	Schubert	Schubert
 1062010	surreal	kỳ ảo; phi thực tế
 1062010	surrealism	chủ nghĩa siêu thực
 1062020	surrealism	chủ nghĩa siêu thực
@@ -2781,12 +2781,12 @@
 1062830	Chopin	Chopin
 1062870	shoulder bag	túi xách đeo vai
 1062910	series	loạt phim; loạt sách; chuỗi sự kiện
-1062920	Syria	Syria; Thổ Nhĩ Kỳ
+1062920	Syria	Syria
 1062930	serious	nghiêm túc; nghiêm trọng
 1062960	serial	thuộc loại hàng loạt; có tính liên tiếp
 1063000	Sirius (star in the constellation Canis Major); Alpha Canis Majoris; the Dog Star	Sirius (ngôi sao trong chòm sao Canis Major); Alpha Canis Majoris; ngôi sao Chó
 1063030	silicone (synthetic polymer)	silicone (polyme tổng hợp)
-1063040	silicon (Si)	silicon (Si): silic; chất silic
+1063040	silicon (Si)	silic (Si)
 1063040	silicone (synthetic polymer)	silicone (polyme tổng hợp)
 1063090	syringe	ống tiêm
 1063100	cylinder	xi lanh; ống trụ
@@ -2864,7 +2864,7 @@
 1065000	journal; log	sổ ghi chép; nhật ký
 1065040	giant	khổng lồ; to lớn vô cùng
 1065090	gyroscope	con lắc con quay
-1065120	Jakarta (Indonesia)	Jakarta (Indonesia): Jakarta; thủ đô của Indonesia
+1065120	Jakarta (Indonesia)	Jakarta (Indonesia)
 1065130	jaguar (Panthera onca)	báo đốm (Panthera onca)
 1065170	jacket	áo khoác; vỏ bọc
 1065170	book jacket; dust cover	bìa sách; vỏ bọc bảo vệ sách
@@ -2886,7 +2886,7 @@
 1065570	Japan Cup	Cúp Nhật Bản
 1065630	jab	đòn tay trước; cú đấm nhanh
 1065640	japonica; common camellia (Camellia japonica)	japonica; hoa trà thông thường (Camellia japonica)
-1065660	Jamaica	Jamaica: Jamaica; Jamaica
+1065660	Jamaica	Jamaica
 1065680	jam	mứt; mật ong đặc
 1065720	junkie (person with an obsession)	người nghiện; kẻ mắc chứng ám ảnh
 1065720	junkie (drug addict)	người nghiện ma túy; kẻ nghiện chất kích thích
@@ -2906,7 +2906,7 @@
 1065930	juke-box	máy nghe nhạc tự động
 1065950	juice	nước ép trái cây
 1065950	soft drink (usu. fruit-based); sweetened drink	nước giải khát (thường làm từ trái cây); đồ uống có đường
-1065960	joule	joule: đơn vị đo năng lượng; đơn vị đo công
+1065960	joule	jun (đơn vị năng lượng)
 1065970	June bride	cô dâu tháng Sáu
 1065980	jewelry; jewellery	trang sức; đồ trang sức
 1066030	junior	thanh thiếu niên; học sinh cấp thấp
@@ -3101,7 +3101,7 @@
 1070650	stereo (player, set)	đầu phát/khối thiết bị stereo
 1070650	stereo; stereophonic; stereoscopic	âm thanh đa kênh; âm thanh ba chiều; hình ảnh ba chiều
 1070680	stereotype	định kiến; khuôn mẫu cố định
-1070730	steroid	steroid: hormone; chất steroid
+1070730	steroid	steroid
 1070750	stained glass	kính màu
 1070760	stainless steel	thép không gỉ
 1070780	strike (i.e. industrial action)	đình công; hành động công đoàn
@@ -3154,7 +3154,7 @@
 1071590	strawberry	dâu tây; quả dâu
 1071600	stroboscope; strobe lamp; stroboscopic lamp	đèn stroboscope; đèn strobe; đèn có chức năng stroboscopic
 1071600	(camera) flash	(chụp ảnh) đèn flash
-1071620	strontium (Sr)	strontium (Sr): kẽm stronti; nguyên tố stronti
+1071620	strontium (Sr)	stronti (Sr)
 1071630	snack bar (usu. an establishment that serves alcohol)	quán ăn vặt (thường là nơi phục vụ rượu bia)
 1071630	snack food (esp. potato chips, popcorn, etc.); munchie	thức ăn vặt (đặc biệt là khoai tây chiên, bỏng ngô, v.v.); đồ ăn nhẹ
 1071630	snack; light meal	đồ ăn vặt; bữa ăn nhẹ
@@ -3196,7 +3196,7 @@
 1072500	ribbon bookmark (attached to the binding)	dấu trang dạng ruy băng (gắn trên bìa sách)
 1072500	spin; rotation	quay; xoay tròn
 1072500	spin (in PR, politics, etc.)	xoay chiều (trong quảng cáo, chính trị, v.v.)
-1072540	sphinx	sphinx: con sư tử cái; sinh vật huyền thoại có hình dạng nửa sư tử nửa người
+1072540	sphinx	nhân sư
 1072590	spoon lure	mồi dùng thìa
 1072590	spoon	thìa
 1072640	split	chia thành hai phần; tách ra
@@ -3292,7 +3292,7 @@
 1074090	slot machine	máy đánh bạc
 1074090	slot	khe cắm; máy đánh bạc
 1074100	Slovakia	Slovakia
-1074110	Slovenia	Slovenia: Slovenia; nước Slovenia
+1074110	Slovenia	Slovenia
 1074140	swap	trao đổi; đổi chác
 1074140	(memory) swapping	(trí nhớ) trao đổi bộ nhớ
 1074140	wife-swapping; swinging	trao đổi vợ; quan hệ tình dục đồng giới
@@ -3351,7 +3351,7 @@
 1074770	ceramic	gốm sứ; vật liệu gốm
 1074810	starter motor	động cơ khởi động
 1074810	cell	tế bào; ô vuông
-1074810	cel (celluloid)	cel: nhựa celluloid
+1074810	cel (celluloid)	tấm phim vẽ hoạt hình (celluloid)
 1074810	serge	túi vải; túi đựng đồ
 1074820	Serbia	Serbia
 1074830	self-service	dịch vụ tự phục vụ
@@ -3494,7 +3494,7 @@
 1076500	tank (of fluid); cistern; vat	bình chứa chất lỏng; bể chứa; thùng chứa
 1076500	tank (military vehicle)	xe tăng (phương tiện quân sự)
 1076530	tank truck; tanker truck; tanker	xe bồn; xe chở nhiên liệu; xe tangki
-1076550	Tanzania	Tanzania: Tanzania; đất nước ở châu Phi
+1076550	Tanzania	Tanzania
 1076580	tandem; (riding with a) passenger on a motorcycle	tandem; người đi cùng trên xe máy
 1076640	dark	tối tăm; u ám
 1076650	dozen	mười hai cái
@@ -3580,7 +3580,7 @@
 1077560	checking out (of a hotel); check-out	rời khỏi khách sạn; làm thủ tục trả phòng
 1077570	check-in	đăng ký nhận phòng
 1077610	cherry	anh đào; quả anh đào
-1077620	Chernobyl (Ukraine)	Chernobyl (Ukraine): Thảm họa hạt nhân tại Ukraine
+1077620	Chernobyl (Ukraine)	Chernobyl (Ukraine)
 1077640	cello; violoncello	đàn cello; đàn violoncello
 1077650	change; changing	thay đổi; đổi khác
 1077650	exchange (e.g. of goods)	trao đổi (ví dụ: hàng hóa)
@@ -3603,7 +3603,7 @@
 1077750	small child; pipsqueak; small fry; small, cute versions of manga, anime, etc. characters, typically with oversized heads	trẻ nhỏ; đứa trẻ nhí; nhân vật cỡ nhỏ; phiên bản nhỏ xinh của các nhân vật truyện tranh, anime, v.v., thường có đầu to hơn bình thường
 1077760	typhoid; paratyphoid	bệnh thương hàn; bệnh thương hàn phụ
 1077760	typhus	bệnh thương hàn
-1077770	Tibet	Tây Tạng; Tích Bạch
+1077770	Tibet	Tây Tạng
 1077780	charge (electrical); recharging	tích điện; sạc lại
 1077780	charge (fee)	phí; tiền thu phí
 1077780	topping up (a contactless smart card); recharging	nạp tiền cho thẻ thông minh không tiếp xúc; sạc lại năng lượng
@@ -3612,8 +3612,8 @@
 1077800	church	nhà thờ; giáo đường
 1077810	chart	biểu đồ; bảng thống kê
 1077840	charming	quyến rũ; dễ mến
-1077860	Charleston	Charleston: thành phố Charleston
-1077870	China	Trung Quốc; Đại lục Trung Quốc
+1077860	Charleston	điệu nhảy Charleston
+1077870	China	Trung Quốc
 1077870	china; porcelain	trung Quốc; sứ
 1077880	Chinese	người Trung Quốc; tiếng Trung Quốc
 1077890	chime; bell (e.g. doorbell)	tiếng chuông reo; chuông (ví dụ: chuông cửa)
@@ -3636,7 +3636,7 @@
 1078110	tuner (of a radio, TV, etc.)	bộ thu (của đài radio, TV, v.v.)
 1078140	tube	ống; ống dẫn
 1078160	tulip	hoa tulip; loài hoa tulip
-1078220	Tunisia	Tunisia; Chủ nghĩa thực dân Pháp tại Tunisia
+1078220	Tunisia	Tunisia
 1078230	bending (a guitar string)	làm cong dây đàn guitar
 1078240	chalk	phấn viết bảng
 1078260	chocolate	sô-cô-la
@@ -3693,12 +3693,12 @@
 1079870	(soft) fiberboard; fibreboard; wallboard	(vật liệu mềm) ván sợi; ván giấy; tấm ốp tường
 1079870	cloth; fabric; material	vải; chất liệu dệt
 1079900	tetrachloroethylene	etylen tetrachloro
-1079970	tenor	giọng nam trung; ca sĩ hát giọng nam trung
+1079970	tenor	giọng nam cao; ca sĩ giọng nam cao
 1079990	tenant (usu. office block, shopping center, etc.)	khách thuê (thường là tòa nhà văn phòng, trung tâm mua sắm, v.v.)
 1080000	tennis	quần vợt
 1080030	tennis court	sân tennis
 1080050	Tennessee	Tennessee
-1080060	tenor	tenor: giọng nam cao; nam ca sĩ hát giọng nam cao
+1080060	tenor	giọng nam cao; ca sĩ giọng nam cao
 1080090	Tehran (Iran)	Tehran (Iran); Teheran (Iran)
 1080130	terrace	sân thượng; ban công
 1080180	terrine	món xúc xích hầm; món thịt hầm trong khuôn
@@ -3908,7 +3908,7 @@
 1086490	thorium (Th)	thori (Th)
 1086510	trio	ba người chơi nhạc cùng nhau; nhóm gồm ba thành viên
 1086530	trigger	tín hiệu kích hoạt; chất xúc tác
-1086550	trichloroethylene	trichloroethylene: cloroetylen ba; ethylene clorua ba; chất trichloroethylene
+1086550	trichloroethylene	tricloetylen
 1086610	trick	mánh khóe; thủ đoạn
 1086610	plot device; mystery-fiction trope	thủ đoạn trong cốt truyện; khuôn mẫu trong tiểu thuyết trinh thám
 1086660	tripcode (hash code of a password, used for signing posts anonymously on imageboards)	mã tripcode (mã băm của mật khẩu, dùng để ký tên ẩn danh trên các diễn đàn hình ảnh)
@@ -4042,7 +4042,7 @@
 1089800	nightclub	quán rạp đêm
 1089890	knife	dao; kiếm nhỏ
 1089910	Nile (river)	sông Nile
-1089930	nylon	nylon: vải nhựa; chất liệu nhựa dùng làm vải
+1089930	nylon	nylon; ni lông
 1089940	team; players on a team	đội bóng; các cầu thủ trong đội bóng
 1089940	nine	chín
 1089950	trendy; in; now	thời thượng; phổ biến; hiện tại
@@ -4090,18 +4090,18 @@
 1091050	near miss	suy tính nhẹ; suýt xảy ra tai nạn
 1091050	just missing (each other)	suýt chạm vào nhau
 1091080	Nicaragua	Nicaragua
-1091120	nicotine	nicotine là chất nicotin; nicotine là thành phần có trong thuốc lá
+1091120	nicotine	nicotin
 1091130	with a friendly grin; smilingly	với nụ cười thân thiện; mỉm cười
 1091160	knickers	quần lót nữ
 1091180	nick	biệt danh; tên gọi khác
 1091190	nickname	bí danh; biệt danh
-1091200	nickel (Ni)	nikel (Ni): niken
+1091200	nickel (Ni)	niken (Ni)
 1091220	knit; knitted fabric; knitted garments	đan; vải đan; quần áo đan
 1091320	nihilistic	duy vô; hoài nghi mọi thứ
 1091320	cold; detached; hard-hearted	lạnh lùng; thờ ơ; vô tình
 1091340	new	mới; mới mẻ
-1091460	New Zealand	New Zealand: New Zealand; Niuyu Zhilandu
-1091470	New Jersey	New Jersey: New Jersey
+1091460	New Zealand	New Zealand
+1091470	New Jersey	New Jersey; bang New Jersey (Mỹ)
 1091500	news	tin tức; tin mới
 1091580	news source	nguồn tin tức
 1091640	newsletter	bản tin định kỳ
@@ -4113,7 +4113,7 @@
 1091890	New Mexico	New Mexico
 1091900	new media	phương tiện truyền thông mới
 1091930	New Yorker	người New York
-1091940	New York	New York: thành phố New York; thủ đô của Hoa Kỳ
+1091940	New York	New York (Mỹ)
 1092020	new leader	nhà lãnh đạo mới
 1092070	neuro-	thần kinh; dây thần kinh
 1092100	neuron	tế bào thần kinh
@@ -4135,10 +4135,10 @@
 1092430	storyboard; rough draft	sơ đồ kịch bản; bản thảo sơ bộ
 1092530	Neanderthal	người Neanderthal
 1092540	naked	không có lớp phủ; trần trụi
-1092580	neo	neo: mới; hiện đại
+1092580	neo	neo-; tân; kiểu mới
 1092650	neo-Nazi	phát xít mới
 1092740	neon sign	biển hiệu neon
-1092740	neon (Ne)	neon (Ne): đèn neon
+1092740	neon (Ne)	neon (Ne)
 1092770	negative	âm tính; tiêu cực
 1092770	negative (e.g. thinking)	tiêu cực (ví dụ: tư duy)
 1092790	negative (e.g. thinking)	tiêu cực (ví dụ: tư duy)
@@ -4228,7 +4228,7 @@
 1094860	hypodermic syringe	ống tiêm dưới da
 1094860	harmonica; mouth organ	kèn harmonica; kèn hơi miệng
 1094870	race to be the pitcher with the most wins in the season	cuộc đua giành danh hiệu người ném bóng có nhiều chiến thắng nhất trong mùa giải
-1094880	harem	hậu cung; nhóm phụ nữ được sở hữu bởi một người đàn ông duy nhất
+1094880	harem	hậu cung; harem
 1094900	high (spirits); euphoric; intoxicated	tinh thần phấn chấn; vui sướng khôn tả; say xỉn
 1094900	high	cao; lớn
 1094930	highway	đường cao tốc
@@ -4281,7 +4281,7 @@
 1096290	hurricane	bão cuồng phong
 1096350	hello	xin chào
 1096360	Halloween	Lễ Halloween
-1096370	halogen	halogen: nguyên tố halogen
+1096370	halogen	halogen
 1096390	halon	chất halon
 1096400	Hawaii; Hawai'i	Hawaii; Hawai’i
 1096420	handkerchief	khăn tay
@@ -4567,7 +4567,7 @@
 1101700	package (tour, holiday, etc.)	gói du lịch, gói nghỉ dưỡng, v.v
 1101710	package	gói hàng; bao bì sản phẩm
 1101800	passion; ardor; enthusiasm	đam mê; nhiệt huyết; sự nhiệt tình
-1101800	The Passion	đam mê; nhiệt huyết
+1101800	The Passion	cuộc Khổ nạn của Chúa Giê-su
 1101810	passing shot (in tennis)	quả đánh qua lưới (trong quần vợt)
 1101810	headlight flashing (as a signal to another driver); high beaming	đèn pha nhấp nháy (để báo hiệu cho tài xế khác); đèn pha chiếu xa
 1101810	passing	qua; đi ngang qua
@@ -4669,8 +4669,8 @@
 1103640	(public) hearing	phiên điều trần công khai
 1103640	listening (esp. in foreign language education); listening comprehension	việc lắng nghe (đặc biệt trong giảng dạy ngôn ngữ nước ngoài); khả năng hiểu qua lắng nghe
 1103640	interview (with a client, etc.); survey; confirming details (e.g. of an application); meeting where someone presents their case	phỏng vấn (với khách hàng, v.v.); khảo sát; xác nhận chi tiết (ví dụ như của đơn đăng ký); cuộc gặp mà người nào đó trình bày vấn đề của mình
-1103720	hysteria	hysteria: chứng hystérie; trạng thái kích động quá mức
-1103730	hysterical; hysteric	hysterical: điên cuồng; hysteric: có tính khí thất thường
+1103720	hysteria	chứng cuồng loạn; trạng thái kích động quá mức
+1103730	hysterical; hysteric	cuồng loạn; kích động quá mức
 1103780	hitch-hike; hitchhiking	đi nhờ xe; hành động đi nhờ xe
 1103800	hit; blow	đánh trúng; tấn công
 1103800	hit (i.e. a successful match in a search)	trúng khớp (tức là kết quả tìm kiếm thành công)
@@ -5225,7 +5225,7 @@
 1115630	advantage; plus; asset; positive factor; positive effect	lợi thế; cộng thêm; tài sản; yếu tố tích cực; tác động tích cực
 1115630	plus; addition	cộng thêm; phép cộng
 1115670	plastic	nhựa; vật liệu nhựa
-1115740	plasma	plasma: chất plasma; vật chất plasma
+1115740	plasma	plasma
 1115790	platinum (Pt)	bạch kim (Pt)
 1115820	platform	sân ga; nền tảng; bệ đỡ
 1115860	planetarium	rạp sao trời
@@ -5254,7 +5254,7 @@
 1116300	printed fabric; print	vải in; họa tiết in
 1116300	photographic print	bản in ảnh
 1116300	print; printing; (printed) copy	in; việc in ấn; bản in
-1116390	plutonium (Pu)	plutonium (Pu): chất plutoni; nguyên tố plutoni
+1116390	plutonium (Pu)	plutoni (Pu)
 1116400	playing (a musical instrument); musical performance	chơi nhạc cụ; biểu diễn âm nhạc
 1116400	play (theatrical performance)	biểu diễn kịch; chương trình sân khấu
 1116400	playing (a sport); play; game	chơi môn thể thao; chơi; trò chơi
@@ -5309,7 +5309,7 @@
 1117730	proper	chính thức; đúng chuẩn
 1117730	full time (staff); career (job title) (e.g. someone who has worked in the same area from the start)	nhân viên toàn thời gian; chức danh nghề nghiệp (ví dụ: người làm việc trong cùng lĩnh vực từ đầu)
 1117740	propaganda	tuyên truyền; tuyên truyền độc hại
-1117780	propane	propane là khí propan; propane dùng làm nhiên liệu; propane dùng trong công nghiệp
+1117780	propane	propan; khí propan
 1117820	profile (of a person); biographical sketch	hồ sơ cá nhân; tiểu sử ngắn gọn
 1117820	profile (of a face)	hồ sơ khuôn mặt
 1117850	professional	chuyên nghiệp; có tay nghề cao
@@ -5354,7 +5354,7 @@
 1118700	hemoglobin; haemoglobin	hemoglobin
 1118720	herald	tin báo; thông báo
 1118730	helicopter	máy bay trực thăng
-1118740	helium (He)	helium (He): khí heli
+1118740	helium (He)	heli (He)
 1118780	helicopter	máy bay trực thăng
 1118800	heliport	sân đáp trực thăng
 1118810	herringbone	hình răng cưa; hoa văn răng cưa
@@ -5365,12 +5365,12 @@
 1118850	type of brothel/massage parlor (parlour)	loại nhà thổ/tiệm massage
 1118860	fitness club; health club; gym	phòng tập thể dục; trung tâm chăm sóc sức khỏe; phòng gym
 1118910	hertz (unit of frequency); Hz	hertz (đơn vị đo tần số); Hz
-1118920	Herzegovina	Herzegovina: Cộng hòa Herzegovina; Bósnia và Herzegovina
+1118920	Herzegovina	Herzegovina
 1118930	hernia	trĩ; thoát vị
 1118940	helper	người trợ giúp; trợ lý
 1119000	helmet; hard hat; protective headgear	mũ bảo hiểm; mũ bảo hộ; thiết bị bảo vệ đầu
 1119010	Hellenism	Chủ nghĩa Hy Lạp hóa
-1119020	heroin	heroin: ma túy diện; heroin: chất gây nghiện mạnh
+1119020	heroin	heroin
 1119120	bakery; pastry shop	tiệm bánh mì; tiệm bánh ngọt
 1119160	bacon	thịt xông khói; thịt heo muối khô
 1119180	basic	cơ bản; đơn giản
@@ -5380,12 +5380,12 @@
 1119210	base; basis; theme; basic ingredient	nền tảng; cơ sở; chủ đề; nguyên liệu cơ bản
 1119230	raise of the basic wage rate; increase in base pay; salary increase	nâng mức lương cơ bản; tăng tiền lương cơ bản; tăng lương
 1119240	base camp	trại căn cứ
-1119290	beta	β; pha thử nghiệm
+1119290	beta	beta; chữ beta (β); bản thử nghiệm
 1119320	Beethoven	Beethoven
 1119330	veil	khăn trùm mặt; lớp che đậy
 1119340	increase in basic salary	tăng lương cơ bản
 1119360	bearing	bạc đạn; ổ trục
-1119410	Beirut (Lebanon)	Beirut (Lebanon): Beirut; thủ đô của Lebanon
+1119410	Beirut (Lebanon)	Beirut (Liban)
 1119430	Belgrade (Serbia)	Belgrade (Serbia)
 1119460	(disease) vector	(virus/bệnh) vật trung gian lây truyền
 1119460	vector	độ vector; vector
@@ -5444,7 +5444,7 @@
 1120740	couple's ring; couple rings	nhẫn đôi; nhẫn dành cho cặp đôi
 1120770	pay; salary	trả tiền; lương
 1120770	to pay (off); to be profitable	trả hết nợ; có lợi nhuận
-1120770	heroin	heroin: ma túy dạng heroin
+1120770	heroin	heroin
 1120820	pain clinic	phòng khám điều trị đau
 1120830	paint	sơn; màu sơn
 1120860	pessimistic	bi quan; hoài nghi
@@ -5456,8 +5456,8 @@
 1121100	pedometer	đồ đo bước chân
 1121120	penalty	hình phạt; khoản phạt
 1121180	pennant	cờ hiệu; biểu tượng
-1121200	penicillin	penicillin là kháng sinh được tạo ra từ nấm; penicillin dùng để điều trị các bệnh nhiễm trùng
-1121260	pepsin	pepsin: enzyme tiêu hóa; chất xúc tác phân giải protein
+1121200	penicillin	penicillin; thuốc kháng sinh penicillin
+1121260	pepsin	pepsin; men tiêu hóa pepsin
 1121290	pelican	chim cò trắng
 1121320	Peru	bí mật bị tiết lộ
 1121380	pen	bút; cây bút
@@ -5513,7 +5513,7 @@
 1122590	hot line; hotline	đường dây nóng; hotline
 1122630	hop; hopping; jumping on one foot	nhảy; nhảy lên; nhảy bằng một chân
 1122650	hotel	khách sạn; nhà nghỉ
-1122660	Honolulu	Honolulu: Honolulu; thành phố ở Hawaii, Hoa Kỳ
+1122660	Honolulu	Honolulu (Hawaii)
 1122700	homo-	người đồng tính nam; kẻ đồng tính
 1122700	homo; (male) homosexual	homo; người đàn ông đồng tính
 1122700	homozygote	đồng hợp tử
@@ -5560,7 +5560,7 @@
 1123550	ball (pitch delivered outside the strike zone)	quả bóng (quả ném ra ngoài vùng đánh bóng)
 1123570	bold; boldface	chữ in đậm; chữ in nổi
 1123590	ball-point pen	bút bi
-1123640	Bourne (shell)	Bourne (shell) là lệnh dòng lệnh; Bourne (shell) là môi trường lệnh
+1123640	Bourne (shell)	Bourne shell (trình lệnh Unix)
 1123640	bone	xương; bộ xương
 1123670	boycott	tẩy chay
 1123680	voyager	tàu vũ trụ; tàu thám hiểm
@@ -5674,15 +5674,15 @@
 1125540	potpourri (vessel)	bình đựng bột hoa hồng
 1125540	potpourri; miscellany	hỗn hợp các mùi hương; tập hợp đa dạng các thứ
 1125610	polyphony (of an electronic keyboard, etc.)	đa âm (của đàn phím điện tử, v.v.)
-1125610	polyethylene	polyethylene: nhựa polyethylene
-1125610	poly-	poly-: tiền tố chỉ nhiều; thành phần tạo nên từ đa phần
+1125610	polyethylene	polyetylen; nhựa PE
+1125610	poly-	poly-; đa; nhiều
 1125620	polyp	u lành tính; khối u nhỏ trong niêm mạc
-1125650	polyethylene	polyethylene: nhựa polyethylene; chất dẻo polyethylene
+1125650	polyethylene	polyetylen; nhựa PE
 1125660	polio; poliomyelitis	bệnh bại liệt; viêm tủy màng não do virus bại liệt
 1125710	policy	chính sách; quy tắc
 1125730	police; police officer	cảnh sát; sĩ quan cảnh sát
-1125840	Polynesia	Polynesia: Polynesia; vùng đất thuộc Thái Bình Dương; quần đảo Polynesia
-1125870	polypropylene	polypropylene: nhựa polypropylene
+1125840	Polynesia	Polynesia; quần đảo Polynesia
+1125870	polypropylene	polypropylen; nhựa PP
 1125880	polymer	chất polyme
 1125910	polka	vũ điệu polka; bài hát polka
 1125940	Portugal	Bồ Đào Nha
@@ -5765,9 +5765,9 @@
 1127420	magnitude	độ lớn; cường độ
 1127430	magnesium (Mg)	magiê (Mg)
 1127470	magnet	nam châm; thỏi nam châm
-1127480	magma	magma: dung nham; chất lỏng nóng chảy dưới lòng đất
+1127480	magma	magma; đá nóng chảy trong lòng đất
 1127500	Macedonia	Macedonia
-1127510	Massachusetts	Massachusetts: tiểu bang ở Hoa Kỳ; bang Massachusetts
+1127510	Massachusetts	Massachusetts; bang Massachusetts (Mỹ)
 1127530	Mother Goose	Bà Gà Mẹ
 1127580	Oedipus complex; sexual attraction to one's mother	Hội chứng Oedipus; sự hấp dẫn tình dục đối với mẹ mình
 1127580	being a mama's boy; having an (overly) strong attachment to one's mother	là kẻ quá phụ thuộc vào mẹ; có mối gắn bó (quá mức) mạnh mẽ với mẹ mình
@@ -5895,7 +5895,7 @@
 1130460	blender (usu. countertop)	máy xay sinh tố (thường dùng trên bàn bếp)
 1130490	micro	vi mô; nhỏ li ti
 1130510	Micronesia	Micronesia
-1130530	micron	micron là đơn vị đo kích thước; micron dùng để biểu thị độ dày mỏng
+1130530	micron	micron; micromet
 1130540	Mig (Russian aeroplane, airplane); MIG	Mig (máy bay của Nga); MIG
 1130560	(Catholic) Mass	(Lòng Công giáo) Thánh lễ
 1130570	missile	tên lửa; vũ khí tên lửa
@@ -5958,7 +5958,7 @@
 1131920	millibar	milibar
 1131930	millimeter; millimetre	milimét; mm
 1131940	millilitre; milliliter; mL	mililitre; milliliter; mL
-1131960	Milwaukee	Milwaukee: thành phố ở Hoa Kỳ; thành phố thuộc tiểu bang Wisconsin
+1131960	Milwaukee	Milwaukee (Mỹ)
 1131990	milk	sữa
 1131990	condensed milk	sữa đặc
 1131990	infant formula; formula; baby milk	sữa công thức cho trẻ sơ sinh; sữa bột; sữa cho bé
@@ -6046,7 +6046,7 @@
 1133730	metronome	đồng hồ đếm nhịp
 1133750	metropolitan	thành phố lớn; đô thị lớn
 1133760	medley relay (swimming)	chạy tiếp sức hỗn hợp (bơi lội)
-1133760	medley	tổ hợp các bản nhạc khác nhau; chương trình kết hợp nhiều tác phẩm lại với nhau
+1133760	medley	liên khúc
 1133770	medley relay (swimming)	chạy tiếp sức hỗn hợp (bơi lội)
 1133790	schedule; program; programme; course; services	thời khóa biểu; chương trình; khóa học; dịch vụ
 1133790	menu	thực đơn; danh mục món ăn
@@ -6056,7 +6056,7 @@
 1133880	memorial; testimonial; commemorative	kỷ niệm; tấm ghi ơn; vật kỷ niệm
 1133890	memorial hall	điện tưởng niệm
 1133900	memory card	thẻ nhớ
-1133920	melanin	melanin: chất sắc tố da
+1133920	melanin	melanin; hắc tố
 1133970	merry	vui vẻ; vui tươi
 1133970	(baby) mobile; nursery mobile; crib mobile	đồ chơi trên xích đu cho trẻ sơ sinh; đồ chơi trên xích đu trong phòng trẻ em; đồ chơi trên xích đu trong nôi
 1134030	advantage; benefit; merit; good point; plus	lợi thế; lợi ích; ưu điểm; điểm tốt; điểm cộng
@@ -6082,7 +6082,7 @@
 1134510	motorcycle	xe máy; mô tô
 1134520	motor show; auto show; car show	triển lãm ô tô; hội chợ xe hơi; triển lãm xe cộ
 1134580	motorization; motorisation	quá trình đưa xe cộ vào sử dụng; việc sử dụng xe cộ rộng rãi
-1134600	Mozart	Mozart: nhà soạn nhạc người Áo nổi tiếng; tác giả của nhiều tác phẩm âm nhạc vĩ đại
+1134600	Mozart	Mozart
 1134620	state (of mind); mode (e.g. work mode, study mode); frame of mind; feeling	trạng thái tâm trí; chế độ (ví dụ: chế độ làm việc, chế độ học tập); tâm thế; cảm xúc
 1134620	mode (e.g. of a machine); setting; way; manner	chế độ (ví dụ của máy móc); cài đặt; cách thức; phương thức
 1134620	mode	chế độ; phong cách
@@ -6100,7 +6100,7 @@
 1134820	pixelated obscuring in images and video, usu. for censorship	hiện tượng nhiễu pixel làm mờ hình ảnh và video, thường dùng để kiểm duyệt
 1134830	Mozambique	Mozambique
 1134910	mosque	nhà thờ Hồi giáo
-1134920	Moscow (Russia)	Москва (Nga); Москува (Nga)
+1134920	Moscow (Russia)	Mát-xcơ-va (Nga)
 1134930	moss green	màu xanh rêu; màu xanh lá mạ non
 1134960	modernism	chủ nghĩa hiện đại
 1134990	lug arm tips (on glasses); temple tips	đầu cánh tay đeo (trên kính); đầu gọng kính
@@ -6137,7 +6137,7 @@
 1135920	morgue; mortuary	phòng xác chết; nơi chứa xác người chết
 1135930	mortar	vữa xây; hồ vữa
 1135960	Moldova	Moldova
-1135970	morphine	morphine: chất morphin; thuốc giảm đau morphin
+1135970	morphine	morphin
 1135980	guinea pig (Cavia porcellus)	thú nhai lùn (Cavia porcellus)
 1135980	subject of an experiment; (human) guinea pig	đối tượng thí nghiệm; thí nghiệm con người
 1135990	Morocco	Maroc
@@ -6148,7 +6148,7 @@
 1136110	giant; influential figure; colossus	quái vật khổng lồ; nhân vật có ảnh hưởng lớn; kẻ to lớn mạnh mẽ
 1136110	monsterlike; over-demanding; bullying; overbearing; bossy	giống quái vật; đòi hỏi quá mức; bắt nạt; độc đoán; hay ra lệnh
 1136120	montage	kỹ thuật dựng phim; cảnh được ghép nối
-1136130	Montana	Montana: tiểu bang ở Hoa Kỳ; vùng đất thuộc Canada
+1136130	Montana	Montana; bang Montana (Mỹ)
 1136150	Monte Carlo (Monaco)	Monte Carlo (Monaco)
 1136220	my Paris	Paris của tôi
 1136260	yard (unit of distance)	yard (đơn vị đo khoảng cách)
@@ -6158,7 +6158,7 @@
 1136400	youth; young person	thanh niên; người trẻ
 1136400	young	trẻ tuổi; trẻ
 1136470	lamenting	than thở
-1136490	you	bạn; người kia
+1136490	you	bạn; anh; chị; cậu
 1136510	yukar (Ainu oral saga)	Yukar (truyền thuyết truyền miệng của người Ainu)
 1136520	eucalyptus	cây bạch đàn
 1136560	Yugoslavia	Nam Tư
@@ -6185,7 +6185,7 @@
 1137360	universe	vũ trụ; thế giới
 1137430	uniform	đồng phục
 1137470	urea; carbamide	urê; carbamide
-1137490	yoga	yoga: môn tu luyện thể chất và tinh thần; phương pháp thiền định
+1137490	yoga	yoga
 1137500	yoke	dây cương; yếm ngựa
 1137520	yogurt; yoghurt	sữa chua; yogurt
 1137570	Europe	Châu Âu
@@ -6234,7 +6234,7 @@
 1138690	rugby	bóng bầu dục
 1138710	racket; paddle (in table-tennis)	vợt; ván (trong bóng bàn)
 1138800	radial	đường kính; phương tiếp tuyến
-1138840	radium (Ra)	radium (Ra) là nguyên tố hóa học; Ra là ký hiệu hóa học của radium
+1138840	radium (Ra)	radi (Ra)
 1138850	radiator	bộ tản nhiệt; đồng hồ nước
 1138860	radio	đài phát thanh; radio
 1138960	radio-cassette player	máy nghe nhạc kèm đĩa cassette
@@ -6308,7 +6308,7 @@
 1140170	landing	khúc hạ cánh; nơi hạ cánh
 1140190	land	đất đai; lãnh thổ
 1140200	Landsat	vệ tinh quan sát Trái Đất
-1140220	randoseru; firm-sided leather (or synthetic leather) backpack used by elementary school children	randoseru: chiếc ba lô bằng da (hoặc da nhân tạo) có thành cứng, được học sinh tiểu học sử dụng
+1140220	randoseru; firm-sided leather (or synthetic leather) backpack used by elementary school children	cặp randoseru; cặp da cứng đeo lưng của học sinh tiểu học
 1140230	landmark	điểm mốc; dấu hiệu nhận diện
 1140240	laundry	phòng giặt đồ
 1140250	runner	người chạy bộ; vật chạy
@@ -6663,7 +6663,7 @@
 1147260	rococo	phong cách Rococo; nghệ thuật Rococo
 1147280	logo	biểu tượng thương hiệu; logo
 1147280	Logo (programming language)	Logo (ngôn ngữ lập trình)
-1147310	Los Angeles	Los Angeles: thành phố Los Angeles; thủ phủ bang California
+1147310	Los Angeles	Los Angeles (Mỹ)
 1147370	logic analyzer	bộ phân tích logic
 1147410	logic	logic; tư duy logic
 1147430	loss; waste (e.g. of time)	thiệt hại; lãng phí (ví dụ như thời gian)
@@ -6716,7 +6716,7 @@
 1148640	(formal) shirt; dress shirt; business shirt; button-up shirt	(trang trọng) áo sơ mi; áo sơ mi lịch sự; áo sơ mi dành cho công sở; áo sơ mi có cúc
 1148650	wise	khôn ngoan; sáng suốt
 1148660	wide	rộng lớn; rộng rãi
-1148660	quinella place; bet on two horses to finish in the top three	quinella: cách đặt cược cho hai con ngựa vào top ba
+1148660	quinella place; bet on two horses to finish in the top three	cược hai con ngựa cùng về trong ba hạng đầu
 1148670	infotainment television program; TV gossip show; (tabloid) talk show; talk show featuring discussion of current news, etc.	chương trình truyền hình giải trí thông tin; chương trình tin đồn trên truyền hình; chương trình talkshow dạng báo lá cải; talkshow thảo luận về các tin tức hiện tại, v.v
 1148700	windshield wiper; windscreen wiper	bộ lau kính chắn gió; dụng cụ lau kính xe hơi
 1148760	wire rope	dây thừng dây kim loại
@@ -6734,7 +6734,7 @@
 1149020	Washington (US state)	Washington (tiểu bang Hoa Kỳ)
 1149020	Washington, D.C. (United States)	Washington, D.C. (Hoa Kỳ)
 1149060	wax (esp. for polishing)	sáp (đặc biệt dùng để đánh bóng)
-1149070	watt	watt là đơn vị đo công suất; watt còn được dùng để chỉ công suất điện năng
+1149070	watt	oát (đơn vị công suất)
 1149090	badge (sewn on clothing); embroidered badge; emblem	huy hiệu (được may lên quần áo); huy hiệu thêu; biểu tượng
 1149090	sticker (with illustrated design)	tem dán (có họa tiết minh họa)
 1149110	wallaby	thú wallaby
@@ -6835,7 +6835,7 @@
 1152660	onigiri; rice ball	onigiri; bánh gạo
 1152660	handful; fistful	một nắm tay; một nắm đấm
 1152660	handle; grip; knob	cầm nắm; nắm giữ; tay cầm
-1152680	nigirizushi; hand-pressed vinegared rice topped with seafood	nigirizushi: cơm được ấn bằng tay, phủ nước tương và ăn kèm hải sản
+1152680	nigirizushi; hand-pressed vinegared rice topped with seafood	nigirizushi; cơm trộn giấm nắm tay, phủ hải sản lên trên
 1152700	to grasp tightly	nắm chặt; siết chặt
 1152720	to make (nigirizushi, rice ball, etc.); to form (with one's hands); to press into shape; to mold; to mould	tạo ra (cơm nắm, bánh cơm nắm, v.v.); tạo hình bằng tay; ấn cho thành hình dạng; tạo mẫu; đúc khuôn
 1152720	to clasp; to grasp; to grip; to clutch	nắm lấy; bắt lấy; siết chặt; ôm chặt
@@ -7741,9 +7741,9 @@
 1172100	rainy weather	thời tiết mưa
 1172140	(amount of) rainfall	lượng mưa
 1172160	roof leak	nứt mái
-1172250	the Ox (second sign of the Chinese zodiac)	Con Trâu (chòm sao thứ hai trong vòng hoàng đạo Trung Quốc)
+1172250	the Ox (second sign of the Chinese zodiac)	Sửu (con giáp thứ hai)
 1172250	twelfth month of the lunar calendar	tháng mười hai theo lịch âm
-1172250	hour of the Ox (around 2am, 1-3am, or 2-4am)	giờ Tuất (khoảng 2 giờ sáng, 1–3 giờ sáng hoặc 2–4 giờ sáng)
+1172250	hour of the Ox (around 2am, 1-3am, or 2-4am)	giờ Sửu (khoảng 2 giờ sáng, 1–3 giờ sáng hoặc 2–4 giờ sáng)
 1172250	north-northeast	bắc; đông bắc
 1172310	whirlpool; swirl; eddy; vortex; maelstrom	vòng xoáy nước; dòng xoáy; vòng xoáy nhỏ; xoáy nước; cơn lốc nước
 1172320	spiral (shape, pattern)	hình xoắn ốc; mẫu hình xoắn ốc
@@ -8196,7 +8196,7 @@
 1182030	yellow	màu vàng
 1182060	egg yolk	phần lòng đỏ trứng
 1182500	open sea	biển mở
-1182500	Okinawa	Okinawa: quần đảo Okinawa; đảo Okinawa
+1182500	Okinawa	Okinawa
 1182580	Okinawa (city, prefecture)	Okinawa (thành phố, tỉnh)
 1182610	Amur silvergrass (Miscanthus sacchariflorus)	Cỏ bạc Amur (Miscanthus sacchariflorus)
 1182620	hundred million; 100,000,000; 10^8	một trăm triệu; 100.000.000; 10^8
@@ -8623,7 +8623,7 @@
 1193180	classical Japanese poem (esp. tanka)	thơ cổ điển Nhật Bản (đặc biệt là tanka)
 1193180	modern poetry	thơ hiện đại
 1193250	melody; tune; song	giai điệu; bản nhạc; bài hát
-1193260	opera	vở opera
+1193260	opera	opera; nhạc kịch
 1193280	song lyrics; words of a song; libretto	lời bài hát; từ ngữ trong bài hát; kịch bản ca khúc
 1193290	singer	ca sĩ
 1193300	collection of waka poems; anthology	tuyển tập thơ waka; tập thơ
@@ -8776,7 +8776,7 @@
 1196540	mosquito	muỗi
 1196570	(not) readily; (not) right away; (not) immediately	không dễ dàng; không ngay lập tức; không tức thì
 1196570	suddenly; abruptly; unexpectedly	đột nhiên; bất chợt; không ngờ
-1196670	you	bạn; người kia
+1196670	you	bạn; anh; chị; cậu
 1196670	I; me	tôi; bản thân tôi
 1196670	oneself	bản thân mình
 1196670	prefix indicating familiarity or contempt	tiền tố thể hiện sự thân mật hoặc khinh thường
@@ -10326,7 +10326,7 @@
 1223530	valuable article; valuables	đồ quý giá; tài sản có giá trị
 1223550	nobility; aristocracy; peerage	giới quý tộc; tầng lớp quý tộc; dòng dõi quý tộc
 1223590	noble visitor	khách quý
-1223615	you	bạn; người kia
+1223615	you	bạn; anh; chị; cậu
 1223615	dear; honey	em yêu; anh yêu
 1223640	to get up; to rise; to blaze up (fire)	đứng dậy; nổi lên; bùng cháy
 1223640	to wake up; to be awake; to stay awake	thức dậy; tỉnh táo; thức suốt
@@ -11424,7 +11424,7 @@
 1245610	empty conveyance; empty taxi; free taxi	phương tiện không người; taxi trống; taxi miễn phí
 1245610	having spaces available (of a parking lot)	có chỗ trống (trong bãi đậu xe)
 1245620	being empty-handed; having nothing in one's hands	không cầm gì trong tay; không có vật gì trong tay
-1245620	karate	karate: môn võ thuật dùng tay trống; môn võ Karate
+1245620	karate	karate; võ karate
 1245650	air-raid	cuộc oanh tạc bằng không quân
 1245690	vacancy; vacant post	chỗ trống; vị trí trống
 1245690	empty seat; unoccupied seat	chỗ ngồi trống; chỗ ngồi chưa có người ngồi
@@ -11670,7 +11670,7 @@
 1251030	close (evolutionary) relationship	mối quan hệ gần gũi (về tiến hóa)
 1251070	genealogy; lineage; family tree; pedigree	dòng dõi; gia phả; sơ đồ gia tộc; tiểu sử gia đình
 1251080	series; sequence; system; succession	chuỗi; trình tự; hệ thống; chuỗi kế tiếp
-1251080	keiretsu (group); conglomeration of businesses linked by cross-shareholdings	keiretsu: nhóm doanh nghiệp; tập đoàn gồm nhiều doanh nghiệp liên kết với nhau thông qua việc sở hữu cổ phần lẫn nhau
+1251080	keiretsu (group); conglomeration of businesses linked by cross-shareholdings	keiretsu; tập đoàn gồm các công ty sở hữu cổ phần của nhau
 1251080	affiliated; subsidiary	thuộc sở hữu của; chi nhánh
 1251100	to pass (of time); to elapse	trôi qua (thời gian); hết đi
 1251110	to experience; to go through; to undergo	trải qua; trải qua một sự việc nào đó; chịu đựng
@@ -12167,7 +12167,7 @@
 1259490	to know thoroughly; to obtain a deep understanding of	nắm rõ một cách chi tiết; hiểu sâu sắc về
 1259500	unsightly; ugly; unseemly; indecent; deplorable; disgraceful; shameful	xấu xí; kỳ quặc; không đứng đắn; tục tĩu; đáng thương; đáng xấu hổ
 1259550	correspondence; balance	sự tương ứng; sự cân bằng
-1259550	miai; two different options such that if one player takes one, the other player can take the other	miai: Có hai lựa chọn khác nhau; nếu một người chơi chọn một lựa chọn nào đó, người chơi còn lại có thể chọn lựa chọn còn lại
+1259550	miai; two different options such that if one player takes one, the other player can take the other	miai; hai nước đi tương đương, người này chọn một thì người kia chọn nước còn lại (cờ vây)
 1259550	(formal) meeting with a view to marriage; interview with a prospective spouse	(giống trang trọng) cuộc gặp nhằm mục đích kết hôn; buổi gặp gỡ với người bạn đời tiềm năng
 1259570	to postpone; to put off; to withhold; to abandon	hoãn lại; trì hoãn; giữ lại; bỏ qua
 1259570	to exchange glances; to look at each other	trao nhau ánh mắt; nhìn nhau
@@ -12560,7 +12560,7 @@
 1266840	solitary island; isolated island	đảo hoang vắng; đảo cô lập
 1266850	solitude; loneliness; isolation	sự cô đơn; cảm giác cô độc; sự tách biệt
 1266860	isolation; being alone; being friendless	cô lập; ở một mình; không có bạn bè
-1266890	you	mình; ta
+1266890	you	bạn; anh; chị; cậu
 1266890	by oneself (itself, etc.)	một mình; tự mình
 1266890	oneself (itself, etc.)	bản thân mình; chính nó
 1266890	I; me	tôi; bản thân tôi
@@ -12602,11 +12602,11 @@
 1267310	lake; lake water	hồ; nước hồ
 1267320	lakeside; lakeshore; lakefront	bên hồ; bờ hồ; mặt hồ
 1267340	light brown; golden brown	màu nâu nhạt; màu nâu vàng
-1267340	fox (esp. the red fox, Vulpes vulpes)	chó sói (đặc biệt là chó sói đỏ, Vulpes vulpes)
-1267340	fox (i.e. a sly person)	thỏ cáo (tức người xảo quyệt)
+1267340	fox (esp. the red fox, Vulpes vulpes)	cáo; con cáo (nhất là cáo đỏ, Vulpes vulpes)
+1267340	fox (i.e. a sly person)	cáo già (người xảo quyệt)
 1267340	soba or udon topped with deep-fried tofu	mì soba hoặc mì udon ăn kèm đậu phụ chiên
 1267400	paste; glue	hồ; keo dán
-1267400	clothing starch	bột ngâm quần áo
+1267400	clothing starch	hồ quần áo
 1267440	hakama; pleated skirt or loose-legged trousers worn over a kimono mainly on ceremonial occasions	hakama; váy xếp nếp hoặc quần ống rộng mặc lên trên kimono, chủ yếu dùng trong các dịp lễ nghi
 1267440	(leaf) sheath	vỏ bao lá
 1267440	(sake bottle) stand	giá đựng chai rượu sake
@@ -12620,7 +12620,7 @@
 1267610	tiger (Panthera tigris)	hổ (Panthera tigris)
 1267610	drunkard; drunk; sot	kẻ nghiện rượu; say rượu; kẻ mê rượu
 1267740	pride; boast; credit (to)	niềm tự hào; sự khoe khoang; công lao
-1267760	to boast of; to be proud of; to take pride in	khoe khoang về; tự hào về; tự hỏi về
+1267760	to boast of; to be proud of; to take pride in	khoe khoang về; tự hào về
 1267770	flaunting; showing off; display (of power, wealth, etc.); ostentation	khoe khoang; phô trương; thể hiện (sức mạnh, của cải, v.v.); phô trương quá mức
 1267790	exaggeration; hyperbole	sự phóng đại; lời nói quá đà
 1267820	exaggeration	phóng đại
@@ -12663,10 +12663,10 @@
 1268830	compatible (e.g. PC)	tương thích (ví dụ: PC)
 1268870	mutual aid; cooperation; benefit	sự giúp đỡ lẫn nhau; sự hợp tác; lợi ích
 1268920	election by mutual vote; election from within a committee (party, etc.); internal vote	bầu cử bằng phiếu bầu lẫn nhau; bầu cử từ trong nội bộ ủy ban (đảng, v.v.); phiếu bầu nội bộ
-1268970	hour of the Horse (around noon, 11am-1pm, or 12 noon-2pm)	giờ Ngựa (khoảng buổi trưa, từ 11 giờ sáng đến 1 giờ chiều, hoặc từ 12 giờ trưa đến 2 giờ chiều)
+1268970	hour of the Horse (around noon, 11am-1pm, or 12 noon-2pm)	giờ Ngọ (khoảng giữa trưa, 11 giờ đến 13 giờ, hoặc 12 giờ đến 14 giờ)
 1268970	south	phía nam
 1268970	fifth month of the lunar calendar	tháng năm theo lịch âm
-1268970	the Horse (seventh sign of the Chinese zodiac)	con Ngựa (chòm sao thứ bảy trong vòng hoàng đạo Trung Quốc)
+1268970	the Horse (seventh sign of the Chinese zodiac)	Ngọ (con giáp thứ bảy)
 1268990	afternoon; p.m.	buổi chiều; chiều tối
 1269060	morning; a.m.	buổi sáng; giờ sáng
 1269070	in the morning; during the morning	buổi sáng; trong thời gian buổi sáng
@@ -12705,7 +12705,7 @@
 1269620	(theatrical) assistant; prompter	trợ lý sân khấu; người hỗ trợ đọc kịch bản
 1269640	back-facing; backwards	quay lưng; hướng về phía sau
 1269640	backward-looking; retrogressive; reactionary; retrospective; negative	nhìn về quá khứ; lạc hậu; phản động; nhìn lại quá khứ; tiêu cực
-1269650	second wife	vợ lẽ
+1269650	second wife	vợ hai (cưới sau khi vợ trước mất hoặc ly hôn)
 1269690	settlement (of a matter); sorting out; winding up (affairs); dealing with the aftermath	giải quyết vấn đề; sắp xếp lại; hoàn tất công việc; xử lý hậu quả
 1269690	cleaning up afterwards; tidying up (when finished)	dọn dẹp sau khi xong việc; sắp xếp gọn gàng khi kết thúc
 1269720	successor; descendant	người kế vị; hậu duệ
@@ -14180,7 +14180,7 @@
 1297240	work (e.g. of art); piece; production	tác phẩm (ví dụ như tác phẩm nghệ thuật); món đồ; sản phẩm
 1297240	technique	kỹ thuật
 1297240	harvest; crop; yield; cultivation; tillage	thu hoạch; mùa màng; năng suất; trồng trọt; cày cấy
-1297250	sashimi	sashimi: thịt sống; cá sống
+1297250	sashimi	sashimi; gỏi cá sống
 1297250	making; producing; manufacturing; building; construction; make; structure	tạo ra; sản xuất; chế tạo; xây dựng; thi công; tạo nên; cấu trúc
 1297250	appearance (attire, make-up, etc.)	trang phục (quần áo, trang điểm, v.v.)
 1297250	build; physique	xây dựng; thể hình
@@ -14658,10 +14658,10 @@
 1307770	child; kid; teenager; youngster; young (non-adult) person	trẻ em; đứa trẻ; thiếu niên; người trẻ; người chưa trưởng thành
 1307770	(one's) child; offspring	con cái; hậu duệ
 1307770	young woman	phụ nữ trẻ
-1307780	hour of the Rat (around midnight, 11pm to 1am, or 12 midnight to 2am)	giờ Chuột (khoảng nửa đêm, từ 23 giờ đến 1 giờ sáng, hoặc từ 0 giờ đến 2 giờ sáng)
+1307780	hour of the Rat (around midnight, 11pm to 1am, or 12 midnight to 2am)	giờ Tý (khoảng nửa đêm, từ 23 giờ đến 1 giờ sáng, hoặc từ 0 giờ đến 2 giờ sáng)
 1307780	north	phía bắc
 1307780	eleventh month of the lunar calendar	tháng mười một theo lịch âm
-1307780	the Rat (first sign of the Chinese zodiac)	Con Chuột (chòm sao đầu tiên trong vòng hoàng đạo Trung Quốc)
+1307780	the Rat (first sign of the Chinese zodiac)	Tý (con giáp thứ nhất)
 1307790	child rearing; child raising; raising children; parenting	nuôi dạy trẻ em; chăm sóc trẻ nhỏ; việc nuôi con; vai trò làm cha mẹ
 1307820	subsidiary (company)	công ty con
 1307830	womb; uterus	tử cung; dạ con
@@ -15262,7 +15262,7 @@
 1318580	one's own expense; out-of-pocket expense	chi phí tự bỏ ra; chi phí phải tự trả
 1318590	one's own handwriting; autograph; holograph	chữ viết tay của bản thân; chữ ký tay; bản thảo viết tay
 1318600	pride; self-confidence; thinking highly of oneself; being proud of one's abilities or achievements	tự hào; tự tin; coi trọng bản thân; tự hài lòng về khả năng hoặc thành tựu của mình
-1318610	you	bạn; mình
+1318610	you	bạn; anh; chị; cậu
 1318610	myself; yourself; oneself; himself; herself	bản thân tôi; bản thân bạn; bản thân người đó; bản thân anh ấy; bản thân cô ấy
 1318610	I; me	tôi; bản thân tôi
 1318620	oneself; myself	bản thân; chính mình
@@ -16230,7 +16230,7 @@
 1335340	subordination; dependency	sự phụ thuộc; sự tùy thuộc
 1335400	traditional; conventional; usual; existing	truyền thống; thông thường; thông lệ; hiện có
 1335400	up to now; so far	cho đến nay; cho tới bây giờ
-1335440	judo	judo: môn võ thuật sử dụng kỹ thuật ném và hất để đánh bại đối thủ
+1335440	judo	judo; nhu đạo
 1335480	calisthenics	tập thể dục dụng cụ
 1335480	flexible; lithe; soft; pliable	dễ uốn; linh hoạt; mềm mại; dẻo dai
 1335510	gentle; mild; meek; tender	dịu dàng; nhẹ nhàng; hiền lành; dịu dể
@@ -17736,8 +17736,8 @@
 1362810	late at night	vào khuya
 1362820	west-southwest	tây-nam tây; tây nam
 1362820	7th month of the lunar calendar	tháng 7 âm lịch
-1362820	the Monkey (ninth sign of the Chinese zodiac)	Con khỉ (chòm sao thứ chín trong vòng hoàng đạo Trung Quốc)
-1362820	hour of the Monkey (around 4pm, 3-5pm, or 4-6pm)	giờ Khỉ (khoảng 4 giờ chiều, 3–5 giờ chiều hoặc 4–6 giờ chiều)
+1362820	the Monkey (ninth sign of the Chinese zodiac)	Thân (con giáp thứ chín)
+1362820	hour of the Monkey (around 4pm, 3-5pm, or 4-6pm)	giờ Thân (khoảng 4 giờ chiều, 3–5 giờ chiều hoặc 4–6 giờ chiều)
 1362890	to apply for; to make an application; to propose (marriage); to offer (mediation); to make an overture (of peace); to challenge; to lodge (objections); to request (an interview); to subscribe for; to book; to reserve	nộp đơn xin; đăng ký; cầu hôn; đề nghị trung gian; đưa ra lời đề nghị hòa bình; thách thức; nêu ý kiến phản đối; yêu cầu được phỏng vấn; đăng ký mua; đặt chỗ; dành chỗ
 1362920	proposal; offer; request; application	đề nghị; lời đề nghị; yêu cầu; đơn xin
 1362930	to offer; to propose; to suggest; to put forward; to request; to ask (for); to apply (for); to report (to); to notify	đề nghị; trình lên; gợi ý; yêu cầu; xin; nộp đơn; báo cáo; thông báo
@@ -18189,7 +18189,7 @@
 1371730	Mercury (planet)	Sao Thủy (hành tinh)
 1371750	daffodil (esp. Narcissus tazetta var. chinensis); narcissus	hoa thủy tiên (đặc biệt là Narcissus tazetta var. chinensis); hoa narcissus
 1371760	washing with water; rinsing; flushing	rửa bằng nước; xả nước; vệ sinh bằng nước
-1371780	hydrogen (H)	hydrogen (H): hiđro; khí hiđro
+1371780	hydrogen (H)	hiđro (H)
 1371800	water tank; cistern	bể nước; bồn chứa nước
 1371800	fish tank; aquarium	bể cá; thủy cung
 1371810	inflation (of budget, claim, etc.); padding	tăng giá (ngân sách, khoản yêu cầu, v.v.); bổ sung không cần thiết
@@ -20691,8 +20691,8 @@
 1416280	Bodhidharma	Đạt Ma
 1416280	prostitute	gái mại dâm
 1416280	daruma; tumbling doll; round, red-painted good-luck doll in the shape of Bodhidharma, with a blank eye to be completed when a person's wish is granted	daruma; con búp bê lăn; búp bê hình Phật Đà La Mã, tròn, được sơn màu đỏ, có mắt trống để người ta vẽ tiếp khi ước nguyện được thực hiện
-1416290	hour of the Dragon (around 8am, 7-9am, or 8-10am)	giờ Rồng (khoảng 8 giờ sáng, 7–9 giờ sáng hoặc 8–10 giờ sáng)
-1416290	the Dragon (fifth sign of the Chinese zodiac)	Rồng (chòm sao thứ năm trong vòng hoàng đạo Trung Quốc)
+1416290	hour of the Dragon (around 8am, 7-9am, or 8-10am)	giờ Thìn (khoảng 8 giờ sáng, 7–9 giờ sáng hoặc 8–10 giờ sáng)
+1416290	the Dragon (fifth sign of the Chinese zodiac)	Thìn (con giáp thứ năm)
 1416290	east-southeast	đông-nam đông; đông nam
 1416290	third month of the lunar calendar	tháng thứ ba của lịch âm
 1416340	to take (by force); to take away; to snatch; to steal; to rob (someone) of; to dispossess of; to deprive of; to usurp	chiếm lấy (bằng vũ lực); lấy đi; giật mất; trộm cắp; tước đoạt của ai đó; tách khỏi; tước bỏ; chiếm đoạt một cách trái phép
@@ -21149,7 +21149,7 @@
 1423480	centralized authoritarian rule; centralised authoritarian rule	chế độ độc tài tập trung; chế độ quân chủ chuyên chế tập trung
 1423550	Central Europe	Châu Âu trung tâm
 1423560	Chinese food	đồ ăn Trung Quốc
-1423560	China	Trung Quốc; nước Trung Quốc
+1423560	China	Trung Quốc
 1423570	Chinatown	khu phố người Hoa
 1423580	People's Republic of China	Cộng hòa Nhân dân Trung Hoa
 1423600	Chinese cooking; Chinese food	Ẩm thực Trung Quốc; thức ăn Trung Quốc
@@ -21182,7 +21182,7 @@
 1424150	used; second-hand; old	đã qua sử dụng; cũ; đã cũ
 1424170	used car; secondhand car	xe cũ; xe đã qua sử dụng
 1424270	Chūgoku region (western part of Honshu comprising the prefectures of Okayama, Hiroshima, Yamaguchi, Tottori and Shimane)	vùng Chūgoku (phần phía tây của đảo Honshu, bao gồm các tỉnh Okayama, Hiroshima, Yamaguchi, Tottori và Shimane)
-1424270	China	Trung Quốc; Nhà nước Trung Hoa
+1424270	China	Trung Quốc
 1424270	province of the second lowest rank (under the ritsuryō system)	tỉnh thuộc cấp bậc thứ hai thấp nhất (dưới hệ thống ritsuryō)
 1424270	central part of a country; main region	phần trung tâm của một quốc gia; vùng chính yếu
 1424290	Chinese (language)	tiếng Trung Quốc
@@ -21384,7 +21384,7 @@
 1428390	breakfast	bữa sáng
 1428410	late riser; person who is bad at getting up in the morning	người thường dậy muộn; người kém khả năng dậy sáng
 1428410	sleeping late in the morning; sleeping in; lie-in; oversleeping	ngủ muộn vào buổi sáng; ngủ nướng; thức dậy muộn; ngủ quá giờ
-1428420	Korea	Triều Tiên
+1428420	Korea	Hàn Quốc; Triều Tiên
 1428450	Korean peninsula	bán đảo Triều Tiên
 1428470	Democratic People's Republic of Korea (North Korea); DPRK	Cộng hòa Dân chủ Nhân dân Triều Tiên (Bắc Triều Tiên); DPRK
 1428500	morning sun	mặt trời buổi sáng
@@ -22443,7 +22443,7 @@
 1447590	Tōkai region (of Honshu; incl. Aichi, Shizuoka, Mie and southern Gifu prefectures)	vùng Tōkai (trên đảo Honshu; bao gồm các tỉnh Aichi, Shizuoka, Mie và phía nam tỉnh Gifu)
 1447590	eastern sea	biển phía đông
 1447670	crown prince	thái tử
-1447690	Tokyo	Tokyo: thủ đô của Nhật Bản; thành phố lớn nhất Nhật Bản
+1447690	Tokyo	Tokyo
 1447780	east longitude	kinh độ đông
 1447790	east entrance; east exit	lối vào phía đông; lối ra phía đông
 1447910	east and west	đông và tây
@@ -22999,12 +22999,12 @@
 1457210	to report; to notify; to file notice (to the authorities); to give notice; to register	báo cáo; thông báo; nộp đơn báo cáo (cho cơ quan chức năng); gửi thông báo; đăng ký
 1457210	to deliver; to forward; to send	giao nộp; chuyển tiếp; gửi đi
 1457240	report; notification	báo cáo; thông báo
-1457270	hour of the Tiger (around 4am, 3-5am, or 4-6am)	giờ Hổ (khoảng 4 giờ sáng, 3–5 giờ sáng hoặc 4–6 giờ sáng)
-1457270	the Tiger (third sign of the Chinese zodiac)	con Hổ (con vật thứ ba trong vòng hoàng đạo Trung Quốc)
+1457270	hour of the Tiger (around 4am, 3-5am, or 4-6am)	giờ Dần (khoảng 4 giờ sáng, 3–5 giờ sáng hoặc 4–6 giờ sáng)
+1457270	the Tiger (third sign of the Chinese zodiac)	Dần (con giáp thứ ba)
 1457270	east-northeast	đông bắc; đông đông bắc
 1457270	first month of the lunar calendar	tháng đầu tiên của lịch âm
-1457290	the Rooster (tenth sign of the Chinese zodiac); the Cock; the Chicken; the Bird	Gà trống (dấu thứ mười trong vòng hoàng đạo Trung Quốc); con gà trống; con gà; loài chim
-1457290	hour of the Rooster (around 6pm, 5-7pm, or 6-8pm)	giờ Gà (khoảng 6 giờ tối, 5–7 giờ tối hoặc 6–8 giờ tối)
+1457290	the Rooster (tenth sign of the Chinese zodiac); the Cock; the Chicken; the Bird	Dậu (con giáp thứ mười)
+1457290	hour of the Rooster (around 6pm, 5-7pm, or 6-8pm)	giờ Dậu (khoảng 6 giờ tối, 5–7 giờ tối hoặc 6–8 giờ tối)
 1457290	west	tây
 1457290	eight month of the lunar calendar	tháng tám theo lịch âm
 1457320	ton (esp. a metric ton, i.e. 1000 kg); tonne	tấn (đặc biệt là tấn mét, tức 1000 kg); tấn
@@ -23839,7 +23839,7 @@
 1474380	to peel off; to come off; to be taken off	bóc ra; tách ra; được gỡ bỏ
 1474390	to peel off; to come off; to flake off; to be worn off	bóc ra; tách ra; rụng thành từng mảnh; mòn đi
 1474390	to fade; to discolor; to discolour	phai màu; biến màu; mất màu ban đầu
-1474440	sukiyaki; thin slices of beef, cooked with various vegetables in a table-top cast-iron pan	sukiyaki: những lát thịt bò mỏng, được nấu cùng nhiều loại rau củ trong chảo sắt dùng trên bàn ăn
+1474440	sukiyaki; thin slices of beef, cooked with various vegetables in a table-top cast-iron pan	sukiyaki; lẩu thịt bò thái mỏng nấu với rau trong chảo gang
 1474530	charity; benevolence; philanthropy; (love for) humanity; fraternity; brotherhood; brotherly love; love of fellow man	lòng từ thiện; sự nhân từ; tinh thần nhân đạo; tình yêu dành cho loài người; tinh thần đoàn kết; tình anh em; tình yêu thương giữa mọi người
 1474580	erudition; extensive learning	kiến thức sâu rộng; hiểu biết uyên thâm
 1474620	expert; learned person	chuyên gia; người có học thức cao
@@ -24131,7 +24131,7 @@
 1479640	remnant; fragment; incomplete set; incompleteness	phần còn lại; mảnh vụn; bộ phận chưa đủ; tính chưa hoàn chỉnh
 1479650	half price	giá bán là một nửa
 1479770	peninsula	đảo ngập nước; bán đảo
-1479770	Korea	bán đảo Triều Tiên
+1479770	Korea	Hàn Quốc; Triều Tiên
 1479790	semiconductor	vật liệu bán dẫn
 1479890	half	một nửa; nửa phần
 1479920	(but) at the same time; on the other hand; then again; and yet	nhưng đồng thời; mặt khác; thế nhưng; tuy nhiên
@@ -24277,7 +24277,7 @@
 1483040	denial; negation; repudiation; disapproval	phủ nhận; chối bỏ; từ chối; bác bỏ
 1483050	princess; Her Royal Highness	công chúa; Bệ hạ
 1483060	to protect (someone); to look after (e.g. an injured leg); to defend; to cover for; to stand up for; to stick up for	bảo vệ (ai đó); chăm sóc (ví dụ: chân bị thương); bảo vệ, phòng thủ; che giấu; bênh vực; đứng ra bảo vệ
-1483070	you	anh ấy
+1483070	you	bạn; anh; chị; cậu
 1483070	he; him	anh ấy; người đó
 1483070	boyfriend	bạn trai
 1483090	they; them	họ; bọn họ
@@ -24288,7 +24288,7 @@
 1483140	boyfriend	bạn trai
 1483140	he; him	anh ấy; người đó
 1483150	girlfriend	bạn gái
-1483150	you	anh ấy; cậu ấy
+1483150	you	bạn; anh; chị; cậu
 1483150	she; her	cô ấy; của cô ấy
 1483160	that; that one; that thing	kẻ đó; thứ đó
 1483160	he; she; that guy	hắn; cậu ta; người kia
@@ -24661,7 +24661,7 @@
 1490710	riverbank; riverside	bờ sông; bên bờ sông
 1490710	beach; seashore	bãi biển; bờ biển
 1490710	captured pieces; captured stones	quân bị bắt; hòn đá bị bắt
-1490710	Yokohama	Yokohama: bến cảng ở Nhật Bản; thành phố lớn tại Nhật Bản
+1490710	Yokohama	Yokohama
 1490720	beach; foreshore	bãi biển; bờ biển
 1490740	lacking (quantity and quality-wise); poor; scanty; skimpy; slight; inadequate	thiếu thốn về số lượng và chất lượng; nghèo khó; ít ỏi; khiêm tốn; yếu kém; chưa đủ
 1490740	poor; needy	nghèo; thiếu thốn
@@ -25318,7 +25318,7 @@
 1504760	splurge; spending extravagantly (on); treating oneself (to)	chi tiêu phung phí; tiêu xài một cách hoang phí; tự thưởng cho bản thân
 1504760	strenuous efforts; exerting oneself; stirring oneself up; spurt	nỗ lực gian khổ; cố gắng hết sức; tự thúc đẩy bản thân; bứt phá
 1504770	flour; meal; powder; dust	bột mì; bột; bột mịn; bụi
-1504770	heroin	heroin: ma túy dạng bột
+1504770	heroin	heroin
 1504780	milk powder	sữa bột
 1504780	baby formula; infant formula; formula; baby milk	sữa bột trẻ sơ sinh; sữa công thức cho trẻ nhỏ; sữa bột; sữa dành cho trẻ sơ sinh
 1504800	reducing to pieces; crushing; smashing; demolishing	đập vụn thành từng mảnh; nghiền nát; phá hủy; phá bỏ
@@ -26110,7 +26110,7 @@
 1520750	Northern Europe; Nordic countries; Scandinavia	Bắc Âu; các nước Bắc Âu; Scandinavia
 1520800	North Sea	Biển Bắc
 1520800	northern sea	biển phía Bắc
-1520800	Hokkaido	Hokkaido: Hokkaido; đảo Hokkaido
+1520800	Hokkaido	Hokkaido
 1520810	Hokkaido (island, prefectural-level administrative unit)	Hokkaido (đảo, đơn vị hành chính cấp tỉnh)
 1520820	Director General of Hokkaido Development Agency	Tổng giám đốc Cơ quan Phát triển Hokkaido
 1520860	Beijing (China); Peking	Bắc Kinh (Trung Quốc); Bắc Kinh
@@ -26129,7 +26129,7 @@
 1521310	the north; northward; northern direction	phương Bắc; hướng Bắc; hướng về phía Bắc
 1521310	northern part (e.g. of a country); northern district	phần phía bắc (ví dụ của một quốc gia); khu vực phía bắc
 1521370	Hokuriku region (of Honshu; incl. Niigata, Toyama, Ishikawa and Fukui prefectures)	vùng Hokuriku (trên đảo Honshu; bao gồm các tỉnh Niigata, Toyama, Ishikawa và Fukui)
-1521400	you	em
+1521400	you	bạn; anh; chị; cậu
 1521400	manservant	người hầu nam
 1521400	I; me	tôi; bản thân tôi
 1521410	we; us	chúng tôi; bọn tôi
@@ -26454,8 +26454,8 @@
 1527050	miso soup	súp miso
 1527070	friend; ally; supporter	bạn bè; đồng minh; người ủng hộ
 1527070	taking sides (with); supporting; standing by; backing up	chọn phe; ủng hộ; đứng về phía; hỗ trợ
-1527090	hour of the Sheep (around 2pm, 1-3pm, or 2-4pm)	giờ Dê (khoảng 2 giờ chiều, 1–3 giờ chiều, hoặc 2–4 giờ chiều)
-1527090	the Sheep (eighth sign of the Chinese zodiac); the Ram; the Goat	Con cừu (dấu thứ tám trong vòng hoàng đạo Trung Quốc); con dê đực; con dê núi
+1527090	hour of the Sheep (around 2pm, 1-3pm, or 2-4pm)	giờ Mùi (khoảng 2 giờ chiều, 1–3 giờ chiều, hoặc 2–4 giờ chiều)
+1527090	the Sheep (eighth sign of the Chinese zodiac); the Ram; the Goat	Mùi (con giáp thứ tám)
 1527090	south-southwest	nam-nam tây; tây nam
 1527110	still; as yet; only	vẫn; chưa; mới chỉ
 1527110	(not) yet	chưa
@@ -26496,10 +26496,10 @@
 1528150	charm; fascination; glamour; glamor; attraction; appeal	sức hút; sự quyến rũ; vẻ đẹp quyến rũ; sức hấp dẫn; điểm hấp dẫn
 1528160	charming; fascinating; attractive	hấp dẫn; quyến rũ; có sức hút
 1528170	fascination; captivation; charm; lure; allurement	sự quyến rũ; sự mê hoặc; vẻ đẹp quyến rũ; sự dụ dỗ; mánh khóe quyến rũ
-1528180	the Snake (sixth sign of the Chinese zodiac); the Serpent	con Rắn (chỉ con vật thứ sáu trong vòng hoàng đạo Trung Quốc); con rắn
+1528180	the Snake (sixth sign of the Chinese zodiac); the Serpent	Tỵ (con giáp thứ sáu)
 1528180	fourth month of the lunar calendar	tháng thứ tư của lịch âm
 1528180	south-southeast	nam; đông nam
-1528180	hour of the Snake (around 10am, 9-11am, or 10am-12 noon)	giờ Rắn (khoảng 10 giờ sáng, từ 9–11 giờ sáng, hoặc từ 10 giờ sáng đến 12 giờ trưa)
+1528180	hour of the Snake (around 10am, 9-11am, or 10am-12 noon)	giờ Tỵ (khoảng 10 giờ sáng, từ 9–11 giờ sáng, hoặc từ 10 giờ sáng đến 12 giờ trưa)
 1528240	stowing away; smuggling oneself; clandestine travel abroad	lén lút lên tàu; tự ý buôn lậu bản thân; đi ra nước ngoài một cách bí mật
 1528260	secret room	phòng bí mật
 1528260	locked room	phòng bị khóa
@@ -28574,7 +28574,7 @@
 1566735	to loiter; to hang around; to wander around; to prowl; to roam	đi lang thang; ở lại một chỗ không làm gì; đi quanh quẩn; rình rập; lang thang khắp nơi
 1566740	surmise (about someone's feelings); guess; conjecture	đoán suy cảm xúc của người khác; đoán mò; suy đoán
 1566740	(showing) deference (to); consideration (of someone's wishes); servility	thể hiện sự kính trọng đối với; cân nhắc nguyện vọng của người khác; sự nịnh hót
-1567040	the Dog (eleventh sign of the Chinese zodiac)	Con Chó (chòm sao thứ mười một trong vòng hoàng đạo Trung Quốc)
+1567040	the Dog (eleventh sign of the Chinese zodiac)	Tuất (con giáp thứ mười một)
 1567040	hour of the Dog (around 8pm, 7-9pm, or 8-10pm)	giờ Tuất (khoảng 8 giờ tối, 7–9 giờ tối hoặc 8–10 giờ tối)
 1567040	west-northwest	tây-bắc tây; tây bắc
 1567040	ninth month of the lunar calendar	tháng chín theo lịch âm
@@ -28731,7 +28731,7 @@
 1575730	(verbal) abuse; speaking ill of people; bad-mouthing; name-calling; slander; abusive language; insulting remarks	(như động từ) xúc phạm; nói xấu người khác; chê bai; mắng nhiếc; bôi nhọ; lời lẽ thô tục; lời lẽ sỉ nhục
 1575760	morning sickness; nausea and vomiting of pregnancy	chứng nghén buổi sáng; buồn nôn và nôn do mang thai
 1575870	dependence; reliance	sự phụ thuộc; sự dựa dẫm
-1575920	the Boar (twelfth sign of the Chinese zodiac); the Pig	con lợn rừng (chòm sao thứ mười hai trong vòng hoàng đạo Trung Quốc); con lợn
+1575920	the Boar (twelfth sign of the Chinese zodiac); the Pig	Hợi (con giáp thứ mười hai)
 1575920	tenth month of the lunar calendar	tháng mười trong lịch âm
 1575920	hour of the Boar (around 10pm, 9-11pm, or 10pm to 12 midnight)	giờ Hợi (khoảng 10 giờ tối, từ 9–11 giờ tối, hoặc từ 10 giờ tối đến 12 giờ đêm)
 1575920	north-northwest	bắc; tây bắc
@@ -28782,8 +28782,8 @@
 1576440	"rain water" solar term (approx. February 19)	tiết khí “thuỷ thủy” (khoảng ngày 19 tháng 2)
 1576460	east	phía đông
 1576460	second month in the lunar calendar	tháng thứ hai trong lịch âm
-1576460	hour of the Rabbit (around 6am, 5-7am, or 6-8am)	giờ Thỏ (khoảng 6 giờ sáng, 5–7 giờ sáng hoặc 6–8 giờ sáng)
-1576460	the Rabbit (fourth sign of the Chinese zodiac); the Hare	con Thỏ (dấu thứ tư trong vòng hoàng đạo Trung Quốc); con thỏ rừng
+1576460	hour of the Rabbit (around 6am, 5-7am, or 6-8am)	giờ Mão (khoảng 6 giờ sáng, 5–7 giờ sáng hoặc 6–8 giờ sáng)
+1576460	the Rabbit (fourth sign of the Chinese zodiac); the Hare	Mão (con giáp thứ tư)
 1576520	Eikyū era (1113.7.13-1118.4.3)	Thời kỳ Eikyū (1113.7.13-1118.4.3)
 1576520	eternity; permanence; perpetuity	vĩnh cửu; tính bền vững; sự kéo dài mãi mãi
 1576550	epidemic; plague; pestilence	dịch bệnh; đại dịch; bệnh hoành hành
@@ -30283,7 +30283,7 @@
 1595940	impudent; shameless; brazen; forward; audacious; cheeky	kiêu ngạo; vô liêm sỉ; trắng trợn; táo bạo; liều lĩnh; ngông cuồng
 1595970	control (over an opponent, one's emotions, etc.); governing; management; suppression; keeping in check	kiểm soát (đối thủ, cảm xúc của bản thân, v.v.); điều hành; quản lý; kìm hãm; kiềm chế
 1595970	control (of a machine, device, etc.)	kiểm soát (máy móc, thiết bị, v.v.)
-1595990	seiza; kneeling with the tops of the feet flat on the floor, and sitting on the soles	seiza: quỳ gối, đặt phần trên của bàn chân xuống sàn, và ngồi lên lòng bàn chân
+1595990	seiza; kneeling with the tops of the feet flat on the floor, and sitting on the soles	seiza; ngồi quỳ, mu bàn chân áp sàn, mông đặt lên gót chân
 1596050	at the most; at best	nhiều nhất là; tối đa là
 1596050	to the utmost; as much as possible; as much as one can	tối đa; nhiều nhất có thể; hết sức có thể
 1596090	kind; generous	tốt bụng; hào phóng
@@ -31247,7 +31247,7 @@
 1606990	economical; comparatively cheap	rẻ tiền; tương đối giá thấp
 1607020	opening of the vagina; slit	khe âm đạo; kẽ hở
 1607020	crack; crevice; split; fissure; cleft; rift; chasm; chink; gap	khe nứt; kẽ hở; vết nứt; rãnh nứt; khe hẹp; khe sâu; khe nhỏ; khoảng trống
-1607040	you	chúng ta
+1607040	you	bạn; anh; chị; cậu
 1607040	we; us	chúng tôi; chúng ta
 1607040	I; me	tôi; bản thân tôi
 1607050	we	chúng tôi
@@ -33229,7 +33229,7 @@
 1775000	first half of the (fiscal) year	nửa đầu năm tài chính
 1775050	commercial science	khoa học kinh doanh
 1775130	sales battle; business competition	cuộc chiến bán hàng; sự cạnh tranh kinh doanh
-1775880	Russia	Nga; Лосиа
+1775880	Russia	Nga; nước Nga
 1776450	batting power	sức mạnh đánh bóng
 1776530	exchange of blows; long rally	trao đổi đòn đánh; cuộc đấu kéo dài
 1776620	position of a ball when struck (e.g. in tennis, volleyball)	vị trí của quả bóng khi bị đánh (ví dụ trong quần vợt, bóng chuyền)
@@ -33797,7 +33797,7 @@
 1960280	tap water	nước máy
 1963310	classical music	nhạc cổ điển
 1979110	junk; rubbish; trash; garbage; odds and ends	đồ rác; rác thải; đồ vô dụng; chất thải; đủ thứ đồ linh tinh
-1979920	you	mày; cậu
+1979920	you	bạn; anh; chị; cậu
 1980230	Ministry of Health, Labour and Welfare; MHLW	Bộ Y tế, Lao động và Phúc lợi; MHLW
 1980250	Cabinet Secretariat	Văn phòng Nội các
 1980270	Cabinet Office	Văn phòng Nội các
@@ -34454,7 +34454,7 @@
 2159420	wireless local area network; wireless LAN; WLAN	mạng LAN không dây; mạng wireless LAN; WLAN
 2159450	graphical user interface; GUI	giao diện người dùng đồ họa; GUI
 2159690	spam (unsolicited email messages)	thư rác (các tin nhắn email không được yêu cầu)
-2159690	Spam (canned luncheon meat)	thịt xông khói đóng hộp; thịt ăn liền đóng hộp
+2159690	Spam (canned luncheon meat)	Spam (thịt hộp)
 2159850	affiliate; affiliation	đối tác liên kết; mối quan hệ liên kết
 2159920	television program; TV program	chương trình truyền hình; chương trình TV
 2160680	had better ...	tốt hơn là nên...
@@ -34494,7 +34494,7 @@
 2187000	navigator	bộ định vị; thiết bị dẫn đường
 2187000	navigation; (car) navigation system	định vị; hệ thống định vị xe hơi
 2188800	first challenge; first try	lần thử sức đầu tiên; lần thực hiện đầu tiên
-2192360	rīchi; riichi; declaring that one is one tile away from winning while one's hand is completely concealed	rīchi; riichi: Tuyên bố rằng mình chỉ còn cách chiến thắng một quân bài nữa, trong khi bộ bài của mình vẫn được giấu kín hoàn toàn
+2192360	rīchi; riichi; declaring that one is one tile away from winning while one's hand is completely concealed	rīchi; riichi; tuyên bố rằng mình chỉ còn cách chiến thắng một quân bài nữa, trong khi bộ bài của mình vẫn được giấu kín hoàn toàn
 2192360	being one step away from victory (or success, etc.)	chỉ còn cách chiến thắng (hoặc thành công, v.v.) một bước nữa
 2192950	do ...	làm ...
 2194120	hot pot stew made with offal, vegetables and (often) miso	món lẩu nấu từ nội tạng, rau củ và (thường) miso
@@ -34611,7 +34611,7 @@
 2255600	be; is	là; tức là
 2257550	not	không có; chưa có
 2258150	knowing; being aware (of)	biết; nhận thức được
-2258630	Korea	Triều Tiên
+2258630	Korea	Hàn Quốc; Triều Tiên
 2258630	Goryeo (dynasty of Korea; 918-1392 CE); Koryŏ	Goryeo (triều đại của Hàn Quốc; 918–1392); Koryŏ
 2258710	what with this and that; for a number of reasons	vì nhiều lý do khác nhau; do đủ thứ chuyện xảy ra
 2260250	mercilessly; relentlessly; unsparingly	một cách tàn nhẫn; không ngừng nghỉ; một cách khắc nghiệt
@@ -34685,7 +34685,7 @@
 2448150	healing (esp. emotional or spiritual healing)	chữa lành (đặc biệt là chữa lành về mặt tình cảm hoặc tâm linh)
 2450680	boring; dull; uninteresting	nhàm chán; tẻ nhạt; không thú vị
 2455980	atlas	danh mục các bản đồ; sách bản đồ
-2455980	Atlas	địa lý toàn thế giới; sách minh họa các bộ phận cơ thể
+2455980	Atlas	Atlas (vị thần Hy Lạp)
 2457920	indicates question	đi kèm với câu hỏi
 2457930	isn't it?; it really is	phải không; đúng là vậy mà
 2458370	experience	trải nghiệm; kinh nghiệm
@@ -34720,7 +34720,7 @@
 2594200	woman	phụ nữ; người phụ nữ
 2594200	W; w	W; w
 2594200	waist (measurement)	vòng eo (đơn vị đo lường)
-2594200	watt	watt là đơn vị đo công suất; watt còn là ký hiệu của chữ W
+2594200	watt	oát (đơn vị công suất)
 2597990	to be offended; to get angry; to be annoyed; to be miffed; to be huffy; to be sullen; to be upset	cảm thấy bị xúc phạm; nổi giận; bực bội; khó chịu; tức giận; cau có; buồn bực
 2597990	to be stuffy; to be stifling; to be muggy	trở nên ngột ngạt; trở nên bí bách; trở nên nóng ẩm
 2597990	firmly (shutting one's mouth)	khép chặt miệng một cách kiên quyết
@@ -34844,7 +34844,7 @@
 2742080	to throw (at); to fling (at); to hurl (at)	ném vào; ném về phía; quăng vào
 2744730	on a routine basis; regularly; habitually	thường xuyên; đều đặn; theo thói quen
 2746180	tourist attraction; sight-seeing area	điểm tham quan du lịch; khu du lịch
-2746830	Australia	Úc
+2746830	Australia	Úc; nước Úc
 2748190	how; in what way	thế nào; bằng cách nào
 2749060	overall; general; as a whole	toàn thể; chung chung; nhìn từ tổng thể
 2755350	is not; am not; are not	không phải; tôi không phải; họ không phải

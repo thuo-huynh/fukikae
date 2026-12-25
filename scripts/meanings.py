@@ -78,6 +78,8 @@ def tidy(text, glosses):
     text = " ".join(text.replace("…", "...").replace("；", "; ").split())
     if len(text) > 60 + 4 * len("; ".join(glosses)) or re.search(r"[\u3040-\u30ff\u3400-\u9fff*\[\]|]", text):
         return ""
+    if ":" in text and ":" not in "".join(glosses):  # "opera: a kind of play" explains, and invents
+        return ""
     # A full stop at the end goes, "..." stays.
     parts = [re.sub(r"(?<!\.)\.$", "", p.strip()) for p in text.split(";")]
     parts = [p for p in parts if p]
