@@ -62,7 +62,7 @@ The fonts ship with the app. The learner can also pick Be Vietnam Pro, or one th
 ## Parts
 
 - **Buttons** are pills 44px high (36px small, 60px for the one big action). `btn-primary` in the accent for the main action, one on a screen. `btn-quiet` with a border for the rest. `btn-danger` only on the confirmation of a deletion.
-- **Choices.** `seg` for a few options side by side, `switch` for on and off, `select` for a long list. All of them save the moment they change; there is no Save button in Settings.
+- **Choices.** `seg` for a few options side by side, `switch` for on and off, `select` for a long list; the open list is drawn in the Theme too. All of them save the moment they change; there is no Save button in Settings.
 - **Rows** (`row`): what it is and a line about it on the left, the control on the right, a hairline below.
 - **Tabs**: text with a 3px accent line under the open one.
 - **Icons** are stroked SVG in `Icons.tsx`, 18px, 1.75 stroke, round ends. A button with only an icon has a name for screen readers and a tooltip.

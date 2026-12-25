@@ -51,9 +51,11 @@ export function Color({ label, value, onChange }: { label: string; value: string
   );
 }
 
+/** The list is drawn in the Theme (base.css). While it is open its options have the keyboard, and no
+ *  key goes on to the page: a letter finds an option and Esc closes only the list. */
 export function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
   return (
-    <select className="select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.target !== e.currentTarget && e.stopPropagation()}>
       {options.map(([v, text]) => (
         <option key={v} value={v}>
           {text}
