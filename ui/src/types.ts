@@ -127,7 +127,7 @@ export type ModelState = "missing" | "partial" | "ready";
 /** What the app downloads because it needs it itself (ADR 0015). */
 export type PartId = "words" | "dictionary" | "ytdlp" | "pdf" | "ffmpeg";
 export interface ModelInfo {
-  id: PartId | "speech" | "translation" | "voice";
+  id: PartId | "speech" | "translation" | "translation-best" | "voice";
   name: string;
   purpose: string;
   size: number;

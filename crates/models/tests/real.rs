@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicBool;
 use fukikae_models::{Models, Registry, Status};
 
 #[test]
-#[ignore = "downloads about 1.6 GB; run by the models-smoke workflow"]
+#[ignore = "downloads about 6.5 GB; run by the models-smoke workflow"]
 fn every_builtin_model_downloads_and_verifies() {
     let dir = std::env::var("FUKIKAE_MODELS").expect("FUKIKAE_MODELS");
     let models = Models::new(dir, Registry::builtin());

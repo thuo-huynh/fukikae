@@ -8,4 +8,5 @@ pub mod kana;
 pub mod language;
 pub mod review;
 pub mod search;
+pub mod sentence;
 pub mod subtitle;

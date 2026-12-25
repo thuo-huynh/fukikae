@@ -13,10 +13,11 @@ const LOOK: Record<ModelInfo["id"], { icon: IconName; title: string }> = {
   ffmpeg: { icon: "film", title: "Mở video trên máy" },
   speech: { icon: "wave", title: "Tạo phụ đề tiếng Nhật" },
   translation: { icon: "translate", title: "Dịch sang tiếng Việt" },
+  "translation-best": { icon: "translate", title: "Dịch hay nhất (tuỳ chọn)" },
   voice: { icon: "voice", title: "Đọc to bằng giọng Nhật" },
 };
 
-const PART: Record<ModelInfo["id"], string> = { words: "bộ tách từ", dictionary: "từ điển", ytdlp: "phần lấy phụ đề YouTube", pdf: "bộ đọc PDF", ffmpeg: "bộ xử lý video", speech: "phần tạo phụ đề", translation: "phần dịch máy", voice: "giọng đọc" };
+const PART: Record<ModelInfo["id"], string> = { words: "bộ tách từ", dictionary: "từ điển", ytdlp: "phần lấy phụ đề YouTube", pdf: "bộ đọc PDF", ffmpeg: "bộ xử lý video", speech: "phần tạo phụ đề", translation: "phần dịch máy", "translation-best": "phần dịch hay nhất", voice: "giọng đọc" };
 
 /** Where the automatic download of the Models stands. */
 export function useAutoDownload(): AutoDownload | null {

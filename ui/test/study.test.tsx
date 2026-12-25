@@ -230,7 +230,7 @@ test("kiểu phụ đề mặc định áp dụng khi mở bài, đổi trong b�
 
 test("Source chưa có bản Việt được tự dịch; tắt tự dịch thì chỉ dịch khi bấm", async () => {
   const auto = await openApp("#/study/1", { study: () => fixtures.study({}, noVi) });
-  await waitFor(() => expect(auto.calls("translate_source")).toEqual([{ sourceId: 1 }]));
+  await waitFor(() => expect(auto.calls("translate_source")).toEqual([{ sourceId: 1, again: false }]));
   auto.unmount();
 
   const off = await openApp("#/study/1", { study: () => fixtures.study({}, noVi), settings: [["auto_translate", "off"]] });
@@ -238,7 +238,24 @@ test("Source chưa có bản Việt được tự dịch; tắt tự dịch thì
   const button = await screen.findByRole("button", { name: "Dịch máy 3 câu" });
   expect(off.calls("translate_source")).toEqual([]);
   await off.user.click(button);
-  expect(off.calls("translate_source")).toEqual([{ sourceId: 1 }]);
+  expect(off.calls("translate_source")).toEqual([{ sourceId: 1, again: false }]);
+});
+
+test("bản máy dịch trước đây dịch lại được bằng một nút, không khi mô hình chưa tải", async () => {
+  const ready = await openApp("#/study/1");
+  await ready.user.click(await screen.findByRole("button", { name: "Dịch lại" }));
+  expect(ready.calls("translate_source")).toEqual([{ sourceId: 1, again: true }]);
+  ready.unmount();
+
+  await openApp("#/study/1", { models: () => missing("translation") });
+  await currentLine();
+  expect(screen.queryByRole("button", { name: "Dịch lại" })).toBeNull();
+});
+
+test("có bản dịch hay nhất thì không cần bản nhẹ", async () => {
+  const best = { ...missing("translation")[0], id: "translation-best", state: "ready" };
+  const { calls } = await openApp("#/study/1", { study: () => fixtures.study({}, noVi), models: () => [...missing("translation"), best] });
+  await waitFor(() => expect(calls("translate_source")).toEqual([{ sourceId: 1, again: false }]));
 });
 
 test("mở bài theo tốc độ và số lần lặp đã đặt; đổi trong bài chỉ cho bài đó", async () => {

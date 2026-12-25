@@ -3,7 +3,6 @@
   "bundle": {
     "windows": { "nsis": { "installerHooks": "installer-hooks.nsh" } },
     "resources": {
-      "resources/onnxruntime.dll": "onnxruntime.dll",
       "resources/msvcp140.dll": "msvcp140.dll",
       "resources/msvcp140_1.dll": "msvcp140_1.dll",
       "resources/vcruntime140.dll": "vcruntime140.dll",

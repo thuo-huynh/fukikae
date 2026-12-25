@@ -503,7 +503,7 @@ function Data({ info }: { info: DataInfo | null }) {
             <b>UniDic</b> qua Lindera để tách từ. <b>FFmpeg</b> (LGPL) để đọc video.
           </li>
           <li>
-            <b>whisper.cpp</b> (MIT) với mô hình Whisper của OpenAI (MIT) để tạo phụ đề. <b>NLLB-200</b> của Meta (CC BY-NC 4.0) để dịch máy, chạy bằng ONNX Runtime (MIT).
+            <b>whisper.cpp</b> (MIT) với mô hình Whisper của OpenAI (MIT) để tạo phụ đề. <b>Hy-MT2</b> của Tencent (Apache 2.0) để dịch máy, chạy bằng <b>llama.cpp</b> (MIT).
           </li>
           <li>
             <b>VOICEVOX CORE</b> (MIT) cho giọng đọc. Mỗi giọng có điều khoản riêng và được ghi tên khi đọc, ví dụ VOICEVOX:四国めたん.

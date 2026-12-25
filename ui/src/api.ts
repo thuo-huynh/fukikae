@@ -20,7 +20,8 @@ export const api = {
   needsConversion: (sourceId: number) => invoke<boolean>("needs_conversion", { sourceId }),
   convertVideo: (sourceId: number) => invoke<void>("convert_video", { sourceId }),
   makeCaptions: (sourceId: number) => invoke<void>("make_captions", { sourceId }),
-  translateSource: (sourceId: number) => invoke<void>("translate_source", { sourceId }),
+  /** With `again`, also replaces what a machine translated before; the learner's own text stays. */
+  translateSource: (sourceId: number, again: boolean) => invoke<void>("translate_source", { sourceId, again }),
   cancelJob: (kind: string, sourceId: number) => invoke<void>("cancel_job", { kind, sourceId }),
   speak: (text: string) => invoke<{ path: string; credit: string }>("speak", { text }),
   /** Every voice in the downloaded Model. */

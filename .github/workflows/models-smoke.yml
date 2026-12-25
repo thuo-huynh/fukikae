@@ -10,7 +10,7 @@ on:
 jobs:
   models:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Print size and sha256 of every registered file
@@ -27,12 +27,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf ffmpeg
-      - name: onnxruntime for translation (same version the installer ships)
-        run: |
-          curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.24.1/onnxruntime-linux-x64-1.24.1.tgz | tar -xz -C "$RUNNER_TEMP"
-          echo "FUKIKAE_ORT=$RUNNER_TEMP/onnxruntime-linux-x64-1.24.1/lib/libonnxruntime.so" >> "$GITHUB_ENV"
       - name: Ignored tests against the real Models
-        timeout-minutes: 40
+        timeout-minutes: 60
         env:
           FUKIKAE_MODELS: ${{ runner.temp }}/models
         run: |

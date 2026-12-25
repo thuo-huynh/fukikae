@@ -400,20 +400,6 @@ impl Store {
         Ok(self.conn.last_insert_rowid())
     }
 
-    /// Japanese Lines of the studied Track with no Vietnamese at all (no paired Line,
-    /// no Learner translation), in order.
-    pub fn untranslated(&self, source_id: i64) -> Result<Vec<(i64, String)>> {
-        let mut q = self.conn.prepare(
-            "SELECT l.id, l.text FROM line l
-             WHERE l.track_id = (SELECT max(id) FROM track WHERE source_id = ?1 AND lang = 'ja')
-               AND NOT EXISTS (SELECT 1 FROM line_pair p WHERE p.ja_line_id = l.id)
-               AND NOT EXISTS (SELECT 1 FROM learner_translation lt WHERE lt.ja_line_id = l.id)
-             ORDER BY l.idx",
-        )?;
-        let rows = q.query_map([source_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        Ok(rows.collect::<rusqlite::Result<_>>()?)
-    }
-
     /// Stores a Machine translation for a Japanese Line in its Source's machine Track.
     /// A Line already paired with a file or YouTube Line keeps that pairing.
     pub fn add_machine_translation(&self, ja_line_id: i64, text: &str) -> Result<()> {
