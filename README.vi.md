@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thuo-huynh/fukikae/releases/latest"><b>Tải cho Windows</b></a> ·
+  <a href="https://github.com/thuo-huynh/torii/releases/latest"><b>Tải cho Windows</b></a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -50,7 +50,7 @@
 
 ## Cài đặt
 
-Tải `Torii_x.y.z_x64_en-US.msi` hoặc `Torii_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/fukikae/releases/latest), hoặc `Torii_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
+Tải `Torii_x.y.z_x64_en-US.msi` hoặc `Torii_x.y.z_x64-setup.exe` ở [Releases](https://github.com/thuo-huynh/torii/releases/latest), hoặc `Torii_x.y.z_x64-portable.zip` để giải nén là chạy, không cần cài. App tự tải từ điển, ffmpeg, yt-dlp và bộ đọc PDF ở lần mở đầu, nên lần đó cần có mạng.
 
 > Bộ cài chưa được ký số, Windows SmartScreen có thể cảnh báo. Chọn **More info → Run anyway**.
 

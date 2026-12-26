@@ -6,7 +6,7 @@ What nobody reads keeps the old name, because the learner's data and updates han
 
 - The identifier `app.fukikae.desktop`, and so `%APPDATA%\app.fukikae.desktop` with the Library, saved words, settings and Models, and `fukikae.sqlite` in it. The portable copy uses the same folder.
 - `fukikae.exe`: a shortcut pinned to the taskbar goes on working. (The portable copy's is `Torii.exe`.)
-- The crates, `FUKIKAE_*` variables and the repository's address.
+- The crates and `FUKIKAE_*` variables.
 
 One app must be left after an update, so:
 
