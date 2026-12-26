@@ -62,7 +62,7 @@ export function Item({ what, id, author, title, body, hidden, mine, owner, child
                 <input type="hidden" name="on" value={hidden ? "0" : "1"} />
                 <button>{hidden ? "Hiện lại" : "Ẩn"}</button>
               </Act>
-              {author && <button onClick={() => setOpen("block")}>Chặn {author.name}</button>}
+              {author && <button onClick={() => setOpen("block")}>Chặn người này</button>}
             </>
           )}
         </div>
@@ -83,7 +83,7 @@ export function Item({ what, id, author, title, body, hidden, mine, owner, child
         <Act action={blockMember} className="confirm" onDone={close}>
           <input type="hidden" name="member" value={author.id} />
           <input type="hidden" name="on" value="1" />
-          <p>Chặn {author.name}? Người này sẽ không đăng, bình luận hay bình chọn được nữa. Bỏ chặn ở trang Tài khoản.</p>
+          <p>Chặn {author.name ?? "người này"}? Mọi bài và bình luận của họ sẽ bị ẩn, và họ không viết hay bình chọn từ trình duyệt đó được nữa. Bỏ chặn ở trang Quản lý.</p>
           <div className="row">
             <button className="btn btn-danger">Chặn</button>
             <button className="btn btn-quiet" type="button" onClick={close}>

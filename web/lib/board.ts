@@ -1,21 +1,22 @@
 import { cache } from "react";
 import { supabase } from "./supabase";
-import { refusal, type Kind, type Status } from "./words";
+import { refusal, type Status } from "./words";
 
 export interface Author {
   id: string;
-  name: string;
+  /** Null for someone who gave no name. */
+  name: string | null;
   is_owner: boolean;
 }
 export interface Row {
   id: number;
-  kind: Kind;
   title: string;
   status: Status;
   votes: number;
   comments: number;
   answered: boolean;
   hidden: boolean;
+  /** Null for someone who gave no name. */
   author: string | null;
   voted: boolean;
   created_at: string;
@@ -29,18 +30,14 @@ export interface Comment {
   author: Author | null;
 }
 export interface Post extends Comment {
-  kind: Kind;
   title: string;
   app_version: string | null;
   status: Status;
-  status_note: string | null;
   votes: number;
   removed: boolean;
   voted: boolean;
-  original: { id: number; title: string } | null;
   comments: Comment[];
 }
-/** `name` is null for someone who has signed in but not chosen a name yet. */
 export interface Me {
   id: string;
   name: string | null;

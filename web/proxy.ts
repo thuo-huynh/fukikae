@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { patient, SUPABASE_KEY, SUPABASE_URL } from "./lib/supabase";
+import { SUPABASE_KEY, SUPABASE_URL } from "./lib/public";
+import { patient } from "./lib/supabase";
 
-/** Renews the session of a signed-in Member. Only on the board: the landing page never needs the database. */
+/** Renews the session of a Member. Only on the board: the landing page never needs the database. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return response;
@@ -22,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/gop-y", "/gop-y/((?!xac-nhan).*)"] };
+export const config = { matcher: ["/gop-y", "/gop-y/:path*"] };

@@ -1,10 +1,10 @@
 # Torii website spec
 
-Status: approved 2026-12-26. Vocabulary follows [web/CONTEXT.md](../web/CONTEXT.md). The trade-off behind the board is in [ADR 0020](adr/0020-own-feedback-board-on-supabase.md).
+Status: approved 2026-12-26; the board was made simpler the same day, without sign-in or kinds of Post. Vocabulary follows [web/CONTEXT.md](../web/CONTEXT.md). The trade-off behind the board is in [ADR 0020](adr/0020-own-feedback-board-on-supabase.md).
 
 ## 1. In one paragraph
 
-A Vietnamese website with two pages that matter. The landing page shows what Torii does and leads to one action: download for Windows. The Feedback board lets people post Requests and Bug reports, Vote and Comment, and lets the Owner answer and set a Status.
+A Vietnamese website with two pages that matter. The landing page shows what Torii does and leads to one action: download for Windows. The Feedback board lets people Post, Vote and Comment without signing in, and lets the Owner answer and set a Status.
 
 ## 2. Decisions
 
@@ -15,7 +15,8 @@ A Vietnamese website with two pages that matter. The landing page shows what Tor
 | Address | A free `.vercel.app` address; a bought domain can be added later |
 | Code | `web/` in this repository: Next.js, TypeScript |
 | Hosting | Vercel Hobby, which is for non-commercial use, like the app's licence |
-| Data and sign-in | Supabase (Singapore), Google sign-in only |
+| Data | Supabase (Singapore) |
+| Sign-in | None for people; the Owner has a password |
 
 ## 3. Landing page `/`
 
@@ -37,20 +38,20 @@ Rules:
 
 ## 4. Feedback board `/gop-y`
 
-- **List**: newest or most Votes, filter by kind and Status, search. Done, Declined and Duplicate Posts are left out until filtered for.
+- **List**: newest or most Votes, filter by Status, search.
 - **Post page** `/gop-y/<number>`: text, Votes, Status, Comments, shareable link.
-- **Writing a Post**: kind, title, description. While the title is typed, similar Posts are offered to Vote for instead. A Bug report also asks for the Torii version. Text only, no images.
-- **Anyone** can read. **Members** can Post, Vote, Comment, and edit or delete what they wrote. Deleting a Post that others have commented on keeps the Comments and removes the author's text and name.
-- **Owner**, on the same pages: set Status, reply, mark a Duplicate, hide, block a Member. A filter shows Posts without an Owner's reply. No separate admin site.
-- **Status labels**: Đang xem xét, Sẽ làm, Đang làm, Đã có ("Đã sửa" on a Bug report), Không làm. The last was added to the four first agreed, so that a Post can be refused with a reason.
+- **Writing a Post**: title, and if wanted more text and a name. Without a name the Post says "Ẩn danh". Text only, no images. When the app opened the page, its version goes with the Post.
+- **Anyone** can read, Post, Vote and Comment at once. From the same browser they can edit or delete what they wrote and take a Vote back. Deleting a Post that others have commented on keeps the Comments and removes the author's text and name.
+- **Owner** signs in at `/gop-y/quan-ly`, then on the same pages: set Status, reply, hide, block a Member, which also hides all they wrote.
+- **Status labels**: Sẽ làm, Đang làm, Đã có. A new Post has none.
 
 ### Against spam
 
-Sign-in with Google; at most 5 Posts and 30 Comments a day for each Member, enforced in the database; links are marked `nofollow`; the Owner can hide and block. No approval before publishing.
+At most 5 Posts and 30 Comments a day for each Member, enforced in the database; Supabase gives one IP address at most 30 new identities an hour; links are marked `nofollow`; the Owner can hide and block. No approval before publishing. If this is not enough, a CAPTCHA can be switched on in Supabase, with a small change to the site.
 
 ### Privacy
 
-A first sign-in asks for a display name. Email addresses are never shown and are used only to sign in. `/rieng-tu` says what is kept, and a Member can delete their account.
+No email or account. `/rieng-tu` says what is kept.
 
 ## 5. From the app
 
@@ -60,12 +61,12 @@ Settings gets a "Góp ý" button that opens the board in the browser with the ap
 
 1. Landing page, live, with a link to GitHub Issues where the board will be.
 2. Database, access rules and their tests.
-3. Sign-in, list, Post page, writing, Votes, Comments.
+3. List, Post page, writing, Votes, Comments.
 4. The Owner's tools and the daily job.
 5. The button in the app.
 
-Step 1 needs nothing from the owner. Step 3 needs a Google OAuth client; whether Google asks for more checks on a `.vercel.app` address is to be tried first.
+Step 1 needs nothing from the owner. Before the board goes live, anonymous sign-ins must be switched on in Supabase and the Owner's password account made there.
 
 ## 7. Left out
 
-English, a roadmap page, images in Posts, email notices, sign-in other than Google, nested Comments, donations.
+English, a roadmap page, images in Posts, email notices, accounts, kinds of Post, Duplicates, nested Comments, donations.

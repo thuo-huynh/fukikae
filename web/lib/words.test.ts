@@ -1,14 +1,5 @@
 import { expect, test } from "vitest";
-import { ago, pieces, refusal, safeNext, statusName } from "./words";
-
-test("after signing in one lands on the board, never on another site", () => {
-  for (const ok of ["/gop-y", "/gop-y/12", "/gop-y/moi?loai=bug&ban=0.10.0", "/gop-y?trang=2"]) expect(safeNext(ok)).toBe(ok);
-  for (const bad of ["https://evil.test", "//evil.test", "/gop-y.evil.test", "/gop-y\\evil", "/", undefined, "/gop-yx"]) expect(safeNext(bad)).toBe("/gop-y");
-});
-
-test("a done Bug report is fixed, a done Request is there", () => {
-  expect([statusName("done", "bug"), statusName("done", "request"), statusName("done")]).toEqual(["Đã sửa", "Đã có", "Đã có"]);
-});
+import { ago, pieces, refusal } from "./words";
 
 test("known refusals have words, others do not pass as one", () => {
   expect(refusal("too_many")).toMatch(/ngày mai/);

@@ -1,22 +1,19 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { vote } from "../../app/gop-y/actions";
+import { introduce, NOT_INTRODUCED } from "../../lib/browser";
 
-/** "I want this too". For a Visitor it leads to the page that offers signing in. */
-export function Vote({ id, votes, voted, member, still }: { id: number; votes: number; voted: boolean; member: boolean; still?: boolean }) {
+/** "I want this too". */
+export function Vote({ id, votes, voted, still }: { id: number; votes: number; voted: boolean; still?: boolean }) {
   const [shown, show] = useOptimistic({ votes, voted });
   const [, start] = useTransition();
   const [error, setError] = useState("");
-  const router = useRouter();
-  const press = () => {
-    if (!member) return router.push(`/gop-y/tai-khoan?next=/gop-y/${id}`);
+  const press = () =>
     start(async () => {
       const on = !shown.voted;
       show({ voted: on, votes: shown.votes + (on ? 1 : -1) });
-      setError((await vote(id, on)).error ?? "");
+      setError((await introduce()) ? ((await vote(id, on)).error ?? "") : NOT_INTRODUCED);
     });
-  };
   const name = shown.voted ? "Bỏ bình chọn" : "Bình chọn";
   return (
     <div className="vote-box">

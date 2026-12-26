@@ -7,15 +7,15 @@ The public site of Torii: one page that introduces the app and leads to the down
 ### People
 
 **Visitor**:
-Anyone reading the site without signing in. Can read everything that is public.
+Anyone reading the site. Can read everything that is public.
 _Avoid_: Guest, user
 
 **Member**:
-A person signed in to the site, known to others by a display name they choose. Not the app's learner: the app has no accounts.
+A browser that has written or Voted at least once, with a name if its person gave one. There is nothing to sign up for: someone on another device, or who cleared their cookies, is a new Member. Not the app's learner.
 _Avoid_: User, account, learner
 
 **Owner**:
-The one Member who makes Torii, sets Statuses and moderates.
+The one Member who makes Torii, sets Statuses and moderates. The only one who signs in.
 _Avoid_: Admin, moderator
 
 ### Feedback
@@ -25,16 +25,8 @@ The public list of all Posts. "Góp ý" on the site.
 _Avoid_: Forum, community, roadmap
 
 **Post**:
-One Member's feedback about the app, a Request or a Bug report, with its Votes and Comments. "Bài góp ý" on the site.
-_Avoid_: Thread, ticket, issue, topic
-
-**Request**:
-A Post asking for something the app does not do yet.
-_Avoid_: Idea, suggestion
-
-**Bug report**:
-A Post about something in the app that does not work as it should.
-_Avoid_: Issue, error
+One Member's feedback about the app, a wish or a fault alike, with its Votes and Comments. "Bài góp ý" on the site.
+_Avoid_: Thread, ticket, issue, topic, request, bug report
 
 **Vote**:
 One Member's "I want this too" on a Post. At most one per Member per Post, and it can be taken back. There are no votes against.
@@ -49,13 +41,9 @@ A Comment by the Owner, always marked as such.
 _Avoid_: Official response
 
 **Status**:
-Where the Owner stands on a Post: Under review, Planned, In progress, Done or Declined. Only the Owner changes it, and Declined always comes with a reason.
+Where the Owner stands on a Post: New, Planned, In progress or Done. New is not shown. Only the Owner changes it. A Post that will not be done gets an Owner's reply.
 _Avoid_: State, stage, label
 
-**Duplicate**:
-A Post the Owner has pointed at an earlier Post about the same thing. Its Votes count towards the earlier one.
-_Avoid_: Merged post
-
 **Hidden**:
-A Post or Comment the Owner has taken out of public view. Its author and the Owner can still see it.
+A Post or Comment the Owner has taken out of public view. Its author and the Owner can still see it. Blocking a Member hides all they wrote.
 _Avoid_: Deleted, banned

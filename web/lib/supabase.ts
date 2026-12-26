@@ -1,9 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-
-// Both are public by design: they only open what row level security and the granted functions allow.
-export const SUPABASE_URL = process.env.SUPABASE_URL ?? "https://pndoaprphmequoiofdvs.supabase.co";
-export const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_LvR8PRU1KpsdgmUWclm8qw_72zfGGdz";
+import { SUPABASE_KEY, SUPABASE_URL } from "./public";
 
 /** A sleeping database must not keep a page waiting. */
 export const patient: typeof fetch = (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(8000) });

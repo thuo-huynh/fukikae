@@ -1,6 +1,7 @@
 "use client";
 import { startTransition as startSending, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { Said } from "../../app/gop-y/actions";
+import { introduce, NOT_INTRODUCED } from "../../lib/browser";
 
 interface Props {
   action: (before: Said, form: FormData) => Promise<Said>;
@@ -10,11 +11,13 @@ interface Props {
   onDone?: () => void;
   /** Keeps what was typed when it went well (settings); without it the form empties. */
   keep?: string;
+  /** For signing in: this browser needs no identity of its own first. */
+  account?: boolean;
 }
 
 /** A form that sends itself to the server, says what went wrong, and does not lose what was typed. */
-export function Act({ action, children, className, onDone, keep }: Props) {
-  const [said, send, busy] = useActionState(action, {});
+export function Act({ action, children, className, onDone, keep, account }: Props) {
+  const [said, send, busy] = useActionState(async (before: Said, form: FormData): Promise<Said> => (account || (await introduce()) ? action(before, form) : { error: NOT_INTRODUCED }), {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (!said.done) return;

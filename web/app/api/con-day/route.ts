@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { patient, SUPABASE_KEY, SUPABASE_URL } from "../../../lib/supabase";
+import { SUPABASE_KEY, SUPABASE_URL } from "../../../lib/public";
+import { patient } from "../../../lib/supabase";
 
 export const dynamic = "force-dynamic";
 

@@ -5,11 +5,9 @@ import { AddComment } from "../../../components/board/AddComment";
 import { By, StatusBadge, When } from "../../../components/board/Badge";
 import { Item } from "../../../components/board/Item";
 import { OwnerTools } from "../../../components/board/OwnerTools";
-import { SignIn } from "../../../components/board/SignIn";
 import { Text } from "../../../components/board/Text";
 import { Vote } from "../../../components/board/Vote";
 import { me, readPost } from "../../../lib/board";
-import { KINDS } from "../../../lib/words";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,7 +18,7 @@ const load = async ({ params }: Props) => {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const post = await load(props);
-  return { title: post.title, description: post.body.slice(0, 160) || undefined, robots: post.removed || post.original ? { index: false } : undefined };
+  return { title: post.title, description: post.body.slice(0, 160) || undefined, robots: post.removed ? { index: false } : undefined };
 }
 
 export default async function PostPage(props: Props) {
@@ -34,12 +32,11 @@ export default async function PostPage(props: Props) {
         Tất cả góp ý
       </Link>
       <article className="post">
-        <Vote id={post.id} votes={post.votes} voted={post.voted} member={!!who} still={post.removed || !!post.original || post.hidden} />
+        <Vote id={post.id} votes={post.votes} voted={post.voted} still={post.removed || post.hidden} />
         <div className="post-main">
           <h1>{post.title}</h1>
           <p className="meta">
-            <StatusBadge status={post.status} kind={post.kind} />
-            <span>{KINDS[post.kind]}</span>
+            <StatusBadge status={post.status} />
             {!post.removed && <By author={post.author} />}
             <span>
               <When at={post.created_at} />
@@ -47,17 +44,6 @@ export default async function PostPage(props: Props) {
             </span>
             {post.app_version && <span>Torii {post.app_version}</span>}
           </p>
-          {post.original && (
-            <p className="note">
-              Bài này trùng với <Link href={`/gop-y/${post.original.id}`}>{post.original.title}</Link>. Bình chọn đã được cộng sang bài đó.
-            </p>
-          )}
-          {post.status_note && (
-            <div className="note">
-              <b>Lời nhắn từ người làm Torii</b>
-              <Text>{post.status_note}</Text>
-            </div>
-          )}
           {post.removed ? (
             <p className="muted">Người viết đã xoá bài này. Bình luận vẫn được giữ lại.</p>
           ) : (
@@ -65,7 +51,7 @@ export default async function PostPage(props: Props) {
               {post.body && <Text>{post.body}</Text>}
             </Item>
           )}
-          {owner && !post.removed && <OwnerTools key={`${post.status}${post.original?.id}`} post={post} />}
+          {owner && !post.removed && <OwnerTools key={post.status} post={post} />}
 
           <section className="comments" aria-labelledby="binh-luan">
             <h2 id="binh-luan">{post.comments.length ? `${post.comments.length} bình luận` : "Chưa có bình luận"}</h2>
@@ -85,17 +71,7 @@ export default async function PostPage(props: Props) {
                 </li>
               ))}
             </ol>
-            {who?.blocked ? (
-              <p className="muted">Tài khoản của bạn đã bị chặn đăng bài.</p>
-            ) : who?.name ? (
-              <AddComment post={post.id} />
-            ) : who ? (
-              <Link className="btn btn-quiet" href={`/gop-y/tai-khoan?next=/gop-y/${post.id}`}>
-                Chọn tên hiển thị để bình luận
-              </Link>
-            ) : (
-              <SignIn next={`/gop-y/${post.id}`}>Đăng nhập bằng Google để bình luận</SignIn>
-            )}
+            {who?.blocked ? <p className="muted">Bạn đã bị chặn đăng bài.</p> : !post.hidden && <AddComment post={post.id} name={who?.name ?? null} />}
           </section>
         </div>
       </article>
