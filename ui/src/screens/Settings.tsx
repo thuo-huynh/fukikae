@@ -489,6 +489,12 @@ function Data({ info }: { info: DataInfo | null }) {
             Mở nhật ký
           </button>
         </Row>
+        <Row name="Góp ý" hint="Muốn có thêm tính năng hay gặp lỗi thì viết ở đây. Trang mở trong trình duyệt.">
+          <button className="btn btn-quiet" type="button" onClick={() => api.openFeedback().catch(() => toast("Chưa mở được trình duyệt. Bạn vào torii-app-lovat.vercel.app/gop-y nhé"))}>
+            <Icon name="edit" />
+            Viết góp ý
+          </button>
+        </Row>
       </section>
       <section className="credits-block">
         <Head title="Nguồn dữ liệu và giấy phép" note={info && `Torii ${info.version}`} />

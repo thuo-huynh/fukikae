@@ -494,6 +494,14 @@ fn open_logs(handle: AppHandle) -> Res<()> {
     handle.opener().open_path(dir.display().to_string(), None::<&str>).map_err(|e| ApiError::File { path: dir.display().to_string(), reason: e.to_string() })
 }
 
+/// Where people suggest features and report bugs (web/app/gop-y). The version goes along with what they write.
+const FEEDBACK: &str = concat!("https://torii-app-lovat.vercel.app/gop-y/moi?ban=", env!("CARGO_PKG_VERSION"));
+
+#[tauri::command(async)]
+fn open_feedback(handle: AppHandle) -> Res<()> {
+    handle.opener().open_url(FEEDBACK, None::<&str>).map_err(|e| ApiError::File { path: FEEDBACK.into(), reason: e.to_string() })
+}
+
 /// Steps that were still running when the app last closed: it was killed or crashed.
 #[tauri::command]
 fn interrupted() -> Vec<String> {
@@ -1177,6 +1185,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_logs,
+            open_feedback,
             interrupted,
             home,
             library,
