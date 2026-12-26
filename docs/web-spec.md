@@ -12,7 +12,7 @@ A Vietnamese website with two pages that matter. The landing page shows what Tor
 |---|---|
 | Language | Vietnamese only |
 | Look | The app's: dark, vermilion accent, the gate, real screenshots |
-| Address | A free `.vercel.app` address; a bought domain can be added later |
+| Address | `torii-jp.vercel.app`, free; a bought domain can be added later |
 | Code | `web/` in this repository: Next.js, TypeScript |
 | Hosting | Vercel Hobby, functions in Singapore beside the database, which is for non-commercial use, like the app's licence |
 | Data | Supabase (Singapore) |
@@ -41,6 +41,7 @@ Rules:
 - **List**: newest or most Votes, filter by Status, search.
 - **Post page** `/gop-y/<number>`: text, Votes, Status, Comments, shareable link.
 - **Writing a Post**: title, and if wanted more text and a name. Without a name the Post says "Ẩn danh". Text only, no images. When the app opened the page, its version goes with the Post.
+- **Link previews**: pages of the board have their own title and picture (`web/images/gop-y.jpg`), so that a shared link is not taken for the landing page.
 - **Anyone** can read, Post, Vote and Comment at once. From the same browser they can edit or delete what they wrote and take a Vote back. Deleting a Post that others have commented on keeps the Comments and removes the author's text and name.
 - **Owner** signs in at `/gop-y/quan-ly`, then on the same pages: set Status, reply, hide, block a Member, which also hides all they wrote.
 - **Status labels**: Sẽ làm, Đang làm, Đã có. A new Post has none.

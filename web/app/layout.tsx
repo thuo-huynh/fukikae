@@ -5,6 +5,7 @@ import icon from "../../docs/brand/icon.svg";
 import share from "../../docs/images/hero.jpg";
 import { Frame } from "../components/Frame";
 import { DEFAULT, lookOf } from "../lib/look";
+import { SITE } from "../lib/preview";
 import "./site.css";
 
 const ui = Bricolage_Grotesque({ subsets: ["latin", "vietnamese"], variable: "--ui" });
@@ -13,12 +14,12 @@ const jp = BIZ_UDPGothic({ weight: ["400", "700"], variable: "--jp", preload: fa
 
 const title = "Torii: học tiếng Nhật từ video và bài đọc bạn thích";
 const description = "App Windows miễn phí: furigana, màu ngữ pháp, tra từ có âm Hán Việt, bản dịch tiếng Việt, shadowing và ôn thẻ, từ link YouTube, video trên máy, PDF hoặc văn bản.";
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
+  metadataBase: new URL(SITE),
   title: { default: title, template: "%s · Torii" },
   description,
+  alternates: { canonical: "./" },
   icons: icon.src,
   openGraph: { title, description, locale: "vi_VN", type: "website", siteName: "Torii", images: [{ url: share.src, width: share.width, height: share.height }] },
   twitter: { card: "summary_large_image" },

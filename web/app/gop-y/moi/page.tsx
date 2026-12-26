@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WritePost } from "../../../components/board/WritePost";
 import { me } from "../../../lib/board";
+import { boardPreview } from "../../../lib/preview";
 
-export const metadata: Metadata = { title: "Viết góp ý", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Viết góp ý",
+  robots: { index: false },
+  openGraph: boardPreview("Viết góp ý cho Torii", "Bạn muốn app có thêm gì, hoặc chỗ nào chưa chạy đúng? Không cần đăng nhập.", "/gop-y/moi"),
+};
 
 /** The app opens this page with its own version in `ban`. */
 export default async function NewPost({ searchParams }: { searchParams: Promise<{ ban?: string }> }) {
