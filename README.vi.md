@@ -16,7 +16,7 @@
 
 ![Torii: video, câu tiếng Nhật có furigana, màu ngữ pháp và phần tra từ bên cạnh](docs/images/hero.jpg)
 
-*Torii* (鳥居) là chiếc cổng ở lối vào đền Nhật, cũng là hình trên biểu tượng. Đến bản 0.8, app có tên Fukikae. Bạn dán link YouTube, đưa vào video kèm phụ đề tiếng Nhật (thêm phụ đề tiếng Việt nếu có), mở PDF hoặc dán một đoạn văn tiếng Nhật. App tách câu, thêm furigana, đánh dấu chủ ngữ, động từ, cụm cố định bằng màu, và cho bạn bấm vào bất kỳ từ nào để tra, lưu từ kèm đúng câu bạn gặp nó. Từ đã lưu thành thẻ ôn, xếp lịch bằng FSRS. Thư viện và từ đã lưu nằm trên máy bạn; chỉ video YouTube và phụ đề của nó là lấy từ mạng.
+*Torii* (鳥居) là chiếc cổng ở lối vào đền Nhật, cũng là hình trên biểu tượng. Bạn dán link YouTube, đưa vào video kèm phụ đề tiếng Nhật (thêm phụ đề tiếng Việt nếu có), mở PDF hoặc dán một đoạn văn tiếng Nhật. App tách câu, thêm furigana, đánh dấu chủ ngữ, động từ, cụm cố định bằng màu, và cho bạn bấm vào bất kỳ từ nào để tra, lưu từ kèm đúng câu bạn gặp nó. Từ đã lưu thành thẻ ôn, xếp lịch bằng FSRS. Thư viện và từ đã lưu nằm trên máy bạn; chỉ video YouTube và phụ đề của nó là lấy từ mạng.
 
 ## Tính năng
 

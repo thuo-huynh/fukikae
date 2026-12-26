@@ -1,7 +1,7 @@
 //! Where the Parts are once they are downloaded (ADR 0015).
 //!
 //! On Linux (development, tests) ffmpeg and yt-dlp come from PATH and pdfium from
-//! `FUKIKAE_PDFIUM`; the registry has nothing to download for them there.
+//! `TORII_PDFIUM`; the registry has nothing to download for them there.
 use std::path::{Path, PathBuf};
 
 use fukikae_media::Ffmpeg;
@@ -57,7 +57,7 @@ pub fn ytdlp(models: &Models) -> Option<PathBuf> {
 /// The folder holding pdfium.
 pub fn pdf(models: &Models) -> Result<PathBuf> {
     if !cfg!(windows) {
-        return std::env::var_os("FUKIKAE_PDFIUM").map(PathBuf::from).ok_or_else(|| missing("pdf"));
+        return std::env::var_os("TORII_PDFIUM").map(PathBuf::from).ok_or_else(|| missing("pdf"));
     }
     models.ready("pdf").map(|d| d.join("bin")).ok_or_else(|| missing("pdf"))
 }

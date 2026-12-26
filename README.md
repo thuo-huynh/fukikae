@@ -22,7 +22,7 @@
 
 ![Torii: a video with its Japanese line, furigana, grammar colours and a word lookup beside it](docs/images/hero.jpg)
 
-*Torii* (鳥居) is the gate at the entrance of a Japanese shrine, the one in the icon. Up to version 0.8 the app was called Fukikae. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Torii splits it into lines, adds furigana, marks the subject, verb and set phrases in colour, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
+*Torii* (鳥居) is the gate at the entrance of a Japanese shrine, the one in the icon. Paste a YouTube link, drop in a video with its Japanese subtitles (and Vietnamese ones if you have them), open a PDF or paste a Japanese text. Torii splits it into lines, adds furigana, marks the subject, verb and set phrases in colour, and lets you click any word to look it up and save it with the exact line where you met it. Saved words come back as review cards scheduled by FSRS. Your library and words stay on your computer; only YouTube videos and their captions come from the internet.
 
 ## Four kinds of source
 
@@ -97,7 +97,7 @@ Supported files: video `.mp4 .mkv .webm .mov`, subtitles `.srt .ass .ssa .vtt` (
 
 ## Build from source
 
-Needs Rust, Node 22, ffmpeg (and yt-dlp, for YouTube) on PATH for development, pdfium for the PDF tests (set `FUKIKAE_PDFIUM` to the folder holding `libpdfium.so` / `pdfium.dll`, from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Needs Rust, Node 22, ffmpeg (and yt-dlp, for YouTube) on PATH for development, pdfium for the PDF tests (set `TORII_PDFIUM` to the folder holding `libpdfium.so` / `pdfium.dll`, from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 npm --prefix ui install

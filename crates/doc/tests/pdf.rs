@@ -1,11 +1,11 @@
-//! Needs the pdfium library: set FUKIKAE_PDFIUM to the folder that holds it.
+//! Needs the pdfium library: set TORII_PDFIUM to the folder that holds it.
 use std::path::{Path, PathBuf};
 
 use fukikae_doc::{Pdf, PdfError};
 
 fn pdf() -> Pdf {
-    let dir = std::env::var_os("FUKIKAE_PDFIUM").map(PathBuf::from);
-    Pdf::load(dir.as_deref()).expect("pdfium library (set FUKIKAE_PDFIUM)")
+    let dir = std::env::var_os("TORII_PDFIUM").map(PathBuf::from);
+    Pdf::load(dir.as_deref()).expect("pdfium library (set TORII_PDFIUM)")
 }
 
 fn fixture(name: &str) -> PathBuf {
