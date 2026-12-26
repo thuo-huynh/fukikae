@@ -490,7 +490,7 @@ function Data({ info }: { info: DataInfo | null }) {
           </button>
         </Row>
         <Row name="Góp ý" hint="Muốn có thêm tính năng hay gặp lỗi thì viết ở đây. Trang mở trong trình duyệt.">
-          <button className="btn btn-quiet" type="button" onClick={() => api.openFeedback().catch(() => toast("Chưa mở được trình duyệt. Bạn vào torii-app-lovat.vercel.app/gop-y nhé"))}>
+          <button className="btn btn-quiet" type="button" onClick={() => api.openFeedback().catch(() => toast("Chưa mở được trình duyệt. Bạn vào torii-jp.vercel.app/gop-y nhé"))}>
             <Icon name="edit" />
             Viết góp ý
           </button>

@@ -70,5 +70,5 @@ test("mở trang góp ý từ thẻ Dữ liệu", async () => {
 test("không mở được trình duyệt thì chỉ địa chỉ trang góp ý", async () => {
   const { user } = await openApp("#/settings/data", { open_feedback: fails("no browser") });
   await user.click(screen.getByRole("button", { name: "Viết góp ý" }));
-  expect(await screen.findByText(/torii-app-lovat\.vercel\.app\/gop-y/)).toBeTruthy();
+  expect(await screen.findByText(/torii-jp\.vercel\.app\/gop-y/)).toBeTruthy();
 });

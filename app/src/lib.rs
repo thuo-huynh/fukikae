@@ -495,7 +495,7 @@ fn open_logs(handle: AppHandle) -> Res<()> {
 }
 
 /// Where people suggest features and report bugs (web/app/gop-y). The version goes along with what they write.
-const FEEDBACK: &str = concat!("https://torii-app-lovat.vercel.app/gop-y/moi?ban=", env!("CARGO_PKG_VERSION"));
+const FEEDBACK: &str = concat!("https://torii-jp.vercel.app/gop-y/moi?ban=", env!("CARGO_PKG_VERSION"));
 
 #[tauri::command(async)]
 fn open_feedback(handle: AppHandle) -> Res<()> {
