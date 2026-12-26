@@ -1,6 +1,6 @@
 # Torii website spec
 
-Status: proposed, 2026-12-26, waiting for the owner's go-ahead. Vocabulary follows [web/CONTEXT.md](../web/CONTEXT.md). The trade-off behind the board is in [ADR 0020](adr/0020-own-feedback-board-on-supabase.md).
+Status: approved 2026-12-26. Vocabulary follows [web/CONTEXT.md](../web/CONTEXT.md). The trade-off behind the board is in [ADR 0020](adr/0020-own-feedback-board-on-supabase.md).
 
 ## 1. In one paragraph
 
@@ -21,11 +21,11 @@ A Vietnamese website with two pages that matter. The landing page shows what Tor
 
 In this order:
 
-1. **Hero**: "Học tiếng Nhật từ chính những video và bài đọc bạn thích", the download button with version and size, a real screenshot of the Study screen.
+1. **Hero**: "Học tiếng Nhật từ chính những video và bài đọc bạn thích", the download button with version and size, and the Study screen in small: a sample Line whose words can be pressed for a Lookup.
 2. **How it works**: paste a link or open a file; read each Line with furigana and translation; save words and review them.
-3. **What it does**, each with a real screenshot: Grammar roles by colour, Lookup with Hán Việt and Vietnamese meanings, Shadowing and Dictation, review by FSRS, themes.
+3. **What it does**, each with a real screenshot: Grammar roles by colour, Lookup with Hán Việt and Vietnamese meanings, Shadowing and Dictation, review by FSRS, and the thirteen themes, which repaint the page itself when pressed.
 4. **On your own machine**: no account, no cloud AI, the Library stays on the computer.
-5. **Before you install**: Windows 10/11 64-bit, a CPU with AVX2, about 2.7 GB of Models on first start, and what to press when SmartScreen warns, because the installer is not signed.
+5. **Before you install**: Windows 10/11 64-bit, a CPU with AVX2, about 2.9 GB of Parts and Models on first start, and what to press when SmartScreen warns, because the installer is not signed.
 6. **Questions**: price and licence, Mac and phones, machine translation, videos without captions.
 7. **Footer**: Feedback board, GitHub, release notes, privacy.
 
