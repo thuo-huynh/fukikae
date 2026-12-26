@@ -74,6 +74,7 @@ export const api = {
   dataInfo: () => invoke<DataInfo>("data_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
   openLogs: () => invoke<void>("open_logs"),
+  openFeedback: () => invoke<void>("open_feedback"),
   /** Steps still running when the app last closed: it crashed or was killed. */
   interrupted: async () => (await invoke<string[] | undefined>("interrupted")) ?? [],
   exportBackup: (to: string) => invoke<void>("export_backup", { to }),

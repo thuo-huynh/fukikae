@@ -1,6 +1,6 @@
 import { act, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { openApp } from "./app";
+import { fails, openApp } from "./app";
 
 test("mỗi thẻ có địa chỉ riêng, bấm thẻ thì địa chỉ đổi theo", async () => {
   const { user } = await openApp("#/settings/data");
@@ -59,4 +59,16 @@ test("xoá một Model hỏi lại trước", async () => {
   await user.click((await screen.findAllByRole("button", { name: "Xoá" }))[0]);
   await user.click(await screen.findByRole("button", { name: "Xoá mô hình" }));
   expect(calls("model_remove")).toEqual([{ id: "speech" }]);
+});
+
+test("mở trang góp ý từ thẻ Dữ liệu", async () => {
+  const { user, calls } = await openApp("#/settings/data");
+  await user.click(screen.getByRole("button", { name: "Viết góp ý" }));
+  expect(calls("open_feedback")).toHaveLength(1);
+});
+
+test("không mở được trình duyệt thì chỉ địa chỉ trang góp ý", async () => {
+  const { user } = await openApp("#/settings/data", { open_feedback: fails("no browser") });
+  await user.click(screen.getByRole("button", { name: "Viết góp ý" }));
+  expect(await screen.findByText(/torii-jp\.vercel\.app\/gop-y/)).toBeTruthy();
 });
