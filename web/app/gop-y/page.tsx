@@ -3,9 +3,11 @@ import Link from "next/link";
 import { StatusBadge, When } from "../../components/board/Badge";
 import { Vote } from "../../components/board/Vote";
 import { call, type Row } from "../../lib/board";
+import { boardPreview } from "../../lib/preview";
 import { NAMELESS, STATUS, STATUSES, type Status } from "../../lib/words";
 
-export const metadata: Metadata = { title: "Góp ý", description: "Góp ý, báo lỗi và bình chọn điều Torii nên làm tiếp." };
+const description = "Góp ý, báo lỗi và bình chọn điều Torii nên làm tiếp. Không cần đăng nhập.";
+export const metadata: Metadata = { title: "Góp ý", description, openGraph: boardPreview("Góp ý cho Torii", description, "/gop-y") };
 
 /** A new Post has no label, so there is nothing to filter by. */
 const SHOWN: Status[] = STATUSES.filter((s) => s !== "new");

@@ -8,6 +8,7 @@ import { OwnerTools } from "../../../components/board/OwnerTools";
 import { Text } from "../../../components/board/Text";
 import { Vote } from "../../../components/board/Vote";
 import { me, readPost } from "../../../lib/board";
+import { boardPreview } from "../../../lib/preview";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -18,7 +19,8 @@ const load = async ({ params }: Props) => {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const post = await load(props);
-  return { title: post.title, description: post.body.slice(0, 160) || undefined, robots: post.removed ? { index: false } : undefined };
+  const description = post.body.slice(0, 160) || "Một góp ý cho Torii. Bình chọn hoặc bình luận, không cần đăng nhập.";
+  return { title: post.title, description, robots: post.removed ? { index: false } : undefined, openGraph: boardPreview(post.title, description, `/gop-y/${post.id}`) };
 }
 
 export default async function PostPage(props: Props) {
