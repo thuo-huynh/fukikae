@@ -1,4 +1,4 @@
-Required Notice: Copyright (c) 2026 thuo-huynh (https://github.com/thuo-huynh/fukikae)
+Required Notice: Copyright (c) 2026 thuo-huynh (https://github.com/thuo-huynh/torii)
 
 # PolyForm Noncommercial License 1.0.0
 

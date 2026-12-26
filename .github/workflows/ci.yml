@@ -58,7 +58,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pdfium"
           curl -fsSL https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-x64.tgz | tar -xz -C "$RUNNER_TEMP/pdfium"
-          echo "FUKIKAE_PDFIUM=$RUNNER_TEMP/pdfium/lib" >> "$GITHUB_ENV"
+          echo "TORII_PDFIUM=$RUNNER_TEMP/pdfium/lib" >> "$GITHUB_ENV"
       - name: UniDic for the tests that split Lines
         run: scripts/fetch-unidic.sh
       - run: mkdir -p ui/dist

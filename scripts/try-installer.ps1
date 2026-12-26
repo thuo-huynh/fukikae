@@ -158,7 +158,7 @@ function Reads($pattern, $picture, $seconds = 30) {
 }
 
 # Over Fukikae, its name up to 0.8 (ADR 0019), as published. One app is left, under the new name.
-gh release download v0.8.0 --repo thuo-huynh/fukikae --pattern "*-setup.exe" --pattern "*.msi" --dir "$env:TEMP\old"
+gh release download v0.8.0 --repo $env:GITHUB_REPOSITORY --pattern "*-setup.exe" --pattern "*.msi" --dir "$env:TEMP\old"
 if ($LASTEXITCODE) { throw "no older version to update" }
 $oldSetup = (Get-Item "$env:TEMP\old\*-setup.exe").FullName
 $oldMsi = (Get-Item "$env:TEMP\old\*.msi").FullName

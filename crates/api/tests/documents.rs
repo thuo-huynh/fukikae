@@ -37,8 +37,8 @@ fn text_with_no_japanese_is_refused() {
 }
 
 fn pdf() -> fukikae_doc::Pdf {
-    let dir = std::env::var_os("FUKIKAE_PDFIUM").map(std::path::PathBuf::from);
-    fukikae_doc::Pdf::load(dir.as_deref()).expect("pdfium library (set FUKIKAE_PDFIUM)")
+    let dir = std::env::var_os("TORII_PDFIUM").map(std::path::PathBuf::from);
+    fukikae_doc::Pdf::load(dir.as_deref()).expect("pdfium library (set TORII_PDFIUM)")
 }
 
 fn fixture(name: &str) -> std::path::PathBuf {
