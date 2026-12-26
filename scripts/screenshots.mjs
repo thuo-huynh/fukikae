@@ -48,6 +48,10 @@ async function page({ set = "", hash = "home", width = 1440, height = 900 }) {
 }
 
 async function shot(p, name) {
+  // What only the browser preview says (no microphone, no offline voice).
+  await p.evaluate(() => {
+    for (const el of document.querySelectorAll("p, .toast")) if (el.textContent.startsWith("Bản xem thử")) el.style.display = "none";
+  });
   await p.mouse.move(0, 0);
   await p.waitForTimeout(200);
   await p.screenshot({ path: path.join(out, name), type: "jpeg", quality: 88 });
@@ -66,6 +70,13 @@ async function study(set, name) {
 // The Study screen with the Lookup open on 静か, dark and light.
 await study("", "hero.jpg");
 await study("theme:light,theme_day:pastel", "study-light.jpg");
+
+// The two Study modes where the learner speaks or types.
+for (const [tab, name] of [["Shadowing", "shadowing.jpg"], ["Luyện nghe", "dictation.jpg"]]) {
+  const p = await page({ hash: "study/1" });
+  await p.getByRole("tab", { name: tab }).click();
+  await shot(p, name);
+}
 
 await shot(await page({ hash: "home" }), "home.jpg");
 await shot(await page({ hash: "words/2" }), "words.jpg");
