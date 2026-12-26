@@ -1,5 +1,5 @@
 // Uses the installed app on Windows the way a learner does and looks at what Windows makes of it: the
-// small window, the open dropdown, the tray, starting with Windows, the reminder and the colours left
+// small window, the open dropdown, a word's meanings, the tray, starting with Windows, the reminder and the colours left
 // for the installer. For GitHub, or a Windows account without Torii: it writes to its data.
 //   node scripts/try-app.mjs <folder of fukikae.exe>
 import { execFileSync, spawn } from "node:child_process";
@@ -120,7 +120,7 @@ let app = await App.start();
 const settings = Object.fromEntries(await app.call("settings"));
 check("tray, start with Windows and reminder are off at first", ["tray", "autostart", "reminder"].every((k) => settings[k] === "off"));
 
-await until("ffmpeg", async () => (await app.call("models")).find((m) => m.id === "ffmpeg")?.state === "ready", 600);
+await until("ffmpeg and the dictionaries", async () => (await app.call("models")).filter((m) => ["ffmpeg", "words", "dictionary"].includes(m.id) && m.state === "ready").length === 3, 600);
 await app.call("model_auto_pause");
 const ffmpeg = join(data, "models", "ffmpeg");
 const bin = readdirSync(ffmpeg, { recursive: true }).find((f) => f.endsWith("ffmpeg.exe"));
@@ -244,6 +244,27 @@ await wait(500);
 check("the speed list opens inside the window", await app.js(`[...document.querySelector('select[aria-label="Tốc độ"]').options].every((o) => { const r = o.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })`));
 await app.picture("dropdown-speed");
 await app.key("Escape", "Escape", 27);
+
+// ---------- what a word means (ADR 0017) ----------
+
+await app.js(`(() => {
+  const written = (e) => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp, small").forEach((r) => r.remove()); return c.textContent; };
+  const word = [...document.querySelectorAll("main button")].find((b) => written(b) === "新しい");
+  if (!word) throw new Error("no 新しい to press");
+  word.click();
+})()`);
+await until("the Lookup", () => app.js(`!!document.querySelector(".lookup .sense")`));
+const lookup = () => app.js(`document.querySelector(".lookup").innerText`);
+const vietnamese = await lookup();
+check("新しい in Vietnamese", vietnamese.includes("tính từ đuôi い") && vietnamese.includes("hiện đại") && vietnamese.includes("Dịch máy") && !vietnamese.includes("up-to-date"), vietnamese);
+await app.click(".lookup .meaning");
+await wait(300);
+const written = await app.js(`document.querySelector(".lookup .field").value`);
+check("a pressed meaning is the learner's own", written === "mới", written);
+await app.click(".lookup .sense-foot .link-btn");
+await wait(300);
+check("English is one press away", (await lookup()).includes("up-to-date"));
+await app.picture("lookup");
 
 // ---------- tray, start with Windows, reminder (#24) ----------
 
