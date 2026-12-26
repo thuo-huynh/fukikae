@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/thuo-huynh/torii/releases/latest"><b>Tải cho Windows</b></a> ·
-  <a href="README.md">English</a>
+  <a href="README.md">English</a> ·
+  <a href="https://buymeacoffee.com/">Mời tác giả ly cà phê</a>
 </p>
 
 ![Torii: video, câu tiếng Nhật có furigana, màu ngữ pháp và phần tra từ bên cạnh](docs/images/hero.jpg)

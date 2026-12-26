@@ -18,6 +18,7 @@
   <a href="https://github.com/thuo-huynh/torii/actions/workflows/ci.yml"><img src="https://github.com/thuo-huynh/torii/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/thuo-huynh/torii/releases/latest"><img src="https://img.shields.io/github/v/release/thuo-huynh/torii?color=FF7A55" alt="Latest release"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-23252b" alt="License"></a>
+  <a href="https://buymeacoffee.com/"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
 ![Torii: a video with its Japanese line, furigana, grammar colours and a word lookup beside it](docs/images/hero.jpg)
