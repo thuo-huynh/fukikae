@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { COFFEE } from "../lib/coffee";
 import { REPOSITORY } from "../lib/release";
+import { Coffee } from "./Icons";
 import { Logo } from "./Logo";
 
 /** What every page has around it. */
@@ -29,6 +31,9 @@ export function Frame({ children }: { children: ReactNode }) {
         <p>
           <b>Torii</b> <span lang="ja">鳥居</span> là chiếc cổng ở lối vào đền Nhật.
         </p>
+        <a className="btn btn-quiet" href={COFFEE}>
+          <Coffee /> Mời tác giả ly cà phê
+        </a>
         <nav aria-label="Cuối trang">
           <Link href="/gop-y">Góp ý</Link>
           <a href={`${REPOSITORY}/releases`}>Các bản đã ra</a>
