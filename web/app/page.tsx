@@ -1,9 +1,9 @@
 import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
 import dictation from "../../docs/images/dictation.jpg";
 import review from "../../docs/images/review.jpg";
 import shadowing from "../../docs/images/shadowing.jpg";
 import { DownloadButton } from "../components/DownloadButton";
-import { FEEDBACK } from "../components/Frame";
 import { Plus } from "../components/Icons";
 import { ThemePicker } from "../components/ThemePicker";
 import { TryLine } from "../components/TryLine";
@@ -121,7 +121,7 @@ export default async function Home() {
             </details>
           ))}
           <p className="muted">
-            Còn điều gì chưa rõ, hoặc muốn app có thêm gì? <a href={FEEDBACK}>Góp ý cho Torii</a>.
+            Còn điều gì chưa rõ, hoặc muốn app có thêm gì? <Link href="/gop-y">Góp ý cho Torii</Link>.
           </p>
         </div>
       </section>
