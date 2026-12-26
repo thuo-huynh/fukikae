@@ -14,7 +14,7 @@ A Vietnamese website with two pages that matter. The landing page shows what Tor
 | Look | The app's: dark, vermilion accent, the gate, real screenshots |
 | Address | A free `.vercel.app` address; a bought domain can be added later |
 | Code | `web/` in this repository: Next.js, TypeScript |
-| Hosting | Vercel Hobby, which is for non-commercial use, like the app's licence |
+| Hosting | Vercel Hobby, functions in Singapore beside the database, which is for non-commercial use, like the app's licence |
 | Data | Supabase (Singapore) |
 | Sign-in | None for people; the Owner has a password |
 
